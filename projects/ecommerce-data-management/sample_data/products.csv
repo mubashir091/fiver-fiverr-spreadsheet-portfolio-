@@ -1,0 +1,14 @@
+
+SKU,Product Name,Category,Unit Price,Units in Stock,Reorder Level,Supplier
+HOM-1001,Ceramic Coffee Mug,Home & Kitchen,14.99,48,15,Northstar Supply
+HOM-1002,Cotton Throw Blanket,Home & Kitchen,39.50,12,10,Coastal Textiles
+ELC-2001,Wireless Mouse,Electronics,24.99,8,12,BrightTech Wholesale
+ELC-2002,USB-C Charging Cable,Electronics,9.99,64,20,BrightTech Wholesale
+OFF-3001,Hardcover Notebook,Office Supplies,12.00,21,15,Paper and Pine
+OFF-3002,Desk Organizer,Office Supplies,18.75,9,12,Paper and Pine
+BEA-4001,Reusable Water Bottle,Lifestyle,21.00,35,15,Evergreen Goods
+BEA-4002,Canvas Tote Bag,Lifestyle,16.50,6,10,Evergreen Goods
+PET-5001,Pet Grooming Brush,Pet Supplies,11.49,28,12,Paw and Co
+PET-5002,Pet Travel Bowl,Pet Supplies,8.99,17,10,Paw and Co
+HOM-1003,LED Table Lamp,Home & Kitchen,32.00,14,12,Northstar Supply
+OFF-3003,Ballpoint Pen Set,Office Supplies,7.49,52,20,Paper and Pine
