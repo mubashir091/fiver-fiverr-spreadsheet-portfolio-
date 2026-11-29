@@ -1,11 +1,11 @@
 
 import csv
 from pathlib import Path
-from collections import Counter
+from copy import copy
 
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.formatting.rule import FormulaRule, CellIsRule
+from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.formatting.rule import FormulaRule
 from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -33,7 +33,6 @@ PALE_BLUE = "EAF2F8"
 WHITE = "FFFFFF"
 DARK = "263238"
 GREY = "E7E6E6"
-LIGHT_GREY = "F3F6F9"
 GREEN = "E2F0D9"
 RED = "FCE4D6"
 ORANGE = "FCE4D6"
@@ -110,6 +109,11 @@ def load_products():
                     f"Invalid data on CSV line {line_number}: {error}"
                 )
 
+            if not product["SKU"] or not product["Product Name"]:
+                raise ValueError(
+                    f"Missing SKU or product name on CSV line {line_number}"
+                )
+
             if product["Unit Price"] < 0:
                 raise ValueError(
                     f"Negative price on CSV line {line_number}"
@@ -162,6 +166,28 @@ def style_header(sheet, row=1):
     sheet.row_dimensions[row].height = 28
 
 
+def style_title(sheet, cell_reference, font_size=18):
+
+    cell = sheet[cell_reference]
+
+    cell.font = Font(
+        name="Aptos Display",
+        bold=True,
+        size=font_size,
+        color=WHITE
+    )
+
+    cell.fill = PatternFill(
+        "solid",
+        fgColor=NAVY
+    )
+
+    cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
+
+
 def add_table(sheet, name, reference):
 
     table = Table(
@@ -181,23 +207,6 @@ def add_table(sheet, name, reference):
     sheet.add_table(table)
 
 
-def auto_width(sheet, minimum=12, maximum=35):
-
-    for column in sheet.columns:
-
-        max_length = max(
-            len(str(cell.value or ""))
-            for cell in column
-        )
-
-        letter = get_column_letter(column[0].column)
-
-        sheet.column_dimensions[letter].width = min(
-            max(max_length + 4, minimum),
-            maximum
-        )
-
-
 def prepare_sheet(sheet):
 
     sheet.sheet_view.showGridLines = False
@@ -208,6 +217,20 @@ def prepare_sheet(sheet):
     sheet.page_setup.fitToWidth = 1
     sheet.page_setup.fitToHeight = 0
     sheet.page_setup.orientation = "landscape"
+
+
+def add_base_font(sheet):
+
+    for row in sheet.iter_rows():
+
+        for cell in row:
+
+            if cell.value is not None:
+                cell.font = Font(
+                    name="Aptos",
+                    size=10,
+                    color=DARK
+                )
 
 
 # =========================================================
@@ -258,13 +281,13 @@ def build_workbook():
 
     last_row = catalogue.max_row
 
+    add_base_font(catalogue)
     style_header(catalogue)
     prepare_sheet(catalogue)
 
     for row in range(2, last_row + 1):
 
         catalogue.cell(row, 4).number_format = '$#,##0.00'
-
         catalogue.cell(row, 5).number_format = '#,##0'
         catalogue.cell(row, 6).number_format = '#,##0'
 
@@ -273,6 +296,27 @@ def build_workbook():
         "ProductCatalogue",
         f"A1:G{last_row}"
     )
+
+    # Data validation for future product entries
+    price_validation = DataValidation(
+        type="decimal",
+        operator="greaterThanOrEqual",
+        formula1="0",
+        allow_blank=True
+    )
+
+    stock_validation = DataValidation(
+        type="whole",
+        operator="greaterThanOrEqual",
+        formula1="0",
+        allow_blank=True
+    )
+
+    catalogue.add_data_validation(price_validation)
+    catalogue.add_data_validation(stock_validation)
+
+    price_validation.add("D2:D1000")
+    stock_validation.add("E2:F1000")
 
     catalogue.column_dimensions["A"].width = 16
     catalogue.column_dimensions["B"].width = 28
@@ -312,6 +356,7 @@ def build_workbook():
 
     inventory_last_row = inventory.max_row
 
+    add_base_font(inventory)
     style_header(inventory)
     prepare_sheet(inventory)
 
@@ -331,28 +376,36 @@ def build_workbook():
         fgColor=GREEN
     )
 
+    # Static fills for reliable initial display in WPS Office.
+    # These are based on the current CSV data.
+
+    for row, product in enumerate(products, start=2):
+
+        if product["Units in Stock"] <= product["Reorder Level"]:
+
+            inventory.cell(row, 5).fill = red_fill
+            inventory.cell(row, 3).fill = red_fill
+
+        else:
+
+            inventory.cell(row, 5).fill = green_fill
+
+    # Dynamic conditional formatting for future changes.
+    # Excel-compatible formula rules are retained.
+
     inventory.conditional_formatting.add(
-        f"E2:E{inventory_last_row}",
+        f"A2:F{inventory_last_row}",
         FormulaRule(
-            formula=['E2="REORDER"'],
+            formula=["$C2<=$D2"],
             fill=red_fill
         )
     )
 
     inventory.conditional_formatting.add(
-        f"E2:E{inventory_last_row}",
+        f"A2:F{inventory_last_row}",
         FormulaRule(
-            formula=['E2="IN STOCK"'],
+            formula=["$C2>$D2"],
             fill=green_fill
-        )
-    )
-
-    inventory.conditional_formatting.add(
-        f"C2:C{inventory_last_row}",
-        CellIsRule(
-            operator="lessThanOrEqual",
-            formula=["D2"],
-            fill=red_fill
         )
     )
 
@@ -373,26 +426,9 @@ def build_workbook():
     dashboard.sheet_view.zoomScale = 90
 
     dashboard.merge_cells("A1:E1")
-
     dashboard["A1"] = "E-COMMERCE INVENTORY DASHBOARD"
 
-    dashboard["A1"].font = Font(
-        name="Aptos Display",
-        bold=True,
-        size=18,
-        color=WHITE
-    )
-
-    dashboard["A1"].fill = PatternFill(
-        "solid",
-        fgColor=NAVY
-    )
-
-    dashboard["A1"].alignment = Alignment(
-        horizontal="center",
-        vertical="center"
-    )
-
+    style_title(dashboard, "A1", 18)
     dashboard.row_dimensions[1].height = 42
 
     dashboard["A3"] = "KEY BUSINESS METRICS"
@@ -540,27 +576,12 @@ def build_workbook():
     guide = workbook.create_sheet("Instructions")
 
     guide.merge_cells("A1:B1")
-
     guide["A1"] = "WORKBOOK USER GUIDE"
 
-    guide["A1"].font = Font(
-        name="Aptos Display",
-        bold=True,
-        size=17,
-        color=WHITE
-    )
-
-    guide["A1"].fill = PatternFill(
-        "solid",
-        fgColor=NAVY
-    )
-
-    guide["A1"].alignment = Alignment(
-        horizontal="center",
-        vertical="center"
-    )
-
+    style_title(guide, "A1", 17)
     guide.row_dimensions[1].height = 38
+
+    guide.append(["Section", "Instructions"])
 
     instructions = [
         (
@@ -597,14 +618,13 @@ def build_workbook():
         )
     ]
 
-    guide.append(["Section", "Instructions"])
-
     for section, instruction in instructions:
         guide.append([
             section,
             instruction
         ])
 
+    add_base_font(guide)
     style_header(guide, 2)
 
     guide.freeze_panes = "A3"
@@ -613,7 +633,9 @@ def build_workbook():
 
         guide.cell(row, 1).font = Font(
             bold=True,
-            color=NAVY
+            color=NAVY,
+            name="Aptos",
+            size=10
         )
 
         guide.cell(row, 1).fill = PatternFill(
@@ -640,6 +662,9 @@ def build_workbook():
     # FINAL WORKBOOK FORMATTING
     # -----------------------------------------------------
 
+    # Preserve existing title sizes, colors and bold styling.
+    # Only normalize the font family.
+
     for sheet in workbook.worksheets:
 
         sheet.sheet_view.showGridLines = False
@@ -650,16 +675,16 @@ def build_workbook():
 
                 if cell.value is not None:
 
-                    cell.font = Font(
-                        name="Aptos",
-                        size=10,
-                        bold=cell.font.bold,
-                        color=cell.font.color,
-                        italic=cell.font.italic
-                    )
+                    updated_font = copy(cell.font)
+                    updated_font.name = "Aptos"
+                    cell.font = updated_font
 
-    # Restore important title and header formatting
-    # after general formatting.
+    # Restore special title fonts after normalization.
+
+    style_title(dashboard, "A1", 18)
+    style_title(guide, "A1", 17)
+
+    # Reapply table headers.
 
     style_header(catalogue, 1)
     style_header(inventory, 1)
