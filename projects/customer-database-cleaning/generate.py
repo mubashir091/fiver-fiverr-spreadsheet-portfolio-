@@ -1,8 +1,7 @@
+
 import os
 import sys
-import re
 import pandas as pd
-
 
 # ==========================================
 # PROJECT PATHS
@@ -25,17 +24,12 @@ from portfolio_showcase import create_portfolio_showcase
 # ==========================================
 
 def clean_text(value):
-    """Remove unnecessary spaces and standardize text."""
-
     if pd.isna(value):
         return ""
-
     return str(value).strip()
 
 
 def parse_date(value):
-    """Convert different date formats into a standard date."""
-
     if pd.isna(value) or str(value).strip() == "":
         return pd.NaT
 
@@ -66,20 +60,10 @@ def clean_customer_data(data):
 
     data = data.copy()
 
-    issues = {
-        index: [] for index in data.index
-    }
-
-    # --------------------------------------
-    # 1. CHECK REQUIRED COLUMNS
-    # --------------------------------------
+    issues = {index: [] for index in data.index}
 
     required_columns = [
-        "Name",
-        "Email",
-        "City",
-        "Date",
-        "Phone"
+        "Name", "Email", "City", "Date", "Phone"
     ]
 
     missing_columns = [
@@ -92,12 +76,8 @@ def clean_customer_data(data):
             f"Missing required columns: {missing_columns}"
         )
 
-    # --------------------------------------
-    # 2. STANDARDIZE TEXT
-    # --------------------------------------
-
+    # Standardize text
     for field in ["Name", "City"]:
-
         data[field] = (
             data[field]
             .apply(clean_text)
@@ -110,29 +90,16 @@ def clean_customer_data(data):
         .str.lower()
     )
 
-    # Keep phone numbers as text
-    data["Phone"] = (
-        data["Phone"]
-        .apply(clean_text)
-    )
+    data["Phone"] = data["Phone"].apply(clean_text)
 
-    # --------------------------------------
-    # 3. CHECK MISSING INFORMATION
-    # --------------------------------------
-
+    # Check missing information
     for field in ["Name", "Email", "City"]:
-
         missing = data[field].eq("")
 
         for index in data.index[missing]:
-            issues[index].append(
-                f"Missing {field}"
-            )
+            issues[index].append(f"Missing {field}")
 
-    # --------------------------------------
-    # 4. VALIDATE EMAIL ADDRESSES
-    # --------------------------------------
-
+    # Validate email format
     email_pattern = (
         r"^[A-Za-z0-9._%+-]+@"
         r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
@@ -144,16 +111,10 @@ def clean_customer_data(data):
     )
 
     for index in data.index[invalid_emails]:
-        issues[index].append(
-            "Invalid email format"
-        )
+        issues[index].append("Invalid email format")
 
-    # --------------------------------------
-    # 5. STANDARDIZE DATES
-    # --------------------------------------
-
+    # Standardize dates
     original_dates = data["Date"].copy()
-
     data["Date"] = original_dates.apply(parse_date)
 
     missing_dates = (
@@ -161,10 +122,7 @@ def clean_customer_data(data):
         | original_dates.astype(str).str.strip().eq("")
     )
 
-    invalid_dates = (
-        ~missing_dates
-        & data["Date"].isna()
-    )
+    invalid_dates = ~missing_dates & data["Date"].isna()
 
     for index in data.index[missing_dates]:
         issues[index].append("Missing Date")
@@ -172,33 +130,40 @@ def clean_customer_data(data):
     for index in data.index[invalid_dates]:
         issues[index].append("Invalid Date")
 
-    # --------------------------------------
-    # 6. CHECK DUPLICATE RECORDS
-    # --------------------------------------
+    # Detect exact duplicate records
+    exact_duplicates = data.duplicated(keep="first")
 
-    duplicates = data.duplicated(
-        keep="first"
+    for index in data.index[exact_duplicates]:
+        issues[index].append("Exact duplicate record")
+
+    # Detect repeated non-empty email addresses
+    repeated_emails = (
+        data["Email"].ne("")
+        & data["Email"].duplicated(keep=False)
     )
 
-    for index in data.index[duplicates]:
-        issues[index].append(
-            "Duplicate record"
-        )
+    for index in data.index[repeated_emails]:
+        issues[index].append("Repeated email address")
 
-    # --------------------------------------
-    # 7. CREATE VALIDATION REPORT
-    # --------------------------------------
+    # Detect repeated non-empty phone numbers
+    repeated_phones = (
+        data["Phone"].ne("")
+        & data["Phone"].duplicated(keep=False)
+    )
 
+    for index in data.index[repeated_phones]:
+        issues[index].append("Repeated phone number")
+
+    # Create validation report
     report_rows = []
 
     for index, row_issues in issues.items():
-
         if row_issues:
-
             report_rows.append({
                 "Row Number": index + 2,
                 "Customer Name": data.loc[index, "Name"],
                 "Email": data.loc[index, "Email"],
+                "Phone": data.loc[index, "Phone"],
                 "City": data.loc[index, "City"],
                 "Issues": "; ".join(row_issues)
             })
@@ -209,27 +174,25 @@ def clean_customer_data(data):
             "Row Number",
             "Customer Name",
             "Email",
+            "Phone",
             "City",
             "Issues"
         ]
     )
 
-    # --------------------------------------
-    # 8. REMOVE EXACT DUPLICATES
-    # --------------------------------------
-
+    # Remove exact duplicates only.
+    # Repeated email/phone records remain for manual review.
     cleaned_data = (
-        data.loc[~duplicates]
+        data.loc[~exact_duplicates]
         .reset_index(drop=True)
     )
 
-    # --------------------------------------
-    # 9. GENERATE SUMMARY
-    # --------------------------------------
-
+    # Summary
     summary = {
         "Original records": len(data),
-        "Duplicate records detected": int(duplicates.sum()),
+        "Exact duplicate records removed": int(exact_duplicates.sum()),
+        "Records with repeated emails": int(repeated_emails.sum()),
+        "Records with repeated phone numbers": int(repeated_phones.sum()),
         "Final records": len(cleaned_data),
         "Records flagged for review": len(validation_report),
         "Missing names": sum(
@@ -257,34 +220,19 @@ def main():
     print("\nCUSTOMER DATABASE CLEANING PROJECT")
     print("=" * 45)
 
-    sample_dir = os.path.join(
-        os.path.dirname(__file__),
-        "sample_data"
-    )
+    project_dir = os.path.dirname(__file__)
 
     input_file = os.path.join(
-        sample_dir,
+        project_dir,
+        "sample_data",
         "customers.csv"
     )
 
-    output_dir = os.path.join(
-        ROOT_DIR,
-        "output",
-        "Excel"
-    )
-
-    pdf_dir = os.path.join(
-        ROOT_DIR,
-        "output",
-        "PDF"
-    )
+    output_dir = os.path.join(ROOT_DIR, "output", "Excel")
+    pdf_dir = os.path.join(ROOT_DIR, "output", "PDF")
 
     os.makedirs(output_dir, exist_ok=True)
     os.makedirs(pdf_dir, exist_ok=True)
-
-    # --------------------------------------
-    # READ ORIGINAL DATA
-    # --------------------------------------
 
     print("\nReading original customer dataset...")
 
@@ -295,52 +243,42 @@ def main():
 
     print(f"Records imported: {len(data)}")
 
-    # --------------------------------------
-    # CLEAN AND VALIDATE
-    # --------------------------------------
-
     print("\nCleaning and validating records...")
 
     cleaned_data, validation_report, summary = (
         clean_customer_data(data)
     )
 
-    # --------------------------------------
-    # GENERATE EXCEL WORKBOOK
-    # --------------------------------------
-
+    # Generate Excel workbook
     excel_path = os.path.join(
         output_dir,
         "customer_database_cleaned.xlsx"
     )
 
     create_excel_file(
-    cleaned_data,
-    excel_path,
-    raw_data=data,
-    validation_report=validation_report,
-    summary=summary
+        cleaned_data,
+        excel_path,
+        raw_data=data,
+        validation_report=validation_report,
+        summary=summary
     )
 
-    # --------------------------------------
-    # GENERATE PDF REPORT
-    # --------------------------------------
-
+    # Generate PDF report
     pdf_path = os.path.join(
         pdf_dir,
         "customer_database_report.pdf"
     )
 
     create_pdf_report(
-    "Customer Database Cleaning",
-    "Professional customer data cleaning and quality assessment.",
-    cleaned_data,
-    pdf_path,
-    summary=summary,
-    validation_report=validation_report
+        "Customer Database Cleaning",
+        "Professional customer data cleaning and quality assessment.",
+        cleaned_data,
+        pdf_path,
+        summary=summary,
+        validation_report=validation_report
     )
 
-    # Generate Fiverr Portfolio Showcase
+    # Generate portfolio showcase
     showcase_path = os.path.join(
         pdf_dir,
         "customer_database_portfolio_showcase.pdf"
@@ -351,10 +289,7 @@ def main():
         showcase_path
     )
 
-    # --------------------------------------
-    # SAVE VALIDATION REPORT
-    # --------------------------------------
-
+    # Save validation report as CSV
     validation_path = os.path.join(
         output_dir,
         "customer_database_validation.csv"
@@ -365,10 +300,7 @@ def main():
         index=False
     )
 
-    # --------------------------------------
-    # DISPLAY RESULTS
-    # --------------------------------------
-
+    # Display summary
     print("\n" + "=" * 45)
     print("DATA CLEANING SUMMARY")
     print("=" * 45)
@@ -378,7 +310,6 @@ def main():
 
     print("\nPROJECT OUTPUTS")
     print("=" * 45)
-
     print(f"Excel: {excel_path}")
     print(f"PDF: {pdf_path}")
     print(f"Validation: {validation_path}")
