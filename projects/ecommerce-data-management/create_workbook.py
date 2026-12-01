@@ -1,10 +1,9 @@
 
 import csv
 from pathlib import Path
-from copy import copy
 
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -12,703 +11,476 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
 
-# =========================================================
-# FILE PATHS
-# =========================================================
-
 BASE_DIR = Path(__file__).resolve().parent
 CSV_FILE = BASE_DIR / "sample_data" / "products.csv"
 OUTPUT_DIR = BASE_DIR / "output"
 OUTPUT_FILE = OUTPUT_DIR / "ecommerce_inventory_dashboard.xlsx"
 
-
-# =========================================================
-# DESIGN COLORS
-# =========================================================
-
+# Professional colour palette
 NAVY = "17365D"
 BLUE = "4472C4"
+TEAL = "0F766E"
 LIGHT_BLUE = "D9EAF7"
-PALE_BLUE = "EAF2F8"
+PALE_BLUE = "EEF4FA"
 WHITE = "FFFFFF"
-DARK = "263238"
-GREY = "E7E6E6"
-GREEN = "E2F0D9"
-RED = "FCE4D6"
-ORANGE = "FCE4D6"
+DARK = "263445"
+GREY = "64748B"
+LIGHT_GREY = "F1F5F9"
+GREEN = "DCFCE7"
+RED = "FEE2E2"
+AMBER = "FEF3C7"
+BORDER = "D7E0EA"
 
-
-# =========================================================
-# LOAD AND VALIDATE DATA
-# =========================================================
 
 def load_products():
+    required = [
+        "SKU", "Product Name", "Category", "Unit Price",
+        "Units in Stock", "Reorder Level", "Supplier"
+    ]
 
     if not CSV_FILE.exists():
-        raise FileNotFoundError(
-            f"CSV file not found: {CSV_FILE}"
-        )
+        raise FileNotFoundError(f"CSV file not found: {CSV_FILE}")
 
-    with open(
-        CSV_FILE,
-        "r",
-        newline="",
-        encoding="utf-8-sig"
-    ) as file:
+    products = []
 
+    with CSV_FILE.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
 
         if not reader.fieldnames:
-            raise ValueError("The CSV file has no header row.")
+            raise ValueError("The CSV file is empty or has no headers.")
 
-        reader.fieldnames = [
-            name.strip() if name else ""
-            for name in reader.fieldnames
-        ]
-
-        required_columns = [
-            "SKU",
-            "Product Name",
-            "Category",
-            "Unit Price",
-            "Units in Stock",
-            "Reorder Level",
-            "Supplier"
-        ]
-
-        missing = [
-            column for column in required_columns
-            if column not in reader.fieldnames
-        ]
-
+        missing = [field for field in required if field not in reader.fieldnames]
         if missing:
-            raise ValueError(
-                f"Missing CSV columns: {', '.join(missing)}"
-            )
+            raise ValueError(f"Missing CSV columns: {', '.join(missing)}")
 
-        products = []
+        for row_number, row in enumerate(reader, start=2):
+            sku = (row.get("SKU") or "").strip()
+            name = (row.get("Product Name") or "").strip()
+            category = (row.get("Category") or "").strip()
+            supplier = (row.get("Supplier") or "").strip()
 
-        for line_number, row in enumerate(reader, start=2):
-
-            if not row or not row.get("SKU"):
-                continue
+            if not sku or not name:
+                raise ValueError(
+                    f"Missing SKU or Product Name on CSV row {row_number}."
+                )
 
             try:
-                product = {
-                    "SKU": row["SKU"].strip(),
-                    "Product Name": row["Product Name"].strip(),
-                    "Category": row["Category"].strip(),
-                    "Unit Price": float(row["Unit Price"]),
-                    "Units in Stock": int(row["Units in Stock"]),
-                    "Reorder Level": int(row["Reorder Level"]),
-                    "Supplier": row["Supplier"].strip()
-                }
-
-            except (ValueError, TypeError, AttributeError) as error:
+                price = float(row["Unit Price"])
+                stock = int(row["Units in Stock"])
+                reorder = int(row["Reorder Level"])
+            except (ValueError, TypeError):
                 raise ValueError(
-                    f"Invalid data on CSV line {line_number}: {error}"
+                    f"Invalid price or stock number on CSV row {row_number}."
                 )
 
-            if not product["SKU"] or not product["Product Name"]:
+            if price < 0 or stock < 0 or reorder < 0:
                 raise ValueError(
-                    f"Missing SKU or product name on CSV line {line_number}"
+                    f"Negative values are not allowed on CSV row {row_number}."
                 )
 
-            if product["Unit Price"] < 0:
-                raise ValueError(
-                    f"Negative price on CSV line {line_number}"
-                )
-
-            if product["Units in Stock"] < 0:
-                raise ValueError(
-                    f"Negative stock on CSV line {line_number}"
-                )
-
-            if product["Reorder Level"] < 0:
-                raise ValueError(
-                    f"Negative reorder level on CSV line {line_number}"
-                )
-
-            products.append(product)
+            products.append({
+                "SKU": sku,
+                "Product Name": name,
+                "Category": category or "Uncategorised",
+                "Unit Price": price,
+                "Units in Stock": stock,
+                "Reorder Level": reorder,
+                "Supplier": supplier
+            })
 
     if not products:
-        raise ValueError("No valid products were found in the CSV.")
+        raise ValueError("No product records were found in the CSV file.")
 
     return products
 
 
-# =========================================================
-# FORMATTING HELPERS
-# =========================================================
-
-def style_header(sheet, row=1):
-
-    for cell in sheet[row]:
-
-        cell.font = Font(
-            name="Aptos",
-            bold=True,
-            color=WHITE,
-            size=10
-        )
-
-        cell.fill = PatternFill(
-            "solid",
-            fgColor=NAVY
-        )
-
-        cell.alignment = Alignment(
-            horizontal="center",
-            vertical="center",
-            wrap_text=True
-        )
-
-    sheet.row_dimensions[row].height = 28
+def fill(colour):
+    return PatternFill("solid", fgColor=colour)
 
 
-def style_title(sheet, cell_reference, font_size=18):
+def apply_title(sheet, title, subtitle, end_column):
+    sheet.merge_cells(start_row=1, start_column=1,
+                      end_row=1, end_column=end_column)
+    cell = sheet.cell(1, 1, title)
+    cell.font = Font(name="Aptos Display", size=21, bold=True, color=WHITE)
+    cell.fill = fill(NAVY)
+    cell.alignment = Alignment(vertical="center", indent=1)
+    sheet.row_dimensions[1].height = 42
 
-    cell = sheet[cell_reference]
+    sheet.merge_cells(start_row=2, start_column=1,
+                      end_row=2, end_column=end_column)
+    cell = sheet.cell(2, 1, subtitle)
+    cell.font = Font(name="Aptos", size=10, color=GREY, italic=True)
+    cell.alignment = Alignment(vertical="center", indent=1)
+    sheet.row_dimensions[2].height = 25
 
-    cell.font = Font(
-        name="Aptos Display",
-        bold=True,
-        size=font_size,
-        color=WHITE
-    )
 
-    cell.fill = PatternFill(
-        "solid",
-        fgColor=NAVY
-    )
-
-    cell.alignment = Alignment(
-        horizontal="center",
-        vertical="center"
-    )
+def style_table_header(sheet, row, start_col, end_col):
+    for col in range(start_col, end_col + 1):
+        cell = sheet.cell(row, col)
+        cell.fill = fill(BLUE)
+        cell.font = Font(name="Aptos", bold=True, color=WHITE, size=10)
+        cell.alignment = Alignment(horizontal="center", vertical="center",
+                                   wrap_text=True)
+    sheet.row_dimensions[row].height = 30
 
 
 def add_table(sheet, name, reference):
-
-    table = Table(
-        displayName=name,
-        ref=reference
-    )
-
-    style = TableStyleInfo(
+    table = Table(displayName=name, ref=reference)
+    table.tableStyleInfo = TableStyleInfo(
         name="TableStyleMedium2",
         showFirstColumn=False,
         showLastColumn=False,
         showRowStripes=True,
         showColumnStripes=False
     )
-
-    table.tableStyleInfo = style
     sheet.add_table(table)
 
 
-def prepare_sheet(sheet):
-
-    sheet.sheet_view.showGridLines = False
-    sheet.sheet_view.zoomScale = 90
-    sheet.freeze_panes = "A2"
-
-    sheet.sheet_properties.pageSetUpPr.fitToPage = True
-    sheet.page_setup.fitToWidth = 1
-    sheet.page_setup.fitToHeight = 0
-    sheet.page_setup.orientation = "landscape"
-
-
-def add_base_font(sheet):
-
+def apply_borders(sheet):
+    thin = Side(style="thin", color=BORDER)
     for row in sheet.iter_rows():
-
         for cell in row:
-
             if cell.value is not None:
-                cell.font = Font(
-                    name="Aptos",
-                    size=10,
-                    color=DARK
-                )
+                cell.border = Border(bottom=thin)
 
 
-# =========================================================
-# MAIN WORKBOOK
-# =========================================================
+def build_catalogue(wb, products):
+    ws = wb.active
+    ws.title = "Product Catalogue"
 
-def build_workbook():
-
-    products = load_products()
-
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True
+    apply_title(
+        ws,
+        "PRODUCT CATALOGUE",
+        "Central product database | Update product details in this sheet",
+        7
     )
 
-    workbook = Workbook()
-
-    # -----------------------------------------------------
-    # SHEET 1: PRODUCT CATALOGUE
-    # -----------------------------------------------------
-
-    catalogue = workbook.active
-    catalogue.title = "Product Catalogue"
-
-    catalogue_headers = [
-        "SKU",
-        "Product Name",
-        "Category",
-        "Unit Price",
-        "Units in Stock",
-        "Reorder Level",
-        "Supplier"
+    headers = [
+        "SKU", "Product Name", "Category", "Unit Price",
+        "Units in Stock", "Reorder Level", "Supplier"
     ]
 
-    catalogue.append(catalogue_headers)
+    for col, header in enumerate(headers, start=1):
+        ws.cell(4, col, header)
 
-    for product in products:
+    for row_num, product in enumerate(products, start=5):
+        for col, header in enumerate(headers, start=1):
+            ws.cell(row_num, col, product[header])
 
-        catalogue.append([
-            product["SKU"],
-            product["Product Name"],
-            product["Category"],
-            product["Unit Price"],
-            product["Units in Stock"],
-            product["Reorder Level"],
-            product["Supplier"]
-        ])
+    last_row = len(products) + 4
+    style_table_header(ws, 4, 1, 7)
+    add_table(ws, "ProductCatalogue", f"A4:G{last_row}")
 
-    last_row = catalogue.max_row
+    widths = [16, 30, 20, 15, 17, 17, 25]
+    for col, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = width
 
-    add_base_font(catalogue)
-    style_header(catalogue)
-    prepare_sheet(catalogue)
+    for row in range(5, last_row + 1):
+        ws.cell(row, 4).number_format = '$#,##0.00'
+        for col in (5, 6):
+            ws.cell(row, col).number_format = '0'
 
-    for row in range(2, last_row + 1):
-
-        catalogue.cell(row, 4).number_format = '$#,##0.00'
-        catalogue.cell(row, 5).number_format = '#,##0'
-        catalogue.cell(row, 6).number_format = '#,##0'
-
-    add_table(
-        catalogue,
-        "ProductCatalogue",
-        f"A1:G{last_row}"
-    )
-
-    # Data validation for future product entries
     price_validation = DataValidation(
-        type="decimal",
-        operator="greaterThanOrEqual",
-        formula1="0",
-        allow_blank=True
+        type="decimal", operator="greaterThanOrEqual", formula1="0"
     )
-
     stock_validation = DataValidation(
-        type="whole",
-        operator="greaterThanOrEqual",
-        formula1="0",
-        allow_blank=True
+        type="whole", operator="greaterThanOrEqual", formula1="0"
     )
 
-    catalogue.add_data_validation(price_validation)
-    catalogue.add_data_validation(stock_validation)
+    ws.add_data_validation(price_validation)
+    ws.add_data_validation(stock_validation)
+    price_validation.add(f"D5:D{last_row}")
+    stock_validation.add(f"E5:F{last_row}")
 
-    price_validation.add("D2:D1000")
-    stock_validation.add("E2:F1000")
+    ws.freeze_panes = "A5"
+    ws.sheet_view.showGridLines = False
+    apply_borders(ws)
 
-    catalogue.column_dimensions["A"].width = 16
-    catalogue.column_dimensions["B"].width = 28
-    catalogue.column_dimensions["C"].width = 20
-    catalogue.column_dimensions["D"].width = 16
-    catalogue.column_dimensions["E"].width = 18
-    catalogue.column_dimensions["F"].width = 17
-    catalogue.column_dimensions["G"].width = 24
+    return last_row
 
-    # -----------------------------------------------------
-    # SHEET 2: INVENTORY TRACKER
-    # -----------------------------------------------------
 
-    inventory = workbook.create_sheet(
-        "Inventory Tracker"
+def build_inventory(wb, last_row):
+    ws = wb.create_sheet("Inventory Tracker")
+
+    apply_title(
+        ws,
+        "INVENTORY CONTROL",
+        "Live stock monitoring | Stock status and suggested reorder quantities",
+        7
     )
 
-    inventory.append([
-        "SKU",
-        "Product Name",
-        "Stock Available",
-        "Reorder Level",
-        "Stock Status",
-        "Suggested Order"
-    ])
+    headers = [
+        "SKU", "Product Name", "Category", "Units in Stock",
+        "Reorder Level", "Stock Status", "Suggested Order"
+    ]
 
-    for row in range(2, last_row + 1):
+    for col, header in enumerate(headers, start=1):
+        ws.cell(4, col, header)
 
-        inventory.append([
-            f"='Product Catalogue'!A{row}",
-            f"='Product Catalogue'!B{row}",
-            f"='Product Catalogue'!E{row}",
-            f"='Product Catalogue'!F{row}",
-            f'=IF(C{row}<=D{row},"REORDER","IN STOCK")',
-            f'=IF(C{row}<=D{row},D{row}*2-C{row},0)'
-        ])
+    for row in range(5, last_row + 1):
+        source_row = row
+        ws.cell(row, 1, f"='Product Catalogue'!A{source_row}")
+        ws.cell(row, 2, f"='Product Catalogue'!B{source_row}")
+        ws.cell(row, 3, f"='Product Catalogue'!C{source_row}")
+        ws.cell(row, 4, f"='Product Catalogue'!E{source_row}")
+        ws.cell(row, 5, f"='Product Catalogue'!F{source_row}")
+        ws.cell(row, 6, f'=IF(D{row}<=E{row},"REORDER","IN STOCK")')
+        ws.cell(row, 7, f'=IF(D{row}<=E{row},MAX(E{row}*2-D{row},0),0)')
 
-    inventory_last_row = inventory.max_row
+    style_table_header(ws, 4, 1, 7)
+    add_table(ws, "InventoryTracker", f"A4:G{last_row}")
 
-    add_base_font(inventory)
-    style_header(inventory)
-    prepare_sheet(inventory)
+    widths = [16, 30, 20, 18, 18, 18, 20]
+    for col, width in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = width
 
-    add_table(
-        inventory,
-        "InventoryTracker",
-        f"A1:F{inventory_last_row}"
-    )
+    for row in range(5, last_row + 1):
+        for col in (4, 5, 7):
+            ws.cell(row, col).number_format = '0'
 
-    red_fill = PatternFill(
-        "solid",
-        fgColor=RED
-    )
-
-    green_fill = PatternFill(
-        "solid",
-        fgColor=GREEN
-    )
-
-    # Static fills for reliable initial display in WPS Office.
-    # These are based on the current CSV data.
-
-    for row, product in enumerate(products, start=2):
-
-        if product["Units in Stock"] <= product["Reorder Level"]:
-
-            inventory.cell(row, 5).fill = red_fill
-            inventory.cell(row, 3).fill = red_fill
-
-        else:
-
-            inventory.cell(row, 5).fill = green_fill
-
-    # Dynamic conditional formatting for future changes.
-    # Excel-compatible formula rules are retained.
-
-    inventory.conditional_formatting.add(
-        f"A2:F{inventory_last_row}",
+    ws.conditional_formatting.add(
+        f"F5:F{last_row}",
         FormulaRule(
-            formula=["$C2<=$D2"],
-            fill=red_fill
+            formula=['F5="REORDER"'],
+            fill=fill(RED),
+            font=Font(color="991B1B", bold=True)
         )
     )
-
-    inventory.conditional_formatting.add(
-        f"A2:F{inventory_last_row}",
+    ws.conditional_formatting.add(
+        f"F5:F{last_row}",
         FormulaRule(
-            formula=["$C2>$D2"],
-            fill=green_fill
+            formula=['F5="IN STOCK"'],
+            fill=fill(GREEN),
+            font=Font(color="166534", bold=True)
         )
     )
 
-    inventory.column_dimensions["A"].width = 18
-    inventory.column_dimensions["B"].width = 28
-    inventory.column_dimensions["C"].width = 20
-    inventory.column_dimensions["D"].width = 18
-    inventory.column_dimensions["E"].width = 18
-    inventory.column_dimensions["F"].width = 20
+    ws.freeze_panes = "A5"
+    ws.sheet_view.showGridLines = False
+    apply_borders(ws)
 
-    # -----------------------------------------------------
-    # SHEET 3: DASHBOARD
-    # -----------------------------------------------------
 
-    dashboard = workbook.create_sheet("Dashboard")
+def add_kpi_card(ws, label_range, value_range, label, formula,
+                 accent_colour, number_format="0"):
+    ws.merge_cells(label_range)
+    ws.merge_cells(value_range)
 
-    dashboard.sheet_view.showGridLines = False
-    dashboard.sheet_view.zoomScale = 90
+    label_cell = ws[label_range.split(":")[0]]
+    value_cell = ws[value_range.split(":")[0]]
 
-    dashboard.merge_cells("A1:E1")
-    dashboard["A1"] = "E-COMMERCE INVENTORY DASHBOARD"
+    label_cell.value = label.upper()
+    label_cell.fill = fill(accent_colour)
+    label_cell.font = Font(name="Aptos", size=10, bold=True, color=WHITE)
+    label_cell.alignment = Alignment(horizontal="center", vertical="center")
 
-    style_title(dashboard, "A1", 18)
-    dashboard.row_dimensions[1].height = 42
+    value_cell.value = formula
+    value_cell.fill = fill(PALE_BLUE)
+    value_cell.font = Font(name="Aptos Display", size=22, bold=True,
+                           color=NAVY)
+    value_cell.alignment = Alignment(horizontal="center", vertical="center")
+    value_cell.number_format = number_format
 
-    dashboard["A3"] = "KEY BUSINESS METRICS"
-    dashboard.merge_cells("A3:B3")
+    for row in ws[label_range]:
+        for cell in row:
+            cell.fill = fill(accent_colour)
+    for row in ws[value_range]:
+        for cell in row:
+            cell.fill = fill(PALE_BLUE)
 
-    dashboard["A3"].font = Font(
-        bold=True,
-        size=12,
-        color=WHITE
+
+def build_dashboard(wb, products, last_row):
+    ws = wb.create_sheet("Dashboard", 0)
+    inventory_last = last_row
+
+    apply_title(
+        ws,
+        "E-COMMERCE INVENTORY DASHBOARD",
+        "Management overview | Product availability, stock health and inventory value",
+        8
     )
 
-    dashboard["A3"].fill = PatternFill(
-        "solid",
-        fgColor=BLUE
+    for col in range(1, 9):
+        ws.column_dimensions[get_column_letter(col)].width = 16
+
+    add_kpi_card(
+        ws, "A4:B4", "A5:B6", "Total Products",
+        f"=COUNTA('Product Catalogue'!A5:A{last_row})", BLUE
+    )
+    add_kpi_card(
+        ws, "C4:D4", "C5:D6", "Units in Stock",
+        f"=SUM('Product Catalogue'!E5:E{last_row})", TEAL
+    )
+    add_kpi_card(
+        ws, "E4:F4", "E5:F6", "Products to Reorder",
+        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")',
+        "B45309"
+    )
+    add_kpi_card(
+        ws, "G4:H4", "G5:H6", "Inventory Value",
+        f"=SUMPRODUCT('Product Catalogue'!D5:D{last_row},'Product Catalogue'!E5:E{last_row})",
+        NAVY, '$#,##0.00'
     )
 
-    dashboard["A4"] = "Total Products"
-    dashboard["B4"] = (
-        f"=COUNTA('Product Catalogue'!A2:A{last_row})"
-    )
-
-    dashboard["A5"] = "Total Units in Stock"
-    dashboard["B5"] = (
-        f"=SUM('Product Catalogue'!E2:E{last_row})"
-    )
-
-    dashboard["A6"] = "Products to Reorder"
-    dashboard["B6"] = (
-        f'=COUNTIF(\'Inventory Tracker\'!E2:E{inventory_last_row},"REORDER")'
-    )
-
-    dashboard["A7"] = "Total Inventory Value"
-    dashboard["B7"] = (
-        f"=SUMPRODUCT('Product Catalogue'!D2:D{last_row},"
-        f"'Product Catalogue'!E2:E{last_row})"
-    )
-
-    for row in range(4, 8):
-
-        dashboard[f"A{row}"].font = Font(
-            bold=True,
-            color=DARK
-        )
-
-        dashboard[f"A{row}"].fill = PatternFill(
-            "solid",
-            fgColor=LIGHT_BLUE
-        )
-
-        dashboard[f"B{row}"].font = Font(
-            bold=True,
-            color=NAVY,
-            size=12
-        )
-
-        dashboard[f"B{row}"].fill = PatternFill(
-            "solid",
-            fgColor=PALE_BLUE
-        )
-
-        dashboard[f"A{row}"].alignment = Alignment(
-            vertical="center"
-        )
-
-        dashboard[f"B{row}"].alignment = Alignment(
-            horizontal="center",
-            vertical="center"
-        )
-
-        dashboard.row_dimensions[row].height = 26
-
-    dashboard["B7"].number_format = '$#,##0.00'
+    ws.row_dimensions[4].height = 25
+    ws.row_dimensions[5].height = 30
+    ws.row_dimensions[6].height = 30
 
     # Category summary
+    ws.merge_cells("A9:C9")
+    ws["A9"] = "CATEGORY PERFORMANCE"
+    ws["A9"].font = Font(bold=True, color=WHITE, size=11)
+    ws["A9"].fill = fill(NAVY)
+    ws["A9"].alignment = Alignment(vertical="center", indent=1)
+    ws.row_dimensions[9].height = 26
 
-    dashboard["D3"] = "CATEGORY"
-    dashboard["E3"] = "PRODUCT COUNT"
+    category_headers = ["Category", "Products", "Share"]
+    for col, header in enumerate(category_headers, start=1):
+        ws.cell(10, col, header)
 
-    categories = sorted({
-        product["Category"]
-        for product in products
-    })
+    categories = sorted({p["Category"] for p in products})
 
-    for index, category in enumerate(categories, start=4):
-
-        dashboard.cell(index, 4, category)
-
-        dashboard.cell(
-            index,
-            5,
-            f'=COUNTIF(\'Product Catalogue\'!C2:C{last_row},D{index})'
+    for row, category in enumerate(categories, start=11):
+        ws.cell(row, 1, category)
+        ws.cell(
+            row, 2,
+            f'=COUNTIF(\'Product Catalogue\'!C5:C{last_row},A{row})'
         )
+        ws.cell(row, 3, f'=IFERROR(B{row}/$A$5,0)')
+        ws.cell(row, 3).number_format = '0.0%'
 
-    style_header(dashboard, 3)
+    category_end = 10 + len(categories)
+    style_table_header(ws, 10, 1, 3)
+
+    # Stock health summary
+    ws.merge_cells("E9:F9")
+    ws["E9"] = "STOCK HEALTH"
+    ws["E9"].font = Font(bold=True, color=WHITE, size=11)
+    ws["E9"].fill = fill(NAVY)
+    ws["E9"].alignment = Alignment(vertical="center", indent=1)
+
+    ws["E10"] = "Status"
+    ws["F10"] = "Products"
+    style_table_header(ws, 10, 5, 6)
+
+    ws["E11"] = "Needs Reorder"
+    ws["F11"] = (
+        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")'
+    )
+    ws["E12"] = "In Stock"
+    ws["F12"] = (
+        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"IN STOCK")'
+    )
+
+    ws["E11"].fill = fill(RED)
+    ws["E12"].fill = fill(GREEN)
+
+    for cell in ("E11", "E12", "F11", "F12"):
+        ws[cell].font = Font(bold=True, color=DARK)
+        ws[cell].alignment = Alignment(horizontal="center")
 
     # Category chart
+    if categories:
+        chart = BarChart()
+        chart.type = "bar"
+        chart.style = 10
+        chart.title = "Products by Category"
+        chart.y_axis.title = "Category"
+        chart.x_axis.title = "Number of Products"
+        chart.height = 8
+        chart.width = 14
+        chart.legend = None
 
-    chart = BarChart()
+        data = Reference(ws, min_col=2, min_row=10,
+                         max_row=category_end)
+        labels = Reference(ws, min_col=1, min_row=11,
+                           max_row=category_end)
+        chart.add_data(data, titles_from_data=True)
+        chart.set_categories(labels)
+        ws.add_chart(chart, "A17")
 
-    chart.type = "col"
-    chart.style = 10
-    chart.title = "Products by Category"
-    chart.y_axis.title = "Number of Products"
-    chart.x_axis.title = "Category"
+    ws.freeze_panes = "A4"
+    ws.sheet_view.showGridLines = False
+    apply_borders(ws)
 
-    chart_data = Reference(
-        dashboard,
-        min_col=5,
-        min_row=3,
-        max_row=3 + len(categories)
+
+def build_instructions(wb):
+    ws = wb.create_sheet("Instructions")
+
+    apply_title(
+        ws,
+        "WORKBOOK USER GUIDE",
+        "A quick guide to using the inventory management workbook",
+        4
     )
 
-    chart_labels = Reference(
-        dashboard,
-        min_col=4,
-        min_row=4,
-        max_row=3 + len(categories)
-    )
-
-    chart.add_data(
-        chart_data,
-        titles_from_data=True
-    )
-
-    chart.set_categories(chart_labels)
-
-    chart.height = 8
-    chart.width = 15
-
-    dashboard.add_chart(
-        chart,
-        "D11"
-    )
-
-    dashboard.column_dimensions["A"].width = 29
-    dashboard.column_dimensions["B"].width = 22
-    dashboard.column_dimensions["C"].width = 4
-    dashboard.column_dimensions["D"].width = 24
-    dashboard.column_dimensions["E"].width = 20
-
-    # -----------------------------------------------------
-    # SHEET 4: INSTRUCTIONS
-    # -----------------------------------------------------
-
-    guide = workbook.create_sheet("Instructions")
-
-    guide.merge_cells("A1:B1")
-    guide["A1"] = "WORKBOOK USER GUIDE"
-
-    style_title(guide, "A1", 17)
-    guide.row_dimensions[1].height = 38
-
-    guide.append(["Section", "Instructions"])
-
-    instructions = [
-        (
-            "Product Catalogue",
-            "Contains the product list, SKU, category, price, stock, reorder level and supplier. Add new products in the next empty row."
-        ),
-        (
-            "Inventory Tracker",
-            "Automatically displays product stock and identifies products that need reordering."
-        ),
-        (
-            "Stock Status",
-            "REORDER means available stock is at or below the reorder level. IN STOCK means stock is above that level."
-        ),
-        (
-            "Suggested Order",
-            "Calculates a suggested quantity to bring stock up to twice the reorder level."
-        ),
-        (
-            "Dashboard",
-            "Displays total products, total stock units, reorder count, inventory value and product counts by category."
-        ),
-        (
-            "Updating Data",
-            "Update product information in the Product Catalogue. Formula-driven sheets update when Excel recalculates."
-        ),
-        (
-            "Currency",
-            "Prices and inventory value are displayed in US dollars. Change the number format if another currency is required."
-        ),
-        (
-            "Important",
-            "Do not overwrite formula cells in the Inventory Tracker or Dashboard. Keep the column headings unchanged."
-        )
+    sections = [
+        ("01 | Product Catalogue",
+         "Add or update products in this sheet. Enter the SKU, product name, category, unit price, stock quantity, reorder level and supplier."),
+        ("02 | Inventory Tracker",
+         "This sheet automatically displays product details, stock status and suggested order quantities using formulas. Avoid overwriting formula cells."),
+        ("03 | Dashboard",
+         "The dashboard summarizes the product count, total units, products needing reorder and estimated inventory value. It also shows category and stock health summaries."),
+        ("04 | Reorder Status",
+         "A product is marked REORDER when its stock quantity is equal to or below its reorder level. Otherwise, it is marked IN STOCK."),
+        ("05 | Suggested Order",
+         "The suggested order quantity aims to bring stock up to twice the reorder level. Review supplier requirements before placing an order."),
+        ("06 | Updating Data",
+         "Enter new products in the Product Catalogue. If you add rows beyond the existing data, extend the formulas and table ranges as needed."),
+        ("07 | Data Quality",
+         "Use unique SKUs, accurate prices and whole-number stock quantities. This workbook uses fictional sample data for demonstration."),
+        ("08 | Important Note",
+         "Inventory value is calculated as unit price multiplied by units in stock. It is an estimated stock value, not a full accounting valuation.")
     ]
 
-    for section, instruction in instructions:
-        guide.append([
-            section,
-            instruction
-        ])
+    ws.column_dimensions["A"].width = 27
+    ws.column_dimensions["B"].width = 95
+    ws.column_dimensions["C"].width = 18
+    ws.column_dimensions["D"].width = 18
 
-    add_base_font(guide)
-    style_header(guide, 2)
+    for row, (heading, description) in enumerate(sections, start=4):
+        ws.cell(row, 1, heading)
+        ws.cell(row, 2, description)
 
-    guide.freeze_panes = "A3"
-
-    for row in range(3, guide.max_row + 1):
-
-        guide.cell(row, 1).font = Font(
-            bold=True,
-            color=NAVY,
-            name="Aptos",
-            size=10
+        ws.cell(row, 1).font = Font(bold=True, color=NAVY, size=10)
+        ws.cell(row, 1).fill = fill(LIGHT_BLUE)
+        ws.cell(row, 1).alignment = Alignment(
+            vertical="center", wrap_text=True
         )
 
-        guide.cell(row, 1).fill = PatternFill(
-            "solid",
-            fgColor=LIGHT_BLUE
+        ws.cell(row, 2).font = Font(color=DARK, size=10)
+        ws.cell(row, 2).alignment = Alignment(
+            vertical="center", wrap_text=True
         )
 
-        guide.cell(row, 1).alignment = Alignment(
-            vertical="center",
-            wrap_text=True
-        )
+        ws.row_dimensions[row].height = 48
 
-        guide.cell(row, 2).alignment = Alignment(
-            vertical="center",
-            wrap_text=True
-        )
+    ws.sheet_view.showGridLines = False
+    apply_borders(ws)
 
-        guide.row_dimensions[row].height = 48
 
-    guide.column_dimensions["A"].width = 25
-    guide.column_dimensions["B"].width = 95
+def main():
+    products = load_products()
 
-    # -----------------------------------------------------
-    # FINAL WORKBOOK FORMATTING
-    # -----------------------------------------------------
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Preserve existing title sizes, colors and bold styling.
-    # Only normalize the font family.
+    wb = Workbook()
+    last_row = build_catalogue(wb, products)
+    build_inventory(wb, last_row)
+    build_dashboard(wb, products, last_row)
+    build_instructions(wb)
 
-    for sheet in workbook.worksheets:
+    # Ask Excel and compatible spreadsheet apps to recalculate formulas.
+    try:
+        wb.calculation.fullCalcOnLoad = True
+        wb.calculation.forceFullCalc = True
+        wb.calculation.calcMode = "auto"
+    except AttributeError:
+        pass
 
-        sheet.sheet_view.showGridLines = False
-
-        for row in sheet.iter_rows():
-
-            for cell in row:
-
-                if cell.value is not None:
-
-                    updated_font = copy(cell.font)
-                    updated_font.name = "Aptos"
-                    cell.font = updated_font
-
-    # Restore special title fonts after normalization.
-
-    style_title(dashboard, "A1", 18)
-    style_title(guide, "A1", 17)
-
-    # Reapply table headers.
-
-    style_header(catalogue, 1)
-    style_header(inventory, 1)
-    style_header(dashboard, 3)
-    style_header(guide, 2)
-
-    # Ask Excel to recalculate formulas when opened.
-
-    workbook.calculation.fullCalcOnLoad = True
-    workbook.calculation.forceFullCalc = True
-    workbook.calculation.calcMode = "auto"
-
-    # Save workbook.
-
-    workbook.save(OUTPUT_FILE)
-
-    print("-----------------------------------")
-    print("WORKBOOK CREATED SUCCESSFULLY!")
-    print("-----------------------------------")
-    print(f"Products loaded: {len(products)}")
-    print(f"Categories: {len(categories)}")
-    print("Sheets: 4")
-    print(f"Output file: {OUTPUT_FILE}")
+    wb.save(OUTPUT_FILE)
+    print(f"Workbook created successfully: {OUTPUT_FILE}")
 
 
 if __name__ == "__main__":
-    build_workbook()
+    main()
