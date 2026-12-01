@@ -1,0 +1,34 @@
+
+name: Generate E-Commerce Workbook
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r projects/ecommerce-data-management/requirements.txt
+
+      - name: Generate workbook
+        run: python projects/ecommerce-data-management/create_workbook.py
+
+      - name: Upload workbook
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecommerce-inventory-dashboard
+          path: projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx
+          if-no-files-found: error
