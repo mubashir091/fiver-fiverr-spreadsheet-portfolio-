@@ -1,0 +1,13 @@
+Order_ID,Order_Date,Customer,Product,Category,Region,Sales_Rep,Quantity,Unit_Price,Unit_Cost
+1001,2026-01-05,Ali Traders,Laptop,Electronics,North,Sara,2,850,650
+1002,2026-01-08,Blue Mart,Office Chair,Furniture,South,Ahmed,5,120,75
+1003,2026-01-12,City Store,Monitor,Electronics,East,Zain,3,220,150
+1004,2026-01-18,Delta Shop,Desk,Furniture,West,Sara,2,300,190
+1005,2026-02-03,Easy Buy,Keyboard,Accessories,North,Ahmed,10,25,12
+1006,2026-02-07,Fresh Mart,Mouse,Accessories,South,Zain,15,15,7
+1007,2026-02-14,Green Store,Laptop,Electronics,East,Sara,1,850,650
+1008,2026-02-20,Home Needs,Office Chair,Furniture,West,Ahmed,4,120,75
+1009,2026-03-02,Ideal Shop,Monitor,Electronics,North,Zain,6,220,150
+1010,2026-03-09,Joy Market,Desk,Furniture,South,Sara,3,300,190
+1011,2026-03-15,King Store,Keyboard,Accessories,East,Ahmed,8,25,12
+1012,2026-03-22,Local Hub,Mouse,Accessories,West,Zain,20,15,7
