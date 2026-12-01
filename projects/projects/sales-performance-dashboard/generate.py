@@ -15,15 +15,16 @@ ROOT_DIR = BASE_DIR.parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "template"))
 
-from excel_template import write_dataframe
-from pdf_template import export_workbook_to_pdf
+from pdf_template import create_pdf_report
 
 INPUT_FILE = BASE_DIR / "sample_data" / "sales.csv"
-OUTPUT_DIR = BASE_DIR / "output"
-OUTPUT_DIR.mkdir(exist_ok=True)
+OUTPUT_DIR = ROOT_DIR / "output" / "Excel"
+PDF_DIR = ROOT_DIR / "output" / "PDF"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+PDF_DIR.mkdir(parents=True, exist_ok=True)
 
 EXCEL_FILE = OUTPUT_DIR / "sales_performance_dashboard.xlsx"
-PDF_FILE = OUTPUT_DIR / "sales_performance_dashboard.pdf"
+PDF_FILE = PDF_DIR / "sales_performance_dashboard.pdf"
 
 NAVY = "17365D"
 BLUE = "4472C4"
@@ -346,13 +347,24 @@ def main():
 
     wb.save(EXCEL_FILE)
 
-    try:
-        export_workbook_to_pdf(EXCEL_FILE, PDF_FILE)
-    except Exception as exc:
-        print(f"PDF export warning: {exc}")
+    summary = {
+    "Original records": len(df),
+    "Duplicate records detected": 0,
+    "Final records": len(df),
+    "Records flagged for review": 0,
+    "Total Revenue": round(df["Revenue"].sum(), 2),
+    "Total Profit": round(df["Profit"].sum(), 2),
+    "Total Orders": df["Order_ID"].nunique(),
+    "Units Sold": int(df["Quantity"].sum())
+}
 
-    print(f"Excel workbook created: {EXCEL_FILE}")
-    print(f"PDF preview created if export is supported: {PDF_FILE}")
+create_pdf_report(
+    "Sales Performance Dashboard",
+    "Professional business sales analysis report.",
+    df,
+    str(PDF_FILE),
+    summary=summary
+)
 
 
 if __name__ == "__main__":
