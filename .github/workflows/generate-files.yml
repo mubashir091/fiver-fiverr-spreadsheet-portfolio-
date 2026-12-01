@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "projects/customer-database-cleaning/**"
+      - "projects/**"
       - "template/**"
       - "requirements.txt"
       - ".github/workflows/generate-files.yml"
@@ -23,17 +23,22 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+        run: pip install -r requirements.txt
 
-      - name: Generate project files
-        run: |
-          python projects/customer-database-cleaning/generate.py
+      - name: Generate Customer Database Files
+        run: python projects/customer-database-cleaning/generate.py
 
-      - name: Upload generated files
+      - name: Generate E-commerce Workbook
+        run: python projects/ecommerce-data-management/create_workbook.py
+
+      - name: Generate Sales Dashboard Files
+        run: python projects/sales-performance-dashboard/generate.py
+
+      - name: Upload Portfolio Files
         uses: actions/upload-artifact@v7
         with:
-          name: customer-database-portfolio
+          name: portfolio-files
           path: |
             output/Excel/
             output/PDF/
+            projects/ecommerce-data-management/output/
