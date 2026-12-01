@@ -11,7 +11,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 BASE_DIR = Path(__file__).resolve().parent
-ROOT_DIR = BASE_DIR.parent.parent
+ROOT_DIR = BASE_DIR.parent.parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "template"))
 
@@ -348,23 +348,23 @@ def main():
     wb.save(EXCEL_FILE)
 
     summary = {
-    "Original records": len(df),
-    "Duplicate records detected": 0,
-    "Final records": len(df),
-    "Records flagged for review": 0,
-    "Total Revenue": round(df["Revenue"].sum(), 2),
-    "Total Profit": round(df["Profit"].sum(), 2),
-    "Total Orders": df["Order_ID"].nunique(),
-    "Units Sold": int(df["Quantity"].sum())
-}
+        "Original records": len(df),
+        "Duplicate records detected": 0,
+        "Final records": len(df),
+        "Records flagged for review": 0,
+        "Total Revenue": round(df["Revenue"].sum(), 2),
+        "Total Profit": round(df["Profit"].sum(), 2),
+        "Total Orders": df["Order_ID"].nunique(),
+        "Units Sold": int(df["Quantity"].sum())
+    }
 
-create_pdf_report(
-    "Sales Performance Dashboard",
-    "Professional business sales analysis report.",
-    df,
-    str(PDF_FILE),
-    summary=summary
-)
+    create_pdf_report(
+        "Sales Performance Dashboard",
+        "Professional business sales analysis report.",
+        df,
+        str(PDF_FILE),
+        summary=summary
+    )
 
 
 if __name__ == "__main__":
