@@ -219,7 +219,7 @@ def create_portfolio_showcase(summary, output_path):
         ],
         [
             "Duplicates Detected",
-            safe(summary.get("Duplicate records detected", 0))
+            safe(summary.get("Exact duplicate records removed", 0))
         ],
         [
             "Final Records",
