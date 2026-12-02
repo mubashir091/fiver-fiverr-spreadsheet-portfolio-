@@ -67,7 +67,7 @@ def add_page_number(canvas, document):
 
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(GREY)
-    canvas.drawString(18 * mm, 9 * mm, "CUSTOMER DATABASE CLEANING REPORT")
+    canvas.drawString(18 * mm, 9 * mm, "BUSINESS PERFORMANCE REPORT")
     canvas.drawRightString(
         page_width - 18 * mm, 9 * mm,
         f"Page {document.page}"
