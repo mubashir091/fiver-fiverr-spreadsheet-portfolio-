@@ -1,34 +1,83 @@
 Fiverr Spreadsheet & Data Management Portfolio
 
-A collection of practical projects demonstrating professional spreadsheet organization, data cleaning, data validation, reporting, and automation.
+Welcome to my portfolio of practical spreadsheet and data-management projects.
 
-Featured Project
+I create organized, professional, and easy-to-use business spreadsheets, data-cleaning solutions, reports, and dashboards using Microsoft Excel, Python, and related tools.
 
-Customer Database Cleaning & Data Quality
+Featured Projects
 
-A complete demonstration of transforming an inconsistent customer database into an organized and professionally formatted dataset.
+1. Sales Performance Dashboard
 
-Project features:
+A business reporting project designed to organize sales data and turn it into useful business insights.
+
+Features:
+
+- Sales data organization and analysis.
+- Monthly sales analysis.
+- Product and category performance.
+- Regional sales analysis.
+- Sales representative performance.
+- Revenue, profit, and profit-margin calculations.
+- Interactive Excel dashboard with charts and KPI summaries.
+- Professional PDF sales report.
+
+Workbook sheets:
+
+- Dashboard
+- Sales Data
+- Monthly Analysis
+- Product Analysis
+- Category Analysis
+- Sales Rep Analysis
+- Regional Analysis
+
+2. Customer Database Cleaning & Data Quality
+
+A data-cleaning project demonstrating how inconsistent customer information can be transformed into an organized dataset.
+
+Features:
 
 - Customer data cleaning and standardization.
 - Duplicate record detection.
 - Email format validation.
 - Missing information detection.
 - Date standardization.
-- Professional multi-sheet Excel workbook.
-- PDF data quality report.
-- Validation report for records requiring review.
+- Validation reports.
+- Before-and-after cleaning comparison.
+- Professional Excel workbook and PDF report.
 
-Excel workbook includes:
+Workbook sheets:
 
-1. Raw Data
-2. Cleaned Data
-3. Validation Report
-4. Summary
+- Raw Data
+- Cleaned Data
+- Validation Report
+- Summary
 
-PDF deliverable: A professionally formatted report containing project information, cleaning statistics, validation findings, and cleaned customer records.
+3. E-commerce Inventory Dashboard
 
-"View the Customer Database Cleaning Project" (projects/customer-database-cleaning/README.md)
+A spreadsheet project designed to help organize inventory information and monitor stock levels.
+
+Features:
+
+- Product and inventory tracking.
+- Stock-level monitoring.
+- Reorder identification.
+- Inventory summaries.
+- Dashboard with KPI cards and charts.
+- Professional spreadsheet formatting.
+
+Services Demonstrated
+
+- Excel spreadsheet creation and formatting.
+- Data entry and organization.
+- Data cleaning and standardization.
+- Duplicate detection.
+- Data validation.
+- Business reporting.
+- Excel dashboards and charts.
+- Inventory management spreadsheets.
+- PDF reports and document formatting.
+- Spreadsheet automation using Python.
 
 Tools & Technologies
 
@@ -39,21 +88,22 @@ Tools & Technologies
 - ReportLab
 - CSV processing
 
-Project Standards
+Work Standards
 
 - Preserve original data.
 - Never invent missing information.
 - Document cleaning decisions.
 - Flag questionable records for review.
-- Use fictional data for demonstration projects.
-- Produce clear, organized, client-friendly deliverables.
+- Use clear formulas and organized layouts.
+- Create practical, user-friendly deliverables.
+- Use fictional sample data for portfolio demonstrations.
 
 Portfolio Disclaimer
 
-All projects in this repository are demonstration samples created to showcase spreadsheet and data-management capabilities. They are not presented as completed client engagements.
+All projects in this repository are demonstration samples created to showcase spreadsheet and data-management skills. They are not presented as completed client engagements. Sample data is fictional.
 
 Project Status
 
-Customer Database Cleaning: Development and output verification in progress.
+The three featured projects have generated Excel and/or PDF deliverables and passed an initial visual review.
 
-More spreadsheet and data-management projects will be added to this portfolio.
+More practical spreadsheet and data-management solutions may be added as the portfolio develops.
