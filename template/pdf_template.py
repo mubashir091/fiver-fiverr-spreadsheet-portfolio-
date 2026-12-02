@@ -331,7 +331,13 @@ def create_pdf_report(
         _paragraph(overview, styles["ReportBody"])
     )
 
-    # 3. Dashboard
+        # 3. Dashboard
+    if report_type == "sales":
+        elements.append(Paragraph(
+            "Key Performance Indicators (KPIs)",
+            styles["SectionHeading"]
+        ))
+
     elements.append(Paragraph(
         dashboard_heading,
         styles["SectionHeading"]
