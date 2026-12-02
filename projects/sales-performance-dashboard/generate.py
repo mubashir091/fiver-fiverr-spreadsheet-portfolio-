@@ -73,7 +73,7 @@ def load_sales():
 
 
 def build_summaries(df):
-    monthly = (
+        monthly = (
         df.dropna(subset=["Order_Date"])
         .groupby("Month", as_index=False)
         .agg(
@@ -82,6 +82,15 @@ def build_summaries(df):
             Profit=("Profit", "sum"),
             Units_Sold=("Quantity", "sum")
         )
+    )
+
+    monthly["_sort"] = pd.to_datetime(
+        monthly["Month"], format="%b %Y"
+    )
+    monthly = (
+        monthly.sort_values("_sort")
+        .drop(columns="_sort")
+        .reset_index(drop=True)
     )
 
     products = (
