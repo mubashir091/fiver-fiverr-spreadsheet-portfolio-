@@ -32,7 +32,7 @@ jobs:
         run: python projects/ecommerce-data-management/create_workbook.py
 
       - name: Generate Sales Dashboard Files
-        run: python "projects/projects/sales-performance-dashboard/generate.py"
+        run: python projects/sales-performance-dashboard/generate.py
 
       - name: Upload Portfolio Files
         uses: actions/upload-artifact@v7
