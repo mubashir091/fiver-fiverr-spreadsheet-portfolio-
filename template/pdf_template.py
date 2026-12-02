@@ -332,20 +332,14 @@ def create_pdf_report(
     )
 
         # 3. Dashboard
-    if report_type == "sales":
-        elements.append(Paragraph(
-            "Key Performance Indicators (KPIs)",
-            styles["SectionHeading"]
-        ))
+elements.append(Paragraph(
+    "Key Performance Indicators (KPIs)" if report_type == "sales" else dashboard_heading,
+    styles["SectionHeading"]
+))
 
-    elements.append(Paragraph(
-        dashboard_heading,
-        styles["SectionHeading"]
-    ))
-
-    elements.append(
-        _dashboard(summary, report_type, styles)
-    )
+elements.append(
+    _dashboard(summary, report_type, styles)
+)
 
     # 4. Customer cleaning comparison
     if report_type == "customer":
