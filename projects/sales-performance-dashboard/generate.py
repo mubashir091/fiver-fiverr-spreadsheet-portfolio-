@@ -11,7 +11,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 BASE_DIR = Path(__file__).resolve().parent
-ROOT_DIR = BASE_DIR.parent.parent.parent
+ROOT_DIR = BASE_DIR.parent.parent
 
 sys.path.insert(0, str(ROOT_DIR / "template"))
 
