@@ -331,17 +331,23 @@ def create_pdf_report(
         _paragraph(overview, styles["ReportBody"])
     )
 
-        # 3. Dashboard
-elements.append(Paragraph(
-    "Key Performance Indicators (KPIs)" if report_type == "sales" else dashboard_heading,
-    styles["SectionHeading"]
-))
+            # 3. Dashboard
+    elements.append(Paragraph(
+        "Key Performance Indicators (KPIs)" if report_type == "sales" else dashboard_heading,
+        styles["SectionHeading"]
+    ))
 
-elements.append(
-    _dashboard(summary, report_type, styles)
-)
+    elements.append(
+        _dashboard(summary, report_type, styles)
+    )
 
     # 4. Customer cleaning comparison
+    if report_type == "customer":
+
+        elements.append(Paragraph(
+            "Before vs After Data Cleaning",
+            styles["SectionHeading"]
+        ))
     if report_type == "customer":
 
         elements.append(Paragraph(
