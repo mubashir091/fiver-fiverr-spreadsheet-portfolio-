@@ -73,7 +73,7 @@ def load_sales():
 
 
 def build_summaries(df):
-        monthly = (
+    monthly = (
         df.dropna(subset=["Order_Date"])
         .groupby("Month", as_index=False)
         .agg(
