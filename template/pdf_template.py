@@ -16,6 +16,10 @@ from reportlab.platypus import (
 )
 
 
+# ---------------------------------------------------------
+# DESIGN THEME
+# ---------------------------------------------------------
+
 NAVY = colors.HexColor("#1F4E78")
 BLUE = colors.HexColor("#D9EAF7")
 LIGHT = colors.HexColor("#F2F6FA")
@@ -23,6 +27,10 @@ DARK = colors.HexColor("#243447")
 GREY = colors.HexColor("#64748B")
 WHITE = colors.white
 
+
+# ---------------------------------------------------------
+# TEXT AND TABLE HELPERS
+# ---------------------------------------------------------
 
 def safe_text(value):
     """Convert values into safe text for PDF paragraphs."""
@@ -33,6 +41,7 @@ def safe_text(value):
 
 def make_table(data, widths=None, font_size=8):
     """Create a consistently styled professional table."""
+
     table = Table(
         data,
         colWidths=widths,
@@ -60,37 +69,55 @@ def make_table(data, widths=None, font_size=8):
     return table
 
 
+# ---------------------------------------------------------
+# PAGE HEADER AND FOOTER
+# ---------------------------------------------------------
+
 def add_page_number(canvas, document):
     """Add a consistent header and footer to every page."""
+
     canvas.saveState()
 
     page_width, page_height = landscape(A4)
 
     canvas.setStrokeColor(colors.HexColor("#CBD5E1"))
     canvas.setLineWidth(0.5)
+
     canvas.line(
-        18 * mm, page_height - 14 * mm,
-        page_width - 18 * mm, page_height - 14 * mm,
+        18 * mm,
+        page_height - 14 * mm,
+        page_width - 18 * mm,
+        page_height - 14 * mm,
     )
 
     canvas.setFont("Helvetica", 8)
     canvas.setFillColor(GREY)
+
     canvas.drawString(
-        18 * mm, 9 * mm, "BUSINESS PERFORMANCE REPORT"
+        18 * mm,
+        9 * mm,
+        "BUSINESS PERFORMANCE REPORT"
     )
+
     canvas.drawRightString(
-        page_width - 18 * mm, 9 * mm,
+        page_width - 18 * mm,
+        9 * mm,
         f"Page {document.page}"
     )
 
     canvas.restoreState()
 
 
+# ---------------------------------------------------------
+# PARAGRAPH AND SUMMARY HELPERS
+# ---------------------------------------------------------
+
 def _paragraph(value, style):
     return Paragraph(safe_text(value), style)
 
 
 def _summary_table(summary, styles):
+
     rows = [[
         Paragraph("<b>Metric</b>", styles["SmallCell"]),
         Paragraph("<b>Result</b>", styles["SmallCell"]),
@@ -109,16 +136,23 @@ def _summary_table(summary, styles):
     )
 
 
+# ---------------------------------------------------------
+# KPI DASHBOARD
+# ---------------------------------------------------------
+
 def _dashboard(summary, report_type, styles):
 
     if report_type == "sales":
+
         metrics = [
             ("Total Revenue", "TOTAL REVENUE"),
             ("Total Profit", "TOTAL PROFIT"),
             ("Total Orders", "TOTAL ORDERS"),
             ("Units Sold", "UNITS SOLD"),
         ]
+
     else:
+
         metrics = [
             ("Original records", "ORIGINAL RECORDS"),
             ("Exact duplicate records removed", "DUPLICATES REMOVED"),
@@ -129,6 +163,7 @@ def _dashboard(summary, report_type, styles):
     cells = []
 
     for key, label in metrics:
+
         value = summary.get(key, 0)
 
         cells.append(Paragraph(
@@ -154,6 +189,10 @@ def _dashboard(summary, report_type, styles):
     return dashboard
 
 
+# ---------------------------------------------------------
+# DETAILED DATA TABLE
+# ---------------------------------------------------------
+
 def _data_table(data, report_type, styles):
 
     if data.empty:
@@ -165,6 +204,7 @@ def _data_table(data, report_type, styles):
     report_data = data.copy()
 
     if report_type == "sales":
+
         preferred = [
             "Order_ID",
             "Order_Date",
@@ -194,6 +234,7 @@ def _data_table(data, report_type, styles):
     ]]
 
     for row in report_data.astype(str).values.tolist():
+
         rows.append([
             _paragraph(value, styles["SmallCell"])
             for value in row
@@ -213,6 +254,10 @@ def _data_table(data, report_type, styles):
     )
 
 
+# ---------------------------------------------------------
+# MAIN PDF REPORT GENERATOR
+# ---------------------------------------------------------
+
 def create_pdf_report(
     title,
     description,
@@ -222,12 +267,15 @@ def create_pdf_report(
     validation_report=None,
     report_type=None,
 ):
-    """Generate a professional PDF report for customer or sales projects."""
+    """
+    Generate a professional PDF report
+    for customer database or sales projects.
+    """
 
     summary = summary or {}
-    validation_report = validation_report
 
     if report_type is None:
+
         report_type = (
             "sales"
             if "sales" in str(title).lower()
@@ -247,6 +295,10 @@ def create_pdf_report(
         topMargin=22 * mm,
         bottomMargin=17 * mm,
     )
+
+    # -----------------------------------------------------
+    # REPORT STYLES
+    # -----------------------------------------------------
 
     styles = getSampleStyleSheet()
 
@@ -290,7 +342,10 @@ def create_pdf_report(
 
     elements = []
 
-    # 1. Report introduction
+    # -----------------------------------------------------
+    # 1. REPORT INTRODUCTION
+    # -----------------------------------------------------
+
     elements.append(
         _paragraph(title, styles["ReportTitle"])
     )
@@ -301,7 +356,10 @@ def create_pdf_report(
 
     elements.append(Spacer(1, 12))
 
-    # 2. Project overview
+    # -----------------------------------------------------
+    # 2. PROJECT OVERVIEW
+    # -----------------------------------------------------
+
     elements.append(Paragraph(
         "Project Overview",
         styles["SectionHeading"]
@@ -315,7 +373,7 @@ def create_pdf_report(
             "and transaction-level information."
         )
 
-        dashboard_heading = "Sales Performance Dashboard"
+        dashboard_heading = "Key Performance Indicators (KPIs)"
 
     else:
 
@@ -331,9 +389,12 @@ def create_pdf_report(
         _paragraph(overview, styles["ReportBody"])
     )
 
-            # 3. Dashboard
+    # -----------------------------------------------------
+    # 3. KPI / DATA QUALITY DASHBOARD
+    # -----------------------------------------------------
+
     elements.append(Paragraph(
-        "Key Performance Indicators (KPIs)" if report_type == "sales" else dashboard_heading,
+        dashboard_heading,
         styles["SectionHeading"]
     ))
 
@@ -341,13 +402,10 @@ def create_pdf_report(
         _dashboard(summary, report_type, styles)
     )
 
-    # 4. Customer cleaning comparison
-    if report_type == "customer":
+    # -----------------------------------------------------
+    # 4. CUSTOMER CLEANING COMPARISON
+    # -----------------------------------------------------
 
-        elements.append(Paragraph(
-            "Before vs After Data Cleaning",
-            styles["SectionHeading"]
-        ))
     if report_type == "customer":
 
         elements.append(Paragraph(
@@ -396,7 +454,10 @@ def create_pdf_report(
             font_size=8,
         ))
 
-    # 5. Summary statistics
+    # -----------------------------------------------------
+    # 5. SUMMARY STATISTICS
+    # -----------------------------------------------------
+
     if report_type == "sales":
         summary_heading = "Sales Summary"
     else:
@@ -408,16 +469,22 @@ def create_pdf_report(
     ))
 
     if summary:
+
         elements.append(
             _summary_table(summary, styles)
         )
+
     else:
+
         elements.append(Paragraph(
             "No summary statistics were supplied.",
             styles["ReportBody"]
         ))
 
-    # 6. Customer validation findings
+    # -----------------------------------------------------
+    # 6. CUSTOMER VALIDATION FINDINGS
+    # -----------------------------------------------------
+
     if report_type == "customer":
 
         elements.append(Paragraph(
@@ -439,6 +506,7 @@ def create_pdf_report(
             ]]
 
             for row in validation_report.astype(str).values.tolist():
+
                 validation_rows.append([
                     _paragraph(value, styles["SmallCell"])
                     for value in row
@@ -449,12 +517,16 @@ def create_pdf_report(
             )
 
         else:
+
             elements.append(Paragraph(
                 "No records were flagged for review.",
                 styles["ReportBody"]
             ))
 
-    # 7. Detailed data
+    # -----------------------------------------------------
+    # 7. DETAILED DATA
+    # -----------------------------------------------------
+
     elements.append(PageBreak())
 
     if report_type == "sales":
@@ -488,7 +560,10 @@ def create_pdf_report(
         _data_table(data, report_type, styles)
     )
 
-    # 8. Final note
+    # -----------------------------------------------------
+    # 8. FINAL REPORT NOTE
+    # -----------------------------------------------------
+
     elements.append(Spacer(1, 14))
 
     if report_type == "sales":
@@ -522,6 +597,10 @@ def create_pdf_report(
     elements.append(
         _paragraph(note, styles["ReportBody"])
     )
+
+    # -----------------------------------------------------
+    # BUILD PDF
+    # -----------------------------------------------------
 
     document.build(
         elements,
