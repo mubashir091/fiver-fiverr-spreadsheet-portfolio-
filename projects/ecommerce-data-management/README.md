@@ -64,6 +64,7 @@ The GitHub Actions workflow can:
 3. Install required dependencies.
 4. Generate the Excel workbook.
 5. Save the generated workbook as a downloadable artifact.
+
 The generated workbook is saved in the project's output/ folder and is available as a downloadable GitHub Actions artifact.
 
 ## Project Structure
