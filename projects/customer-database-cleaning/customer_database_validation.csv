@@ -1,0 +1,14 @@
+Row Number,Customer Name,Email,Phone,City,Issues
+2,Sara Ahmed,sara.ahmed@example.com,03001234567,Karachi,Repeated email address; Repeated phone number
+8,Zain Abbas,zain.abbas@example.com,03061234567,Lahore,Repeated email address; Repeated phone number
+9,Mehwish Iqbal,mehwish.iqbal@example.com,03071234567,Islamabad,Repeated email address; Repeated phone number
+11,Noor Fatima,noor.fatima.example.com,03091234567,Faisalabad,Invalid email format
+14,Rayan Malik,rayan.malik@example.com,03121234567,Hyderabad,Repeated email address; Repeated phone number
+27,,blank.name@example.com,03251234567,Karachi,Missing Name
+28,Arham Malik,,03261234567,Lahore,Missing Email
+29,Sidra Ahmed,sidra.ahmed@example.com,03271234567,,Missing City
+30,Farhan Ali,farhan.ali@example.com,03281234567,Islamabad,Invalid Date
+33,Sara Ahmed,sara.ahmed@example.com,03001234567,Karachi,Exact duplicate record; Repeated email address; Repeated phone number
+34,Zain Abbas,zain.abbas@example.com,03061234567,Lahore,Exact duplicate record; Repeated email address; Repeated phone number
+35,Rayan Malik,rayan.malik@example.com,03121234567,Hyderabad,Exact duplicate record; Repeated email address; Repeated phone number
+36,Mehwish Iqbal,mehwish.iqbal@example.com,03071234567,Islamabad,Exact duplicate record; Repeated email address; Repeated phone number
