@@ -107,3 +107,6 @@ Project Status
 The three featured projects have generated Excel and/or PDF deliverables and passed an initial visual review.
 
 More practical spreadsheet and data-management solutions may be added as the portfolio develops.
+## View Full Portfolio
+
+For project details, features, and deliverables, visit the [Professional Portfolio](PORTFOLIO.md).
