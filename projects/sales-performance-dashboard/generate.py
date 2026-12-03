@@ -356,15 +356,24 @@ def main():
 
     wb.save(EXCEL_FILE)
 
+        total_revenue = float(df["Revenue"].sum())
+    total_profit = float(df["Profit"].sum())
+    total_orders = int(df["Order_ID"].nunique())
+    total_units = int(df["Quantity"].sum())
+
     summary = {
-        "Original records": len(df),
-        "Duplicate records detected": 0,
-        "Final records": len(df),
-        "Records flagged for review": 0,
-        "Total Revenue": round(df["Revenue"].sum(), 2),
-        "Total Profit": round(df["Profit"].sum(), 2),
-        "Total Orders": df["Order_ID"].nunique(),
-        "Units Sold": int(df["Quantity"].sum())
+        "Total Revenue": round(total_revenue, 2),
+        "Total Profit": round(total_profit, 2),
+        "Total Orders": total_orders,
+        "Units Sold": total_units,
+        "Profit Margin": f"{(total_profit / total_revenue if total_revenue else 0):.2%}",
+        "Average Order Value": round(
+            total_revenue / total_orders if total_orders else 0, 2
+        ),
+        "Top Performing Product": (
+            str(products.iloc[0]["Product"])
+            if not products.empty else "N/A"
+        )
     }
 
     create_pdf_report(
