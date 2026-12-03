@@ -67,7 +67,6 @@ The GitHub Actions workflow can:
 
 ## Project Structure
 
-```text
 ecommerce-data-management/
 │
 ├── sample_data/
@@ -76,10 +75,10 @@ ecommerce-data-management/
 ├── output/
 │   └── ecommerce_inventory_dashboard.xlsx
 │
+├── ecommerce_inventory_dashboard.xlsx
 ├── create_workbook.py
 ├── requirements.txt
 └── README.md
-```
 
 ## How to Use
 
