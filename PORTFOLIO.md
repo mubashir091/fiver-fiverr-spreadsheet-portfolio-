@@ -31,6 +31,12 @@ A business reporting solution designed to help understand sales performance and 
 
 ![Sales Representative Analysis](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
 
+### Project Files
+- [Download Excel Dashboard](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
+- [View PDF Sales Report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
+- [View Project README](projects/sales-performance-dashboard/README.md)
+- 
+
 ### Deliverables
 - Excel dashboard workbook
 - PDF sales report
@@ -56,9 +62,22 @@ A data-quality project demonstrating how inconsistent customer records can be or
 
 ![Cleaned Customer Data](Screenshot_2026-12-03-11-43-50-149_cn.wps.moffice_eng.jpg)
 
+### Project Files
+- [Download Cleaned Excel Workbook](projects/customer-database-cleaning/customer_database_cleaned.xlsx)
+- [View Validation Data (CSV)](projects/customer-database-cleaning/customer_database_validation.csv)
+- [View PDF Cleaning Report](projects/customer-database-cleaning/customer_database_report.pdf)
+- [View PDF Portfolio Showcase](projects/customer-database-cleaning/customer_database_portfolio_showcase.pdf)
+- [View Project README](projects/customer-database-cleaning/README.md)
+- 
+
 **Data Validation Report**
 
 ![Data Validation Report](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
+
+### Project Files
+- [Download Excel Inventory Dashboard](projects/ecommerce-data-management/ecommerce_inventory_dashboard.xlsx)
+- [View Project README](projects/ecommerce-data-management/README.md)
+- 
 
 **Customer Database Cleaning Summary**
 
