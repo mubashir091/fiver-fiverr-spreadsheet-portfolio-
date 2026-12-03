@@ -18,8 +18,8 @@ sys.path.insert(0, str(ROOT_DIR / "template"))
 from pdf_template import create_pdf_report
 
 INPUT_FILE = BASE_DIR / "sample_data" / "sales.csv"
-OUTPUT_DIR = ROOT_DIR / "output" / "Excel"
-PDF_DIR = ROOT_DIR / "output" / "PDF"
+OUTPUT_DIR = BASE_DIR
+PDF_DIR = BASE_DIR
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 PDF_DIR.mkdir(parents=True, exist_ok=True)
 
