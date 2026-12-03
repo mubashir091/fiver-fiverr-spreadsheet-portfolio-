@@ -1,16 +1,59 @@
+
 # Sales Performance Dashboard
 
-A professional workbook for analysing business sales performance.
+A professional Excel workbook for analysing business sales, revenue, profit, products, sales representatives, and regional performance using sample sales data.
 
-## Features
-- Revenue and profit analysis
-- Monthly sales trends
-- Product and category performance
-- Sales representative performance
-- KPI dashboard and charts
-- Data validation and filters
+## Project Overview
 
-## Deliverables
-- Excel dashboard
-- PDF portfolio preview
-- Sample sales dataset
+This project transforms raw sales records into organized business reports and a management dashboard. It helps users understand sales performance across different periods and business categories.
+
+## Workbook Sheets
+
+1. **Dashboard** – Key performance indicators, monthly revenue trend, and category revenue chart.
+2. **Sales Data** – Original sales records with calculated revenue, total cost, profit, and profit margin.
+3. **Monthly Analysis** – Monthly orders, revenue, profit, and units sold.
+4. **Product Analysis** – Sales and profit performance by product.
+5. **Category Analysis** – Performance comparison across product categories.
+6. **Sales Rep Analysis** – Revenue, profit, orders, and units sold by representative.
+7. **Regional Analysis** – Sales performance across business regions.
+
+## Key Features
+
+- Revenue and profit calculations.
+- Profit margin analysis.
+- Average order value.
+- Monthly sales trend analysis.
+- Product and category comparisons.
+- Sales representative performance analysis.
+- Regional sales analysis.
+- Excel charts and KPI dashboard.
+- Structured Excel tables, filters, and frozen header rows.
+- Currency and percentage formatting.
+- PDF report generation.
+
+## Project Files
+
+- `generate.py` – Python script used to process data and generate reports.
+- `sample_data/sales.csv` – Fictional sample sales dataset.
+- `sales_performance_dashboard.xlsx` – Excel dashboard and analysis workbook.
+- `sales_performance_dashboard.pdf` – PDF report.
+
+## Tools and Technologies
+
+- Python
+- Pandas
+- OpenPyXL
+- Excel
+- PDF generation
+
+## How to Use
+
+1. Open the Excel workbook.
+2. Start with the Dashboard sheet for an overview.
+3. Explore the analysis sheets for detailed business insights.
+4. Review the original records in the Sales Data sheet.
+5. Use the sample CSV as the input dataset when generating updated reports.
+
+## Data Disclaimer
+
+All customer names, sales records, and business figures in this project are fictional and provided for demonstration purposes only.
