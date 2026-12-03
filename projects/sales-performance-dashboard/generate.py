@@ -356,7 +356,7 @@ def main():
 
     wb.save(EXCEL_FILE)
 
-        total_revenue = float(df["Revenue"].sum())
+    total_revenue = float(df["Revenue"].sum())
     total_profit = float(df["Profit"].sum())
     total_orders = int(df["Order_ID"].nunique())
     total_units = int(df["Quantity"].sum())
