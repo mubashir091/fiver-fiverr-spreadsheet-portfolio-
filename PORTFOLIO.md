@@ -1,8 +1,9 @@
+
 # Professional Data & Spreadsheet Portfolio
 
-Welcome! This portfolio showcases practical business spreadsheet, data-management, and reporting projects created using Excel and Python.
+Welcome! I create professional business spreadsheets, organize and clean data, and turn raw information into clear reports and useful dashboards.
 
-My focus is on turning raw or unorganized information into clear, structured, and useful business documents.
+This portfolio showcases practical demonstration projects built using Microsoft Excel, Python, and related tools.
 
 ---
 
@@ -10,9 +11,9 @@ My focus is on turning raw or unorganized information into clear, structured, an
 
 ### 1. Sales Performance Dashboard
 
-A business reporting solution for organizing sales records and understanding business performance.
+A business reporting solution designed to help understand sales performance.
 
-**What it demonstrates**
+**Key Features**
 - Monthly sales analysis
 - Product and category performance
 - Regional sales comparison
@@ -28,7 +29,7 @@ A business reporting solution for organizing sales records and understanding bus
 
 A data-quality project demonstrating how inconsistent customer records can be organized and standardized.
 
-**What it demonstrates**
+**Key Features**
 - Data cleaning and standardization
 - Duplicate record detection
 - Email format validation
@@ -44,9 +45,9 @@ A data-quality project demonstrating how inconsistent customer records can be or
 
 ### 3. E-commerce Inventory Dashboard
 
-An inventory-management spreadsheet designed to organize product information and monitor stock levels.
+An inventory-management solution for organizing products and monitoring stock levels.
 
-**What it demonstrates**
+**Key Features**
 - Product catalogue organization
 - Inventory tracking
 - Low-stock and reorder identification
@@ -59,7 +60,33 @@ An inventory-management spreadsheet designed to organize product information and
 
 ---
 
-## Services I Can Provide
+## Portfolio Screenshots
+
+The following images show examples of the spreadsheets and dashboards included in this portfolio.
+
+### Screenshot Gallery
+
+![Portfolio Screenshot 1](Screenshot_2026-12-03-11-43-50-149_cn.wps.moffice_eng.jpg)
+
+![Portfolio Screenshot 2](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 3](Screenshot_2026-12-03-11-44-15-337_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 4](Screenshot_2026-12-03-11-44-58-402_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 5](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 6](Screenshot_2026-12-03-11-45-49-487_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 7](Screenshot_2026-12-03-11-46-14-845_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 8](Screenshot_2026-12-03-11-47-47-104_cn.wps.moffice_eng.png)
+
+![Portfolio Screenshot 9](Screenshot_2026-12-03-11-48-01-512_cn.wps.moffice_eng.png)
+
+---
+
+## Services
 
 - Excel spreadsheet creation and formatting
 - Data entry and organization
@@ -86,7 +113,7 @@ An inventory-management spreadsheet designed to organize product information and
 2. Review and organize the supplied data.
 3. Clean and process information carefully.
 4. Build the requested spreadsheet or document.
-5. Check the output for accuracy and usability.
+5. Check calculations and output quality.
 6. Deliver organized files in the agreed format.
 
 ## Quality Standards
@@ -104,4 +131,4 @@ These are demonstration projects created to showcase practical skills. They are 
 
 ---
 
-**More projects and capabilities will be added as this portfolio develops.**
+More projects, templates, and business solutions will be added as this portfolio develops.
