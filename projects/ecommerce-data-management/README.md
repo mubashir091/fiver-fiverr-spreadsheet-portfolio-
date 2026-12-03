@@ -7,7 +7,7 @@ A professional Excel-based inventory management solution designed to help small 
 
 Managing inventory manually can lead to stock shortages, unnecessary purchases, and poor visibility into product availability.
 
-This workbook provides a structured system for organizing product information, monitoring inventory, and reviewing important business metrics through an interactive-style dashboard.
+This workbook provides a structured system for organizing product information, monitoring inventory, and reviewing important business metrics through a management dashboard.
 
 **This project uses fictional sample data for demonstration purposes.**
 
@@ -64,6 +64,7 @@ The GitHub Actions workflow can:
 3. Install required dependencies.
 4. Generate the Excel workbook.
 5. Save the generated workbook as a downloadable artifact.
+The generated workbook is saved in the project's output/ folder and is available as a downloadable GitHub Actions artifact.
 
 ## Project Structure
 
@@ -88,6 +89,7 @@ ecommerce-data-management/
 4. Monitor inventory using the Inventory Tracker.
 5. Use the Dashboard to review business metrics.
 6. Follow the Instructions sheet when updating the workbook.
+7. To add new products, update the source CSV and regenerate the workbook so formulas and dashboard summaries include the new records.
 
 ## Business Value
 
