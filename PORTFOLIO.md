@@ -9,11 +9,11 @@ This portfolio showcases practical demonstration projects built using Microsoft 
 
 ## Featured Projects
 
-### 1. Sales Performance Dashboard
+## 1. Sales Performance Dashboard
 
-A business reporting solution designed to help understand sales performance.
+A business reporting solution designed to help understand sales performance and identify useful business insights.
 
-**Key Features**
+### Key Features
 - Monthly sales analysis
 - Product and category performance
 - Regional sales comparison
@@ -21,15 +21,27 @@ A business reporting solution designed to help understand sales performance.
 - Revenue, profit, and profit-margin calculations
 - Dashboard with KPI summaries and charts
 
-**Deliverables**
+### Project Screenshots
+
+**Sales Performance Dashboard**
+
+![Sales Performance Dashboard](Screenshot_2026-12-03-11-44-58-402_cn.wps.moffice_eng.png)
+
+**Sales Representative Analysis**
+
+![Sales Representative Analysis](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
+
+### Deliverables
 - Excel dashboard workbook
 - PDF sales report
 
-### 2. Customer Database Cleaning
+---
 
-A data-quality project demonstrating how inconsistent customer records can be organized and standardized.
+## 2. Customer Database Cleaning
 
-**Key Features**
+A data-quality project demonstrating how inconsistent customer records can be organized, standardized, and checked for errors.
+
+### Key Features
 - Data cleaning and standardization
 - Duplicate record detection
 - Email format validation
@@ -38,16 +50,32 @@ A data-quality project demonstrating how inconsistent customer records can be or
 - Before-and-after comparison
 - Validation reporting
 
-**Deliverables**
+### Project Screenshots
+
+**Cleaned Customer Data**
+
+![Cleaned Customer Data](Screenshot_2026-12-03-11-43-50-149_cn.wps.moffice_eng.jpg)
+
+**Data Validation Report**
+
+![Data Validation Report](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
+
+**Customer Database Cleaning Summary**
+
+![Customer Database Cleaning Summary](Screenshot_2026-12-03-11-44-15-337_cn.wps.moffice_eng.png)
+
+### Deliverables
 - Cleaned Excel workbook
 - Validation data
 - PDF report
 
-### 3. E-commerce Inventory Dashboard
+---
 
-An inventory-management solution for organizing products and monitoring stock levels.
+## 3. E-commerce Inventory Dashboard
 
-**Key Features**
+An inventory-management solution designed to organize product information, monitor stock levels, and identify products that need reordering.
+
+### Key Features
 - Product catalogue organization
 - Inventory tracking
 - Low-stock and reorder identification
@@ -55,34 +83,26 @@ An inventory-management solution for organizing products and monitoring stock le
 - Dashboard with KPI cards and charts
 - Structured spreadsheet formatting
 
-**Deliverable**
+### Project Screenshots
+
+**E-commerce Inventory Dashboard**
+
+![E-commerce Inventory Dashboard](Screenshot_2026-12-03-11-45-49-487_cn.wps.moffice_eng.png)
+
+**Inventory Tracking and Reorder Monitoring**
+
+![Inventory Tracking](Screenshot_2026-12-03-11-46-14-845_cn.wps.moffice_eng.png)
+
+**Product Catalogue**
+
+![Product Catalogue](Screenshot_2026-12-03-11-47-47-104_cn.wps.moffice_eng.png)
+
+**Dashboard KPI and Category Breakdown**
+
+![Dashboard KPI Breakdown](Screenshot_2026-12-03-11-48-01-512_cn.wps.moffice_eng.png)
+
+### Deliverable
 - Excel inventory dashboard workbook
-
----
-
-## Portfolio Screenshots
-
-The following images show examples of the spreadsheets and dashboards included in this portfolio.
-
-### Screenshot Gallery
-
-![Portfolio Screenshot 1](Screenshot_2026-12-03-11-43-50-149_cn.wps.moffice_eng.jpg)
-
-![Portfolio Screenshot 2](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 3](Screenshot_2026-12-03-11-44-15-337_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 4](Screenshot_2026-12-03-11-44-58-402_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 5](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 6](Screenshot_2026-12-03-11-45-49-487_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 7](Screenshot_2026-12-03-11-46-14-845_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 8](Screenshot_2026-12-03-11-47-47-104_cn.wps.moffice_eng.png)
-
-![Portfolio Screenshot 9](Screenshot_2026-12-03-11-48-01-512_cn.wps.moffice_eng.png)
 
 ---
 
