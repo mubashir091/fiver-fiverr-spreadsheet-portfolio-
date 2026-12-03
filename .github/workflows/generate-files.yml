@@ -42,3 +42,5 @@ jobs:
             output/Excel/
             output/PDF/
             projects/ecommerce-data-management/output/
+            projects/sales-performance-dashboard/*.xlsx
+            projects/sales-performance-dashboard/*.pdf
