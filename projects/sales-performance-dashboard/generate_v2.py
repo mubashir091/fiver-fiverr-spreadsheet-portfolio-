@@ -5,11 +5,12 @@ from datetime import datetime, date
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
-from openpyxl.chart import BarChart, LineChart, Reference
+from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
+from openpyxl.workbook.defined_name import DefinedName
 
 
 # =========================================================
@@ -19,7 +20,7 @@ from openpyxl.utils import get_column_letter
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "sample_data" / "sales.csv"
 OUTPUT_DIR = BASE_DIR / "output"
-OUTPUT_DIR.mkdir(exist_ok=True)
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 OUTPUT_FILE = OUTPUT_DIR / "sales_performance_dashboard_v2.xlsx"
 
@@ -37,6 +38,7 @@ LIGHT_RED = "FCE4D6"
 GREY = "666666"
 
 THIN_GREY = Side(style="thin", color="D9E1F2")
+
 CURRENCY_FORMAT = '"$"#,##0.00'
 PERCENT_FORMAT = "0.0%"
 
@@ -52,20 +54,29 @@ def fill(color):
 def style_title(cell):
     cell.font = Font(size=18, bold=True, color=WHITE)
     cell.fill = fill(NAVY)
-    cell.alignment = Alignment(vertical="center")
+    cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
 
 
 def style_header(cell):
     cell.font = Font(bold=True, color=WHITE)
     cell.fill = fill(BLUE)
-    cell.alignment = Alignment(horizontal="center", vertical="center")
+    cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
     cell.border = Border(bottom=THIN_GREY)
 
 
 def style_section(cell):
     cell.font = Font(bold=True, color=WHITE)
     cell.fill = fill(NAVY)
-    cell.alignment = Alignment(horizontal="left")
+    cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
 
 
 def setup_sheet(ws):
@@ -73,19 +84,23 @@ def setup_sheet(ws):
     ws.freeze_panes = "A2"
 
 
-def style_table(ws, name):
+def add_table(ws, table_name):
     if ws.max_row < 2:
         return
 
-    ref = f"A1:{get_column_letter(ws.max_column)}{ws.max_row}"
-    table = Table(displayName=name, ref=ref)
+    table = Table(
+        displayName=table_name,
+        ref=f"A1:{get_column_letter(ws.max_column)}{ws.max_row}"
+    )
+
     table.tableStyleInfo = TableStyleInfo(
         name="TableStyleMedium2",
         showFirstColumn=False,
         showLastColumn=False,
         showRowStripes=True,
-        showColumnStripes=False,
+        showColumnStripes=False
     )
+
     ws.add_table(table)
 
 
@@ -103,28 +118,40 @@ required_columns = [
     "Sales_Rep",
     "Quantity",
     "Unit_Price",
-    "Unit_Cost",
+    "Unit_Cost"
 ]
 
 if not DATA_FILE.exists():
-    raise FileNotFoundError(f"CSV file not found: {DATA_FILE}")
+    raise FileNotFoundError(
+        f"CSV file not found: {DATA_FILE}"
+    )
 
 sales = []
 
-with open(DATA_FILE, "r", newline="", encoding="utf-8-sig") as file:
+with open(
+    DATA_FILE,
+    "r",
+    newline="",
+    encoding="utf-8-sig"
+) as file:
+
     reader = csv.DictReader(file)
 
     missing = [
-        col for col in required_columns
-        if col not in (reader.fieldnames or [])
+        column for column in required_columns
+        if column not in (reader.fieldnames or [])
     ]
 
     if missing:
-        raise ValueError(f"Missing columns: {missing}")
+        raise ValueError(
+            f"Missing required CSV columns: {missing}"
+        )
 
     for row in reader:
+
         order_date = datetime.strptime(
-            row["Order_Date"].strip(), "%Y-%m-%d"
+            row["Order_Date"].strip(),
+            "%Y-%m-%d"
         ).date()
 
         quantity = float(row["Quantity"])
@@ -132,7 +159,9 @@ with open(DATA_FILE, "r", newline="", encoding="utf-8-sig") as file:
         unit_cost = float(row["Unit_Cost"])
 
         if quantity < 0 or unit_price < 0 or unit_cost < 0:
-            raise ValueError("Negative sales values are not supported.")
+            raise ValueError(
+                "Negative sales values are not supported."
+            )
 
         sales.append({
             "Order_ID": row["Order_ID"].strip(),
@@ -144,37 +173,55 @@ with open(DATA_FILE, "r", newline="", encoding="utf-8-sig") as file:
             "Sales_Rep": row["Sales_Rep"].strip(),
             "Quantity": quantity,
             "Unit_Price": unit_price,
-            "Unit_Cost": unit_cost,
+            "Unit_Cost": unit_cost
         })
 
+
 if not sales:
-    raise ValueError("The sales CSV contains no data rows.")
+    raise ValueError(
+        "The sales CSV contains no data rows."
+    )
 
 if len(sales) > MAX_DATA_ROWS:
     raise ValueError(
-        f"Source contains more than {MAX_DATA_ROWS} rows. "
+        f"More than {MAX_DATA_ROWS} sales rows found. "
         "Increase MAX_DATA_ROWS before generating."
     )
 
 sales.sort(key=lambda item: item["Order_Date"])
 
-products = sorted({r["Product"] for r in sales})
-regions = sorted({r["Region"] for r in sales})
-representatives = sorted({r["Sales_Rep"] for r in sales})
+products = sorted({
+    item["Product"] for item in sales
+})
 
-min_date = min(r["Order_Date"] for r in sales)
-max_date = max(r["Order_Date"] for r in sales)
+regions = sorted({
+    item["Region"] for item in sales
+})
+
+representatives = sorted({
+    item["Sales_Rep"] for item in sales
+})
+
+min_date = min(
+    item["Order_Date"] for item in sales
+)
+
+max_date = max(
+    item["Order_Date"] for item in sales
+)
 
 
 # =========================================================
-# DATE PERIODS
+# CREATE MONTHLY PERIODS
 # =========================================================
 
 months = []
+
 year = min_date.year
 month = min_date.month
 
 while (year, month) <= (max_date.year, max_date.month):
+
     months.append(date(year, month, 1))
 
     if month == 12:
@@ -185,7 +232,7 @@ while (year, month) <= (max_date.year, max_date.month):
 
 
 # =========================================================
-# CREATE WORKBOOK AND SHEETS
+# CREATE WORKBOOK
 # =========================================================
 
 wb = Workbook()
@@ -203,7 +250,7 @@ lists_ws = wb.create_sheet("Lists")
 
 
 # =========================================================
-# SALES DATA
+# SALES DATA SHEET
 # =========================================================
 
 setup_sheet(data_ws)
@@ -213,7 +260,7 @@ headers = required_columns + [
     "Total_Cost",
     "Profit",
     "Profit_Margin",
-    "Month",
+    "Month"
 ]
 
 data_ws.append(headers)
@@ -222,6 +269,7 @@ for cell in data_ws[1]:
     style_header(cell)
 
 for row_num, item in enumerate(sales, start=2):
+
     data_ws.append([
         item["Order_ID"],
         item["Order_Date"],
@@ -237,49 +285,102 @@ for row_num, item in enumerate(sales, start=2):
         f"=H{row_num}*J{row_num}",
         f"=K{row_num}-L{row_num}",
         f"=IFERROR(M{row_num}/K{row_num},0)",
-        f"=DATE(YEAR(B{row_num}),MONTH(B{row_num}),1)",
+        f"=DATE(YEAR(B{row_num}),MONTH(B{row_num}),1)"
     ])
 
     data_ws.cell(row_num, 2).number_format = "dd-mmm-yyyy"
 
     for col in [9, 10, 11, 12, 13]:
-        data_ws.cell(row_num, col).number_format = CURRENCY_FORMAT
+        data_ws.cell(
+            row_num, col
+        ).number_format = CURRENCY_FORMAT
 
-    data_ws.cell(row_num, 14).number_format = PERCENT_FORMAT
-    data_ws.cell(row_num, 15).number_format = "mmm-yyyy"
+    data_ws.cell(
+        row_num, 14
+    ).number_format = PERCENT_FORMAT
 
-widths = {
-    "A": 13, "B": 15, "C": 21, "D": 18, "E": 17,
-    "F": 15, "G": 19, "H": 12, "I": 15, "J": 15,
-    "K": 15, "L": 15, "M": 15, "N": 16, "O": 15,
+    data_ws.cell(
+        row_num, 15
+    ).number_format = "mmm-yyyy"
+
+
+column_widths = {
+    "A": 13,
+    "B": 15,
+    "C": 21,
+    "D": 18,
+    "E": 17,
+    "F": 15,
+    "G": 19,
+    "H": 12,
+    "I": 15,
+    "J": 15,
+    "K": 15,
+    "L": 15,
+    "M": 15,
+    "N": 16,
+    "O": 15
 }
 
-for col, width in widths.items():
-    data_ws.column_dimensions[col].width = width
+for column, width in column_widths.items():
+    data_ws.column_dimensions[column].width = width
 
 data_ws.freeze_panes = "A2"
-style_table(data_ws, "SalesTable")
+
+add_table(data_ws, "SalesTable")
 
 
 # =========================================================
-# DROPDOWN LISTS
+# DROPDOWN LISTS AND NAMED RANGES
 # =========================================================
 
 setup_sheet(lists_ws)
 
-lists_ws.append(["Products", "Regions", "Sales Representatives"])
+lists_ws.append([
+    "Products",
+    "Regions",
+    "Sales Representatives"
+])
 
 for cell in lists_ws[1]:
     style_header(cell)
 
-for i, value in enumerate(["All"] + products, start=2):
-    lists_ws.cell(i, 1, value)
+product_values = ["All"] + products
+region_values = ["All"] + regions
+rep_values = ["All"] + representatives
 
-for i, value in enumerate(["All"] + regions, start=2):
-    lists_ws.cell(i, 2, value)
+for row, value in enumerate(product_values, start=2):
+    lists_ws.cell(row, 1, value)
 
-for i, value in enumerate(["All"] + representatives, start=2):
-    lists_ws.cell(i, 3, value)
+for row, value in enumerate(region_values, start=2):
+    lists_ws.cell(row, 2, value)
+
+for row, value in enumerate(rep_values, start=2):
+    lists_ws.cell(row, 3, value)
+
+
+# Named ranges allow dropdowns to use another worksheet safely.
+
+wb.defined_names.add(
+    DefinedName(
+        "ProductList",
+        attr_text=f"'Lists'!$A$2:$A${len(product_values) + 1}"
+    )
+)
+
+wb.defined_names.add(
+    DefinedName(
+        "RegionList",
+        attr_text=f"'Lists'!$B$2:$B${len(region_values) + 1}"
+    )
+)
+
+wb.defined_names.add(
+    DefinedName(
+        "RepList",
+        attr_text=f"'Lists'!$C$2:$C${len(rep_values) + 1}"
+    )
+)
 
 lists_ws.sheet_state = "hidden"
 
@@ -293,80 +394,120 @@ dashboard.freeze_panes = "A4"
 
 dashboard.merge_cells("A1:H1")
 dashboard["A1"] = "SALES PERFORMANCE DASHBOARD — V2"
+
 style_title(dashboard["A1"])
+
 dashboard.row_dimensions[1].height = 36
 
 dashboard.merge_cells("A2:H2")
+
 dashboard["A2"] = (
     "Interactive business performance overview | "
     "Use the filters to explore sales results"
 )
-dashboard["A2"].font = Font(italic=True, color=GREY, size=10)
+
+dashboard["A2"].font = Font(
+    italic=True,
+    color=GREY,
+    size=10
+)
+
+dashboard["A2"].alignment = Alignment(
+    horizontal="center"
+)
+
 
 filter_labels = {
     "A4": "Start Date",
     "C4": "End Date",
     "E4": "Product",
     "G4": "Region",
-    "A6": "Sales Representative",
+    "A6": "Sales Representative"
 }
 
 for cell_ref, label in filter_labels.items():
+
     dashboard[cell_ref] = label
-    dashboard[cell_ref].font = Font(bold=True, color=NAVY)
+
+    dashboard[cell_ref].font = Font(
+        bold=True,
+        color=NAVY
+    )
+
 
 dashboard["B4"] = min_date
 dashboard["D4"] = max_date
+
 dashboard["F4"] = "All"
 dashboard["H4"] = "All"
 dashboard["B6"] = "All"
 
+
 for cell_ref in ["B4", "D4", "F4", "H4", "B6"]:
+
     cell = dashboard[cell_ref]
+
     cell.fill = fill(PALE_BLUE)
+
     cell.border = Border(
         left=THIN_GREY,
         right=THIN_GREY,
         top=THIN_GREY,
-        bottom=THIN_GREY,
+        bottom=THIN_GREY
     )
-    cell.alignment = Alignment(horizontal="center")
+
+    cell.alignment = Alignment(
+        horizontal="center"
+    )
+
 
 dashboard["B4"].number_format = "dd-mmm-yyyy"
 dashboard["D4"].number_format = "dd-mmm-yyyy"
+
+
+# Date validation
 
 date_validation = DataValidation(
     type="date",
     operator="between",
     formula1="DATE(2000,1,1)",
     formula2="DATE(2100,12,31)",
-    allow_blank=False,
+    allow_blank=False
 )
+
 date_validation.error = "Enter a valid date."
 date_validation.errorTitle = "Invalid date"
+
+date_validation.showErrorMessage = True
+
 dashboard.add_data_validation(date_validation)
+
 date_validation.add(dashboard["B4"])
 date_validation.add(dashboard["D4"])
 
 
-def add_dropdown(cell_ref, column, values):
-    last_row = len(values) + 1
+# Dropdown validation using named ranges
+
+def add_dropdown(cell_ref, range_name):
 
     validation = DataValidation(
         type="list",
-        formula1=f"=Lists!${column}$2:${column}${last_row}",
-        allow_blank=False,
+        formula1=f"={range_name}",
+        allow_blank=False
     )
+
     validation.error = "Select a value from the dropdown."
     validation.errorTitle = "Invalid selection"
+    validation.showErrorMessage = True
 
     dashboard.add_data_validation(validation)
+
     validation.add(dashboard[cell_ref])
 
 
-add_dropdown("F4", "A", products)
-add_dropdown("H4", "B", regions)
-add_dropdown("B6", "C", representatives)
+add_dropdown("F4", "ProductList")
+add_dropdown("H4", "RegionList")
+add_dropdown("B6", "RepList")
 
 
 # =========================================================
@@ -379,6 +520,7 @@ date_range = f"'Sales Data'!$B$2:$B${end_row}"
 product_range = f"'Sales Data'!$D$2:$D${end_row}"
 region_range = f"'Sales Data'!$F$2:$F${end_row}"
 rep_range = f"'Sales Data'!$G$2:$G${end_row}"
+
 quantity_range = f"'Sales Data'!$H$2:$H${end_row}"
 revenue_range = f"'Sales Data'!$K$2:$K${end_row}"
 profit_range = f"'Sales Data'!$M$2:$M${end_row}"
@@ -387,14 +529,21 @@ profit_range = f"'Sales Data'!$M$2:$M${end_row}"
 def filter_criteria(
     product_filter="Dashboard!$F$4",
     region_filter="Dashboard!$H$4",
-    rep_filter="Dashboard!$B$6",
+    rep_filter="Dashboard!$B$6"
 ):
+
     return [
         f'{date_range},">="&Dashboard!$B$4',
         f'{date_range},"<="&Dashboard!$D$4',
-        f'{product_range},IF({product_filter}="All","*",{product_filter})',
-        f'{region_range},IF({region_filter}="All","*",{region_filter})',
-        f'{rep_range},IF({rep_filter}="All","*",{rep_filter})',
+
+        f'{product_range},'
+        f'IF({product_filter}="All","*",{product_filter})',
+
+        f'{region_range},'
+        f'IF({region_filter}="All","*",{region_filter})',
+
+        f'{rep_range},'
+        f'IF({rep_filter}="All","*",{rep_filter})'
     ]
 
 
@@ -409,58 +558,118 @@ kpis = [
     ("G8:H8", "G9:H10", "UNITS SOLD"),
     ("A12:B12", "A13:B14", "PROFIT MARGIN"),
     ("C12:D12", "C13:D14", "AVERAGE ORDER VALUE"),
-    ("E12:H12", "E13:H14", "TOP PRODUCT"),
+    ("E12:H12", "E13:H14", "TOP PRODUCT")
 ]
 
 for label_range, value_range, label in kpis:
+
     dashboard.merge_cells(label_range)
     dashboard.merge_cells(value_range)
 
-    label_cell = dashboard[label_range.split(":")[0]]
-    value_cell = dashboard[value_range.split(":")[0]]
+    label_cell = dashboard[
+        label_range.split(":")[0]
+    ]
+
+    value_cell = dashboard[
+        value_range.split(":")[0]
+    ]
 
     label_cell.value = label
-    label_cell.font = Font(bold=True, color=WHITE, size=10)
+
+    label_cell.font = Font(
+        bold=True,
+        color=WHITE,
+        size=10
+    )
+
     label_cell.fill = fill(BLUE)
-    label_cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    label_cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
 
     value_cell.fill = fill(PALE_BLUE)
-    value_cell.font = Font(bold=True, color=NAVY, size=18)
-    value_cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    value_cell.font = Font(
+        bold=True,
+        color=NAVY,
+        size=18
+    )
+
+    value_cell.alignment = Alignment(
+        horizontal="center",
+        vertical="center"
+    )
+
 
 criteria = ",".join(filter_criteria())
 
-dashboard["A9"] = f"=SUMIFS({revenue_range},{criteria})"
-dashboard["C9"] = f"=SUMIFS({profit_range},{criteria})"
+dashboard["A9"] = (
+    f"=SUMIFS({revenue_range},{criteria})"
+)
+
+dashboard["C9"] = (
+    f"=SUMIFS({profit_range},{criteria})"
+)
 
 dashboard["E9"] = (
     f"=COUNTIFS({criteria})"
 )
 
-dashboard["G9"] = f"=SUMIFS({quantity_range},{criteria})"
-
-dashboard["A13"] = "=IFERROR(C9/A9,0)"
-dashboard["C13"] = "=IFERROR(A9/E9,0)"
-
-dashboard["E13"] = (
-    '=IF(MAX(\'Product Analysis\'!$B$2:$B$100)=0,"No data",'
-    'INDEX(\'Product Analysis\'!$A$2:$A$100,'
-    'MATCH(MAX(\'Product Analysis\'!$B$2:$B$100),'
-    '\'Product Analysis\'!$B$2:$B$100,0)))'
+dashboard["G9"] = (
+    f"=SUMIFS({quantity_range},{criteria})"
 )
 
-for cell_ref in ["A9", "C9", "E9", "G9", "A13", "C13", "E13"]:
+dashboard["A13"] = "=IFERROR(C9/A9,0)"
+
+dashboard["C13"] = "=IFERROR(A9/E9,0)"
+
+
+# Top product uses the complete product analysis range.
+
+product_last_row = len(products) + 1
+
+product_revenue_range = (
+    f"'Product Analysis'!$B$2:$B${product_last_row}"
+)
+
+product_name_range = (
+    f"'Product Analysis'!$A$2:$A${product_last_row}"
+)
+
+dashboard["E13"] = (
+    f'=IF(MAX({product_revenue_range})=0,"No data",'
+    f'INDEX({product_name_range},'
+    f'MATCH(MAX({product_revenue_range}),'
+    f'{product_revenue_range},0)))'
+)
+
+
+for cell_ref in [
+    "A9", "C9", "E9", "G9",
+    "A13", "C13", "E13"
+]:
+
     dashboard[cell_ref].font = Font(
-        bold=True, size=18, color=NAVY
+        bold=True,
+        size=18,
+        color=NAVY
     )
+
     dashboard[cell_ref].alignment = Alignment(
-        horizontal="center", vertical="center"
+        horizontal="center",
+        vertical="center"
     )
+
 
 for cell_ref in ["A9", "C9", "C13"]:
     dashboard[cell_ref].number_format = CURRENCY_FORMAT
 
 dashboard["A13"].number_format = PERCENT_FORMAT
+
+dashboard["E9"].number_format = "#,##0"
+dashboard["G9"].number_format = "#,##0"
 
 
 # =========================================================
@@ -470,47 +679,72 @@ dashboard["A13"].number_format = PERCENT_FORMAT
 setup_sheet(monthly_ws)
 
 monthly_ws.append([
-    "Month", "Revenue", "Profit", "Orders", "Units Sold"
+    "Month",
+    "Revenue",
+    "Profit",
+    "Orders",
+    "Units Sold"
 ])
 
 for cell in monthly_ws[1]:
     style_header(cell)
 
+
 for row, month_date in enumerate(months, start=2):
+
     monthly_ws.cell(row, 1, month_date)
-    monthly_ws.cell(row, 1).number_format = "mmm-yyyy"
+
+    monthly_ws.cell(
+        row, 1
+    ).number_format = "mmm-yyyy"
 
     monthly_criteria = [
+
         f'{date_range},">="&A{row}',
+
         f'{date_range},"<"&EDATE(A{row},1)',
+
         f'{date_range},">="&Dashboard!$B$4',
+
         f'{date_range},"<="&Dashboard!$D$4',
-        f'{product_range},IF(Dashboard!$F$4="All","*",Dashboard!$F$4)',
-        f'{region_range},IF(Dashboard!$H$4="All","*",Dashboard!$H$4)',
-        f'{rep_range},IF(Dashboard!$B$6="All","*",Dashboard!$B$6)',
+
+        f'{product_range},'
+        f'IF(Dashboard!$F$4="All","*",Dashboard!$F$4)',
+
+        f'{region_range},'
+        f'IF(Dashboard!$H$4="All","*",Dashboard!$H$4)',
+
+        f'{rep_range},'
+        f'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)'
     ]
 
-    monthly_args = ",".join(monthly_criteria)
+    args = ",".join(monthly_criteria)
 
     monthly_ws.cell(
         row, 2,
-        f"=SUMIFS({revenue_range},{monthly_args})"
-    )
-    monthly_ws.cell(
-        row, 3,
-        f"=SUMIFS({profit_range},{monthly_args})"
-    )
-    monthly_ws.cell(
-        row, 4,
-        f"=COUNTIFS({monthly_args})"
-    )
-    monthly_ws.cell(
-        row, 5,
-        f"=SUMIFS({quantity_range},{monthly_args})"
+        f"=SUMIFS({revenue_range},{args})"
     )
 
+    monthly_ws.cell(
+        row, 3,
+        f"=SUMIFS({profit_range},{args})"
+    )
+
+    monthly_ws.cell(
+        row, 4,
+        f"=COUNTIFS({args})"
+    )
+
+    monthly_ws.cell(
+        row, 5,
+        f"=SUMIFS({quantity_range},{args})"
+    )
+
+
 for col in range(1, 6):
-    monthly_ws.column_dimensions[get_column_letter(col)].width = 20
+    monthly_ws.column_dimensions[
+        get_column_letter(col)
+    ].width = 21
 
 
 # =========================================================
@@ -520,28 +754,54 @@ for col in range(1, 6):
 setup_sheet(product_ws)
 
 product_ws.append([
-    "Product", "Revenue", "Profit", "Units Sold", "Orders"
+    "Product",
+    "Revenue",
+    "Profit",
+    "Units Sold",
+    "Orders"
 ])
 
 for cell in product_ws[1]:
     style_header(cell)
 
+
 for row, product in enumerate(products, start=2):
+
     product_ws.cell(row, 1, product)
 
-    criteria_product = filter_criteria()
-    criteria_product.extend([
-        f'{product_range},A{row}'
-    ])
-    args = ",".join(criteria_product)
+    args_list = filter_criteria()
 
-    product_ws.cell(row, 2, f"=SUMIFS({revenue_range},{args})")
-    product_ws.cell(row, 3, f"=SUMIFS({profit_range},{args})")
-    product_ws.cell(row, 4, f"=SUMIFS({quantity_range},{args})")
-    product_ws.cell(row, 5, f"=COUNTIFS({args})")
+    args_list.append(
+        f"{product_range},A{row}"
+    )
+
+    args = ",".join(args_list)
+
+    product_ws.cell(
+        row, 2,
+        f"=SUMIFS({revenue_range},{args})"
+    )
+
+    product_ws.cell(
+        row, 3,
+        f"=SUMIFS({profit_range},{args})"
+    )
+
+    product_ws.cell(
+        row, 4,
+        f"=SUMIFS({quantity_range},{args})"
+    )
+
+    product_ws.cell(
+        row, 5,
+        f"=COUNTIFS({args})"
+    )
+
 
 for col in range(1, 6):
-    product_ws.column_dimensions[get_column_letter(col)].width = 21
+    product_ws.column_dimensions[
+        get_column_letter(col)
+    ].width = 21
 
 
 # =========================================================
@@ -551,26 +811,54 @@ for col in range(1, 6):
 setup_sheet(region_ws)
 
 region_ws.append([
-    "Region", "Revenue", "Profit", "Orders", "Units Sold"
+    "Region",
+    "Revenue",
+    "Profit",
+    "Orders",
+    "Units Sold"
 ])
 
 for cell in region_ws[1]:
     style_header(cell)
 
+
 for row, region in enumerate(regions, start=2):
+
     region_ws.cell(row, 1, region)
 
     args_list = filter_criteria()
-    args_list.append(f"{region_range},A{row}")
+
+    args_list.append(
+        f"{region_range},A{row}"
+    )
+
     args = ",".join(args_list)
 
-    region_ws.cell(row, 2, f"=SUMIFS({revenue_range},{args})")
-    region_ws.cell(row, 3, f"=SUMIFS({profit_range},{args})")
-    region_ws.cell(row, 4, f"=COUNTIFS({args})")
-    region_ws.cell(row, 5, f"=SUMIFS({quantity_range},{args})")
+    region_ws.cell(
+        row, 2,
+        f"=SUMIFS({revenue_range},{args})"
+    )
+
+    region_ws.cell(
+        row, 3,
+        f"=SUMIFS({profit_range},{args})"
+    )
+
+    region_ws.cell(
+        row, 4,
+        f"=COUNTIFS({args})"
+    )
+
+    region_ws.cell(
+        row, 5,
+        f"=SUMIFS({quantity_range},{args})"
+    )
+
 
 for col in range(1, 6):
-    region_ws.column_dimensions[get_column_letter(col)].width = 21
+    region_ws.column_dimensions[
+        get_column_letter(col)
+    ].width = 21
 
 
 # =========================================================
@@ -580,26 +868,54 @@ for col in range(1, 6):
 setup_sheet(rep_ws)
 
 rep_ws.append([
-    "Sales Representative", "Revenue", "Profit", "Orders", "Units Sold"
+    "Sales Representative",
+    "Revenue",
+    "Profit",
+    "Orders",
+    "Units Sold"
 ])
 
 for cell in rep_ws[1]:
     style_header(cell)
 
+
 for row, rep in enumerate(representatives, start=2):
+
     rep_ws.cell(row, 1, rep)
 
     args_list = filter_criteria()
-    args_list.append(f"{rep_range},A{row}")
+
+    args_list.append(
+        f"{rep_range},A{row}"
+    )
+
     args = ",".join(args_list)
 
-    rep_ws.cell(row, 2, f"=SUMIFS({revenue_range},{args})")
-    rep_ws.cell(row, 3, f"=SUMIFS({profit_range},{args})")
-    rep_ws.cell(row, 4, f"=COUNTIFS({args})")
-    rep_ws.cell(row, 5, f"=SUMIFS({quantity_range},{args})")
+    rep_ws.cell(
+        row, 2,
+        f"=SUMIFS({revenue_range},{args})"
+    )
+
+    rep_ws.cell(
+        row, 3,
+        f"=SUMIFS({profit_range},{args})"
+    )
+
+    rep_ws.cell(
+        row, 4,
+        f"=COUNTIFS({args})"
+    )
+
+    rep_ws.cell(
+        row, 5,
+        f"=SUMIFS({quantity_range},{args})"
+    )
+
 
 for col in range(1, 6):
-    rep_ws.column_dimensions[get_column_letter(col)].width = 23
+    rep_ws.column_dimensions[
+        get_column_letter(col)
+    ].width = 23
 
 
 # =========================================================
@@ -607,20 +923,32 @@ for col in range(1, 6):
 # =========================================================
 
 dashboard.merge_cells("A16:D16")
+
 dashboard["A16"] = "MONTHLY REVENUE AND PROFIT"
+
 style_section(dashboard["A16"])
 
 dashboard.merge_cells("E16:H16")
+
 dashboard["E16"] = "REVENUE BY PRODUCT"
+
 style_section(dashboard["E16"])
 
+
+# Monthly revenue and profit chart
+
 if months:
+
     monthly_chart = BarChart()
+
     monthly_chart.type = "col"
     monthly_chart.style = 10
+
     monthly_chart.title = "Monthly Revenue and Profit"
+
     monthly_chart.y_axis.title = "Amount"
     monthly_chart.x_axis.title = "Month"
+
     monthly_chart.height = 8
     monthly_chart.width = 15
 
@@ -629,16 +957,22 @@ if months:
         min_col=2,
         max_col=3,
         min_row=1,
-        max_row=len(months) + 1,
+        max_row=len(months) + 1
     )
+
     monthly_categories = Reference(
         monthly_ws,
         min_col=1,
         min_row=2,
-        max_row=len(months) + 1,
+        max_row=len(months) + 1
     )
 
-    monthly_chart.add_data(monthly_data, titles_from_data=True)
+    monthly_chart.add_data(
+        monthly_data,
+        titles_from_data=True
+    )
+
+    
     monthly_chart.set_categories(monthly_categories)
     dashboard.add_chart(monthly_chart, "A17")
 
@@ -711,4 +1045,72 @@ instructions = [
     ["KPIs", "Revenue, profit, orders, units, margin and average order value."],
     ["Charts", "Monthly revenue/profit and revenue by product."],
     ["Sales Data", "Contains the original sales records and calculated fields."],
-    ["New Data", "Add 
+    
+    [
+        "New Data",
+        "Add new records to sample_data/sales.csv, then run this generator again.",
+    ],
+    [
+        "Output",
+        "The generated workbook is saved in the output folder.",
+    ],
+    [
+        "Important",
+        "Use the Dashboard filters to update the KPIs and analysis.",
+    ],
+]
+
+for row in instructions:
+    instructions_ws.append(row)
+
+instructions_ws.merge_cells("A1:B1")
+style_title(instructions_ws["A1"])
+instructions_ws.column_dimensions["A"].width = 24
+instructions_ws.column_dimensions["B"].width = 85
+
+for row in instructions_ws.iter_rows(min_row=2):
+    row[0].font = Font(bold=True, color=NAVY)
+    row[0].fill = fill(LIGHT_BLUE)
+    row[0].alignment = Alignment(vertical="top")
+    row[1].alignment = Alignment(wrap_text=True, vertical="top")
+
+for row_num in range(2, instructions_ws.max_row + 1):
+    instructions_ws.row_dimensions[row_num].height = 30
+
+# =========================================================
+# FINAL DASHBOARD FORMATTING
+# =========================================================
+
+for col in range(1, 9):
+    dashboard.column_dimensions[get_column_letter(col)].width = 17
+
+for row_num in [9, 10, 13, 14]:
+    dashboard.row_dimensions[row_num].height = 25
+
+dashboard.sheet_view.zoomScale = 85
+
+# =========================================================
+# WORKBOOK CALCULATION SETTINGS
+# =========================================================
+
+try:
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+except AttributeError:
+    pass
+
+# =========================================================
+# SAVE WORKBOOK
+# =========================================================
+
+wb.save(OUTPUT_FILE)
+
+print("Sales Performance Dashboard V2 created successfully.")
+print(f"Output file: {OUTPUT_FILE}")
+print(f"Sales records: {len(sales)}")
+print(f"Products: {len(products)}")
+print(f"Regions: {len(regions)}")
+print(f"Sales representatives: {len(representatives)}")
+
+    
