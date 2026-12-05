@@ -74,10 +74,6 @@ A data-quality project demonstrating how inconsistent customer records can be or
 
 ![Data Validation Report](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
 
-### Project Files
-- [Download Excel Inventory Dashboard](projects/ecommerce-data-management/ecommerce_inventory_dashboard.xlsx)
-- [View Project README](projects/ecommerce-data-management/README.md)
-- 
 
 **Customer Database Cleaning Summary**
 
