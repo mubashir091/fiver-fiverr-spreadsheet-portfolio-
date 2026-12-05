@@ -32,7 +32,7 @@ A business reporting solution designed to help understand sales performance and 
 ![Sales Representative Analysis](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
 
 ### Project Files
-- [Download Excel Dashboard](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
+- [Download Excel Dashboard V2](projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx)
 - [View PDF Sales Report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
 - [View Project README](projects/sales-performance-dashboard/README.md)
    
