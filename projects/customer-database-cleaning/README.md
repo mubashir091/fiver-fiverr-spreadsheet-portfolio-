@@ -78,6 +78,7 @@ The dataset intentionally includes data-quality issues so that the cleaning proc
 - Identified dates entered in different formats.
 - Converted recognizable dates into a consistent date format.
 - Flagged missing or invalid dates for review.
+- - Ambiguous numeric dates are interpreted using DD/MM/YYYY format.
 
 ### 3. Duplicate Detection
 
