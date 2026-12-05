@@ -1,14 +1,23 @@
 
-name: Generate Portfolio Files
+name: Generate Selected Portfolio Project
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "projects/**"
-      - "template/**"
-      - "requirements.txt"
-      - ".github/workflows/generate-files.yml"
+    inputs:
+      project:
+        description: "Choose which project to generate"
+        required: true
+        type: choice
+        default: business-finance-manager
+        options:
+          - customer-database-cleaning
+          - ecommerce-data-management
+          - sales-performance-dashboard
+          - business-finance-manager
+          - all-projects
+
+permissions:
+  contents: read
 
 jobs:
   generate:
@@ -26,29 +35,69 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Generate Customer Database Files
+      # CUSTOMER DATABASE CLEANING
+
+      - name: Generate Customer Database Cleaning
+        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
         run: python projects/customer-database-cleaning/generate.py
 
-      - name: Generate E-commerce Workbook
+      - name: Upload Customer Database Cleaning Files
+        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
+        uses: actions/upload-artifact@v7
+        with:
+          name: customer-database-cleaning-files
+          path: |
+            output/Excel/customer_database*.xlsx
+            output/Excel/customer_database*.csv
+            output/PDF/customer_database*.pdf
+          if-no-files-found: error
+
+      # E-COMMERCE DATA MANAGEMENT
+
+      - name: Generate E-commerce Data Management
+        if: inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python projects/ecommerce-data-management/create_workbook.py
 
-      - name: Generate Sales Dashboard Files
+      - name: Upload E-commerce Files
+        if: inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ecommerce-data-management-files
+          path: projects/ecommerce-data-management/output/
+          if-no-files-found: error
+
+      # SALES PERFORMANCE DASHBOARD
+
+      - name: Generate Sales Dashboard
+        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: python projects/sales-performance-dashboard/generate.py
 
       - name: Generate Sales Dashboard V2
+        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: python projects/sales-performance-dashboard/generate_v2.py
-      - name: Generate Business Finance Manager
-        run: python projects/business-finance-manager/generate.py
-      - name: Upload Portfolio Files
+
+      - name: Upload Sales Dashboard Files
+        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
-          name: portfolio-files
+          name: sales-performance-dashboard-files
           path: |
-            output/Excel/
-            output/PDF/
-            projects/ecommerce-data-management/output/
-            projects/sales-performance-dashboard/output/
-            projects/sales-performance-dashboard/*.xlsx
-            projects/sales-performance-dashboard/*.pdf
-            projects/business-finance-manager/output/
-            
+            projects/sales-performance-dashboard/sales_performance_dashboard.xlsx
+            projects/sales-performance-dashboard/sales_performance_dashboard.pdf
+            projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx
+          if-no-files-found: error
+
+      # BUSINESS FINANCE MANAGER
+
+      - name: Generate Business Finance Manager
+        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: python projects/business-finance-manager/generate.py
+
+      - name: Upload Business Finance Manager Files
+        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        uses: actions/upload-artifact@v7
+        with:
+          name: business-finance-manager-files
+          path: projects/business-finance-manager/output/
+          if-no-files-found: error
+          
