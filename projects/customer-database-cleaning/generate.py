@@ -93,7 +93,7 @@ def clean_customer_data(data):
     data["Phone"] = data["Phone"].apply(clean_text)
 
     # Check missing information
-    for field in ["Name", "Email", "City"]:
+    for field in ["Name", "Email", "City", "Phone"]:
         missing = data[field].eq("")
 
         for index in data.index[missing]:
