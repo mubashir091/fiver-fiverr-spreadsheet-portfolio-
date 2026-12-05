@@ -116,7 +116,11 @@ An inventory-management solution designed to organize product information, monit
 
 ![Dashboard KPI Breakdown](Screenshot_2026-12-03-11-48-01-512_cn.wps.moffice_eng.png)
 
-### Deliverable
+### Project Files
+- [Download Excel Inventory Dashboard](projects/ecommerce-data-management/ecommerce_inventory_dashboard.xlsx)
+- [View Project README](projects/ecommerce-data-management/README.md)
+
+### Deliverables
 - Excel inventory dashboard workbook
 
 ---
