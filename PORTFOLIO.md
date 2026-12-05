@@ -68,7 +68,7 @@ A data-quality project demonstrating how inconsistent customer records can be or
 - [View PDF Cleaning Report](projects/customer-database-cleaning/customer_database_report.pdf)
 - [View PDF Portfolio Showcase](projects/customer-database-cleaning/customer_database_portfolio_showcase.pdf)
 - [View Project README](projects/customer-database-cleaning/README.md)
-- 
+ 
 
 **Data Validation Report**
 
