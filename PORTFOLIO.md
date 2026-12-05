@@ -35,7 +35,7 @@ A business reporting solution designed to help understand sales performance and 
 - [Download Excel Dashboard](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
 - [View PDF Sales Report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
 - [View Project README](projects/sales-performance-dashboard/README.md)
-- 
+   
 
 ### Deliverables
 - Excel dashboard workbook
