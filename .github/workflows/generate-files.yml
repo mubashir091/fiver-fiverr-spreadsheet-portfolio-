@@ -37,7 +37,8 @@ jobs:
 
       - name: Generate Sales Dashboard V2
         run: python projects/sales-performance-dashboard/generate_v2.py
-
+      - name: Generate Business Finance Manager
+        run: python projects/business-finance-manager/generate.py
       - name: Upload Portfolio Files
         uses: actions/upload-artifact@v7
         with:
