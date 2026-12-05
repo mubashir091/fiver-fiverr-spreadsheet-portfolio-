@@ -50,5 +50,5 @@ jobs:
             projects/sales-performance-dashboard/output/
             projects/sales-performance-dashboard/*.xlsx
             projects/sales-performance-dashboard/*.pdf
-                        projects/business-finance-manager/output/
+            projects/business-finance-manager/output/
             
