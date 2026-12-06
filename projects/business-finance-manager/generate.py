@@ -225,8 +225,8 @@ for r in range(5,208):
     if r==5:
         prior_qty="0"; prior_avg="0"
     else:
-        prior_qty=f'(SUMIFS($E$5:$E$${r-1},$B$5:$B$${r-1},B{r},$D$5:$D$${r-1},"Purchase")-SUMIFS($E$5:$E$${r-1},$B$5:$B$${r-1},B{r},$D$5:$D$${r-1},"Sale"))'
-        prior_avg=f'IFERROR(LOOKUP(2,1/($B$5:$B$${r-1}=B{r}),$J$5:$J$${r-1}),0)'
+        prior_qty=f'(SUMIFS($E$5:$E${r-1},$B$5:$B${r-1},B{r},$D$5:$D${r-1},"Purchase")-SUMIFS($E$5:$E${r-1},$B$5:$B${r-1},B{r},$D$5:$D${r-1},"Sale"))'
+        prior_avg=f'IFERROR(LOOKUP(2,1/($B$5:$B${r-1}=B{r}),$J$5:$J${r-1}),0)'
     ws.cell(r,7,f'=IF(AND(B{r}<>"",D{r}="Purchase"),E{r}*F{r},0)')
     ws.cell(r,8,f'=IF(AND(B{r}<>"",D{r}="Sale"),MIN(E{r},{prior_qty})*{prior_avg},0)')
     ws.cell(r,9,f'=IF(B{r}="","",{prior_qty}+IF(D{r}="Purchase",E{r},IF(D{r}="Sale",-E{r},0)))')
