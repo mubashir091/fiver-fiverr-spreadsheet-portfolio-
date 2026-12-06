@@ -1,173 +1,118 @@
-
 # Professional Data & Spreadsheet Portfolio
 
-Welcome! I create professional business spreadsheets, organize and clean data, and turn raw information into clear reports and useful dashboards.
+I build organized business spreadsheets, clean and validate datasets, and turn raw information into practical reports and dashboards.
 
-This portfolio showcases practical demonstration projects built using Microsoft Excel, Python, and related tools.
-
----
-
-## Featured Projects
-
-## 1. Sales Performance Dashboard
-
-A business reporting solution designed to help understand sales performance and identify useful business insights.
-
-### Key Features
-- Monthly sales analysis
-- Product and category performance
-- Regional sales comparison
-- Sales representative analysis
-- Revenue, profit, and profit-margin calculations
-- Dashboard with KPI summaries and charts
-
-### Project Screenshots
-
-**Sales Performance Dashboard**
-
-![Sales Performance Dashboard](Screenshot_2026-12-03-11-44-58-402_cn.wps.moffice_eng.png)
-
-**Sales Representative Analysis**
-
-![Sales Representative Analysis](Screenshot_2026-12-03-11-45-22-720_cn.wps.moffice_eng.png)
-
-### Project Files
-- [Download Excel Dashboard V2](projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx)
-- [View PDF Sales Report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
-- [View Project README](projects/sales-performance-dashboard/README.md)
-   
-
-### Deliverables
-- Excel dashboard workbook
-- PDF sales report
+These are demonstration projects using fictional data. They show the types of reusable tools and client-specific deliverables that can be prepared; they are not presented as completed client engagements.
 
 ---
 
-## 2. Customer Database Cleaning
+## 1. Customer Database Cleaning
 
-A data-quality project demonstrating how inconsistent customer records can be organized, standardized, and checked for errors.
+A data-quality workflow for standardizing customer records and flagging questionable entries.
 
-### Key Features
-- Data cleaning and standardization
-- Duplicate record detection
-- Email format validation
-- Missing information checks
-- Date standardization
-- Before-and-after comparison
-- Validation reporting
+**Features**
+- Text and email standardization.
+- Exact duplicate detection.
+- Missing and invalid field checks.
+- Date normalization with ambiguous numeric dates flagged for confirmation rather than guessed.
+- Separate raw, cleaned and validation data.
+- Excel workbook, validation CSV and PDF reports.
 
-### Project Screenshots
-
-**Cleaned Customer Data**
-
-![Cleaned Customer Data](Screenshot_2026-12-03-11-43-50-149_cn.wps.moffice_eng.jpg)
-
-### Project Files
-- [Download Cleaned Excel Workbook](projects/customer-database-cleaning/customer_database_cleaned.xlsx)
-- [View Validation Data (CSV)](projects/customer-database-cleaning/customer_database_validation.csv)
-- [View PDF Cleaning Report](projects/customer-database-cleaning/customer_database_report.pdf)
-- [View PDF Portfolio Showcase](projects/customer-database-cleaning/customer_database_portfolio_showcase.pdf)
-- [View Project README](projects/customer-database-cleaning/README.md)
- 
-
-**Data Validation Report**
-
-![Data Validation Report](Screenshot_2026-12-03-11-44-02-950_cn.wps.moffice_eng.png)
-
-
-**Customer Database Cleaning Summary**
-
-![Customer Database Cleaning Summary](Screenshot_2026-12-03-11-44-15-337_cn.wps.moffice_eng.png)
-
-### Deliverables
-- Cleaned Excel workbook
-- Validation data
-- PDF report
+**Project files**
+- [Project README](projects/customer-database-cleaning/README.md)
+- [Generated Excel workbook](output/Excel/customer_database_cleaned.xlsx)
+- [Validation CSV](output/Excel/customer_database_validation.csv)
+- [PDF cleaning report](output/PDF/customer_database_report.pdf)
+- [PDF portfolio showcase](output/PDF/customer_database_portfolio_showcase.pdf)
 
 ---
 
-## 3. E-commerce Inventory Dashboard
+## 2. E-commerce Inventory Management
 
-An inventory-management solution designed to organize product information, monitor stock levels, and identify products that need reordering.
+An inventory workbook for maintaining product records, monitoring stock and reviewing reorder needs.
 
-### Key Features
-- Product catalogue organization
-- Inventory tracking
-- Low-stock and reorder identification
-- Inventory summaries
-- Dashboard with KPI cards and charts
-- Structured spreadsheet formatting
+**Features**
+- Product catalogue and supplier details.
+- Inventory tracker with formula-driven stock status.
+- Suggested reorder quantities.
+- Dashboard KPI cards, category summary and chart.
+- Instructions and structured tables.
 
-### Project Screenshots
-
-**E-commerce Inventory Dashboard**
-
-![E-commerce Inventory Dashboard](Screenshot_2026-12-03-11-45-49-487_cn.wps.moffice_eng.png)
-
-**Inventory Tracking and Reorder Monitoring**
-
-![Inventory Tracking](Screenshot_2026-12-03-11-46-14-845_cn.wps.moffice_eng.png)
-
-**Product Catalogue**
-
-![Product Catalogue](Screenshot_2026-12-03-11-47-47-104_cn.wps.moffice_eng.png)
-
-**Dashboard KPI and Category Breakdown**
-
-![Dashboard KPI Breakdown](Screenshot_2026-12-03-11-48-01-512_cn.wps.moffice_eng.png)
-
-### Project Files
-- [Download Excel Inventory Dashboard](projects/ecommerce-data-management/ecommerce_inventory_dashboard.xlsx)
-- [View Project README](projects/ecommerce-data-management/README.md)
-
-### Deliverables
-- Excel inventory dashboard workbook
+**Project files**
+- [Project README](projects/ecommerce-data-management/README.md)
+- [Generated Excel inventory dashboard](projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx)
 
 ---
 
-## Services
+## 3. Sales Performance Dashboard
 
-- Excel spreadsheet creation and formatting
-- Data entry and organization
-- Data cleaning and standardization
-- Duplicate detection and validation
-- Spreadsheet analysis and reporting
-- Business dashboards and charts
-- Inventory and customer database management
-- PDF reports and document formatting
-- Spreadsheet and document conversion
+A sales reporting solution for revenue, profitability, products, categories, regions and sales representatives.
 
-## Tools & Technologies
+**Features**
+- Revenue, cost, profit and margin calculations.
+- Monthly sales trends.
+- Product, category, regional and representative analysis.
+- Dashboard KPIs and charts.
+- Interactive filters in V2.
+- PDF report from V1.
 
-- Microsoft Excel
-- Python
-- Pandas
-- OpenPyXL
-- ReportLab
-- CSV processing
+**Project files**
+- [Project README](projects/sales-performance-dashboard/README.md)
+- [Sales Dashboard V1 workbook](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
+- [Sales Dashboard V2 workbook](projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx)
+- [PDF sales report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
+
+---
+
+## 4. Business Finance Manager V2
+
+A multi-sheet small-business finance management workbook designed as a configurable starting point for business-specific workflows.
+
+**Features**
+- Editable business name, reporting year, currency code and categories.
+- Dashboard KPI cards, date/category filters and monthly charts.
+- Transactions, double-entry journal and chart of accounts.
+- Receivables, payables, bank statement matching and payroll estimates.
+- Tax assumptions, inventory costing, monthly budget, profit and loss, cash flow.
+- Generated PDF management report.
+
+**Project files**
+- [Project README](projects/business-finance-manager/README.md)
+- [Generated Excel finance workbook](projects/business-finance-manager/output/business_finance_manager.xlsx)
+- [Generated PDF management report](projects/business-finance-manager/output/business_finance_report.pdf)
+
+**Important:** This is a management workbook, not a statutory accounting, payroll or tax filing engine. Client-specific rules and professional review are required.
+
+---
+
+## Services Demonstrated
+
+- Excel spreadsheet creation and formatting.
+- Data entry, cleaning and organization.
+- Data validation and duplicate detection.
+- Inventory and customer database management.
+- Sales reporting and dashboards.
+- Business finance tracking.
+- PDF reports and document formatting.
+- Spreadsheet automation using Python.
 
 ## Work Approach
 
-1. Understand the client's requirements.
-2. Review and organize the supplied data.
-3. Clean and process information carefully.
-4. Build the requested spreadsheet or document.
-5. Check calculations and output quality.
-6. Deliver organized files in the agreed format.
+1. Confirm the client's workflow, input format and required outputs.
+2. Inspect and preserve the original data.
+3. Clean and validate without inventing missing information.
+4. Configure the workbook for the client's categories and business rules.
+5. Test calculations with sample and edge-case records.
+6. Review the generated files and explain editable versus formula-driven areas.
 
-## Quality Standards
+## Quality and Privacy
 
-- Preserve original information.
-- Never invent missing data.
-- Keep layouts clear and professional.
-- Use formulas and automation where appropriate.
-- Flag questionable records for review.
-- Check calculations and final deliverables.
-
-## About These Projects
-
-These are demonstration projects created to showcase practical skills. They are not presented as completed client engagements. All sample data is fictional.
+- Flag uncertain or ambiguous values instead of silently guessing.
+- Keep sample data fictional.
+- Work from a separate copy for each client.
+- Do not expose client-confidential data in a public repository or reuse it without permission.
+- Document spreadsheet compatibility limitations.
 
 ---
 
-More projects, templates, and business solutions will be added as this portfolio develops.
+[Return to repository README](README.md)
