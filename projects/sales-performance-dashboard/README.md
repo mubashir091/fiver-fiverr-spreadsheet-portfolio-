@@ -39,7 +39,7 @@ This project transforms raw sales records into organized business reports and a 
 - `sales_performance_dashboard.pdf` – V1 PDF report.
 - `output/sales_performance_dashboard_v2.xlsx` – V2 workbook with interactive product, region, representative and date filters.
 
-Input data requirements: `Order_Date` must use ISO `YYYY-MM-DD` format. Numeric fields must be valid and non-negative. V1 summaries count distinct order IDs and support multiple line items per order. V2 currently assumes one row per order for its order-count formulas.
+Input data requirements: `Order_Date` must use ISO `YYYY-MM-DD` format. Numeric fields must be valid and non-negative. Both V1 and V2 support multiple line items per order. All order metrics count distinct `Order_ID` values within the active filters; product, category, region and representative summaries count an order once within each relevant group. V2 uses formula-driven distinct-order calculations, so dashboard and analysis counts respond to the date, product, region and representative filters.
 
 ## Tools and Technologies
 
