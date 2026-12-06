@@ -147,4 +147,5 @@ jobs:
         with:
           name: complete-portfolio-zip
           path: output/complete_portfolio/
+          include-hidden-files: true
           if-no-files-found: error
