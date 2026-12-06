@@ -39,6 +39,8 @@ This project transforms raw sales records into organized business reports and a 
 - `sales_performance_dashboard.pdf` – V1 PDF report.
 - `output/sales_performance_dashboard_v2.xlsx` – V2 workbook with interactive product, region, representative and date filters.
 
+Input data requirements: `Order_Date` must use ISO `YYYY-MM-DD` format. Numeric fields must be valid and non-negative. Multiple line items may share an `Order_ID`; order summaries count distinct order IDs.
+
 ## Tools and Technologies
 
 - Python
