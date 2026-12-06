@@ -76,6 +76,11 @@ jobs:
           path: projects/ecommerce-data-management/output/
           if-no-files-found: error
 
+      - name: Test Sales Performance calculations
+        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        working-directory: projects/sales-performance-dashboard
+        run: python -m unittest -v test_sales.py
+
       - name: Generate Sales Performance Dashboard
         if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: |
