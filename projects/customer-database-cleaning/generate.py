@@ -19,6 +19,11 @@ from pdf_template import create_pdf_report
 from portfolio_showcase import create_portfolio_showcase
 
 
+# Set True for DD/MM/YYYY, False for MM/DD/YYYY, or None to flag
+# ambiguous slash dates for confirmation instead of guessing.
+DATE_DAY_FIRST = None
+
+
 # ==========================================
 # DATA CLEANING FUNCTIONS
 # ==========================================
@@ -82,7 +87,7 @@ def parse_date(value, day_first=None):
     return pd.NaT
 
 
-def clean_customer_data(data):
+def clean_customer_data(data, day_first=None):
 
     data = data.copy()
 
@@ -141,7 +146,14 @@ def clean_customer_data(data):
 
     # Standardize dates
     original_dates = data["Date"].copy()
-    data["Date"] = original_dates.apply(parse_date)
+    data["Date"] = original_dates.apply(
+        lambda value: parse_date(value, day_first=day_first)
+    )
+    ambiguous_dates = (
+        original_dates.apply(is_ambiguous_numeric_date)
+        if day_first is None
+        else pd.Series(False, index=data.index)
+    )
 
     missing_dates = (
         original_dates.isna()
@@ -153,7 +165,10 @@ def clean_customer_data(data):
     for index in data.index[missing_dates]:
         issues[index].append("Missing Date")
 
-    for index in data.index[invalid_dates]:
+    for index in data.index[invalid_dates & ambiguous_dates]:
+        issues[index].append("Ambiguous Date - confirm DD/MM/YYYY or MM/DD/YYYY")
+
+    for index in data.index[invalid_dates & ~ambiguous_dates]:
         issues[index].append("Invalid Date")
 
     # Detect exact duplicate records
@@ -231,7 +246,8 @@ def clean_customer_data(data):
             "Missing City" in item for item in issues.values()
         ),
         "Invalid emails": int(invalid_emails.sum()),
-        "Invalid dates": int((invalid_dates & ~ambiguous_dates).sum()),\n        "Ambiguous dates": int((invalid_dates & ambiguous_dates).sum())
+        "Invalid dates": int((invalid_dates & ~ambiguous_dates).sum()),
+        "Ambiguous dates": int((invalid_dates & ambiguous_dates).sum())
     }
 
     return cleaned_data, validation_report, summary
@@ -272,7 +288,7 @@ def main():
     print("\nCleaning and validating records...")
 
     cleaned_data, validation_report, summary = (
-        clean_customer_data(data)
+        clean_customer_data(data, day_first=DATE_DAY_FIRST)
     )
 
     # Generate Excel workbook
