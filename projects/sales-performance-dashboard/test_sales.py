@@ -15,7 +15,6 @@ from generate import build_summaries
 from sales_logic import (
     count_distinct_orders,
     build_distinct_order_formula,
-    build_dynamic_chart_range,
     parse_finite_number,
 )
 
@@ -62,57 +61,34 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(parse_finite_number("12.50", "Unit_Price", 7), 12.5)
         self.assertEqual(parse_finite_number("0", "Quantity", 8), 0.0)
 
-    def test_dynamic_chart_range_helper_uses_last_populated_category(self):
-        formula = build_dynamic_chart_range("Monthly Trends", "B", "A")
-        self.assertEqual(
-            formula,
-            "'Monthly Trends'!$B$2:INDEX('Monthly Trends'!$B:$B,"
-            "MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
-        )
-        product_formula = build_dynamic_chart_range("Product Analysis", "A", "A")
-        self.assertIn("COUNTA('Product Analysis'!$A:$A)", product_formula)
-        with self.assertRaises(ValueError):
-            build_dynamic_chart_range("Monthly Trends", "B2", "A")
-
-    def test_v2_charts_use_dynamic_named_ranges(self):
+    def test_v2_charts_use_direct_summary_ranges(self):
         workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
         workbook = load_workbook(workbook_path, data_only=False)
         dashboard = workbook['Dashboard']
 
         self.assertEqual(len(dashboard._charts), 2)
-        expected_names = {
-            'SalesMonthlyCategories',
-            'SalesMonthlyRevenue',
-            'SalesMonthlyProfit',
-            'SalesProductCategories',
-            'SalesProductRevenue',
-        }
-        self.assertTrue(expected_names.issubset(set(workbook.defined_names)))
+        self.assertFalse({
+            'SalesMonthlyCategories', 'SalesMonthlyRevenue', 'SalesMonthlyProfit',
+            'SalesProductCategories', 'SalesProductRevenue',
+        }.intersection(set(workbook.defined_names)))
 
-        expected_ranges = {
-            'SalesMonthlyCategories': "'Monthly Trends'!$A$2:INDEX('Monthly Trends'!$A:$A,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
-            'SalesMonthlyRevenue': "'Monthly Trends'!$B$2:INDEX('Monthly Trends'!$B:$B,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
-            'SalesMonthlyProfit': "'Monthly Trends'!$C$2:INDEX('Monthly Trends'!$C:$C,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
-            'SalesProductCategories': "'Product Analysis'!$A$2:INDEX('Product Analysis'!$A:$A,MAX(2,COUNTA('Product Analysis'!$A:$A)))",
-            'SalesProductRevenue': "'Product Analysis'!$B$2:INDEX('Product Analysis'!$B:$B,MAX(2,COUNTA('Product Analysis'!$A:$A)))",
-        }
-        for name, expected_formula in expected_ranges.items():
-            self.assertEqual(workbook.defined_names[name].attr_text, expected_formula, name)
+        monthly_last = workbook['Monthly Trends'].max_row
+        product_last = workbook['Product Analysis'].max_row
+        monthly_chart, product_chart = dashboard._charts
+        monthly_category_ref = "'Monthly Trends'!$A$2:$A$" + str(monthly_last)
+        self.assertEqual(len(monthly_chart.series), 2)
+        self.assertEqual(monthly_chart.series[0].val.numRef.f, "'Monthly Trends'!$B$2:$B$" + str(monthly_last))
+        self.assertEqual(monthly_chart.series[1].val.numRef.f, "'Monthly Trends'!$C$2:$C$" + str(monthly_last))
+        for series in monthly_chart.series:
+            self.assertEqual(series.cat.numRef.f, monthly_category_ref)
+
+        self.assertEqual(len(product_chart.series), 1)
+        self.assertEqual(product_chart.series[0].val.numRef.f, "'Product Analysis'!$B$2:$B$" + str(product_last))
+        self.assertEqual(product_chart.series[0].cat.strRef.f, "'Product Analysis'!$A$2:$A$" + str(product_last))
 
         self.assertTrue(workbook.calculation.fullCalcOnLoad)
         self.assertTrue(workbook.calculation.forceFullCalc)
         self.assertEqual(workbook.calculation.calcMode, 'auto')
-
-        monthly_chart, product_chart = dashboard._charts
-        self.assertEqual(len(monthly_chart.series), 2)
-        self.assertEqual(monthly_chart.series[0].val.numRef.f, 'SalesMonthlyRevenue')
-        self.assertEqual(monthly_chart.series[1].val.numRef.f, 'SalesMonthlyProfit')
-        for series in monthly_chart.series:
-            self.assertEqual(series.cat.numRef.f, 'SalesMonthlyCategories')
-
-        self.assertEqual(len(product_chart.series), 1)
-        self.assertEqual(product_chart.series[0].val.numRef.f, 'SalesProductRevenue')
-        self.assertEqual(product_chart.series[0].cat.strRef.f, 'SalesProductCategories')
         workbook.close()
 
     def test_v2_workbook_uses_distinct_order_formulas_in_every_order_metric(self):
