@@ -322,17 +322,27 @@ for labelcell,label,formula in cards:
     ws.cell(r,c,label).font=Font(bold=True,color=WHITE);ws.cell(r,c).fill=PatternFill("solid",fgColor=NAVY)
     ws.merge_cells(start_row=r+1,start_column=c,end_row=r+1,end_column=c+1)
     ws.cell(r+1,c,formula).font=Font(size=15,bold=True,color=NAVY);ws.cell(r+1,c).fill=PatternFill("solid",fgColor=PALE);ws.cell(r+1,c).number_format=CUR_FMT
-ws["N1"]="Month";ws["O1"]="Income";ws["P1"]="Expenses"
+# Keep chart source data visible: Excel and WPS may omit hidden source columns from charts.
+ws["A35"]="Month";ws["B35"]="Income";ws["C35"]="Expenses"
+for c in range(1,4):
+    ws.cell(35,c).font=Font(bold=True,color=WHITE)
+    ws.cell(35,c).fill=PatternFill("solid",fgColor=BLUE)
+    ws.cell(35,c).alignment=Alignment(horizontal="center")
 for m in range(1,13):
-    r=m+1;ws.cell(r,14,f"=DATE(YEAR($B$4),{m},1)")
-    for col,kind in ((15,"Income"),(16,"Expense")):
-        ws.cell(r,col,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"{kind}",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,N${r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(N${r},0)))')
-    ws.cell(r,14).number_format="mmm"
-for col in ("N","O","P"):ws.column_dimensions[col].hidden=True
-ws["A13"]="Filtered Monthly Trend";ws["A13"].font=Font(bold=True,color=TEAL,size=12)
+    r=m+35
+    ws.cell(r,1,f"=DATE(YEAR($B$4),{m},1)")
+    for col,kind in ((2,"Income"),(3,"Expense")):
+        ws.cell(r,col,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"{kind}",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
+    ws.cell(r,1).number_format="mmm"
+    ws.cell(r,2).number_format=CUR_FMT
+    ws.cell(r,3).number_format=CUR_FMT
+for col,width in (("A",18),("B",18),("C",18)):
+    ws.column_dimensions[col].width=width
+ws["A34"]="MONTHLY CHART DATA | Auto-calculated from dashboard filters"
+ws["A34"].font=Font(bold=True,color=TEAL,size=11)
 chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.title="Amount";chart.x_axis.title="Month"
-chart.add_data(Reference(ws,min_col=15,max_col=16,min_row=1,max_row=13),titles_from_data=True)
-chart.set_categories(Reference(ws,min_col=14,min_row=2,max_row=13));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
+chart.add_data(Reference(ws,min_col=2,max_col=3,min_row=35,max_row=47),titles_from_data=True)
+chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
 ws["A31"]="Editable date range and category selections update KPI cards and monthly charts. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
 widths(ws,{"A":18,"B":16,"C":17,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
