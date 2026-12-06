@@ -13,7 +13,6 @@ from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
 from sales_logic import (
     build_distinct_order_formula,
-    build_dynamic_chart_range,
     parse_finite_number,
 )
 
