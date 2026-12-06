@@ -220,13 +220,17 @@ ws.merge_cells("A2:J2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
 inv=[(date(2026,1,2),"SKU-001","Widget","Purchase",100,8),(date(2026,1,15),"SKU-001","Widget","Sale",20,0),(date(2026,2,2),"SKU-001","Widget","Purchase",50,10)]
-for r,x in enumerate(inv,5):
-    ws.append(list(x)+[f'=IF(D{r}="Purchase",E{r}*F{r},0)',f'=IF(D{r}="Sale",E{r}*IFERROR(J{r-1},F{r}),0)',f'=IF(ROW()=5,IF(D{r}="Purchase",E{r},-E{r}),I{r-1}+IF(D{r}="Purchase",E{r},-E{r}))',f'=IFERROR((IF(ROW()=5,0,J{r-1}*I{r-1})+G{r}-H{r})/I{r},0)'])
-for r in range(8,208):
-    ws.cell(r,7,f'=IF(D{r}="Purchase",E{r}*F{r},0)')
-    ws.cell(r,8,f'=IF(D{r}="Sale",E{r}*IFERROR(J{r-1},F{r}),0)')
-    ws.cell(r,9,f'=IF(A{r}="","",I{r-1}+IF(D{r}="Purchase",E{r},-E{r}))')
-    ws.cell(r,10,f'=IFERROR((J{r-1}*I{r-1}+G{r}-H{r})/I{r},0)')
+for x in inv: ws.append(list(x))
+for r in range(5,208):
+    if r==5:
+        prior_qty="0"; prior_avg="0"
+    else:
+        prior_qty=f'(SUMIFS($E$5:$E$\${r-1},$B$5:$B$\${r-1},B{r},$D$5:$D$\${r-1},"Purchase")-SUMIFS($E$5:$E$\${r-1},$B$5:$B$\${r-1},B{r},$D$5:$D$\${r-1},"Sale"))'
+        prior_avg=f'IFERROR(LOOKUP(2,1/($B$5:$B$\${r-1}=B{r}),$J$5:$J$\${r-1}),0)'
+    ws.cell(r,7,f'=IF(AND(B{r}<>"",D{r}="Purchase"),E{r}*F{r},0)')
+    ws.cell(r,8,f'=IF(AND(B{r}<>"",D{r}="Sale"),MIN(E{r},{prior_qty})*{prior_avg},0)')
+    ws.cell(r,9,f'=IF(B{r}="","",{prior_qty}+IF(D{r}="Purchase",E{r},IF(D{r}="Sale",-E{r},0)))')
+    ws.cell(r,10,f'=IF(B{r}="","",IF(I{r}<=0,0,IF(D{r}="Purchase",(({prior_qty})*({prior_avg})+G{r})/I{r},{prior_avg})))')
 for r in range(5,208):
     ws.cell(r,1).number_format=DATE_FMT
     for c in (6,7,8,10): ws.cell(r,c).number_format=CUR_FMT
@@ -297,8 +301,8 @@ for c in ("A4","C4","E4"):ws[c].font=Font(bold=True,color=WHITE);ws[c].fill=Patt
 for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].number_format=DATE_FMT if c in ("B4","D4") else "General"
 dv=DataValidation(type="list",formula1='"All,'+",".join(CATEGORIES)+'"',allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
-ws["B4"]="=DATE(Settings!B3,1,1)";ws["D4"]="=DATE(Settings!B3,12,31)"
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","<>",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","<>",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
+ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","<>",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
