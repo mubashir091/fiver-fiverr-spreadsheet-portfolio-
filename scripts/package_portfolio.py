@@ -1,9 +1,9 @@
 """Package all four generated projects and their source files into one ZIP."""
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "output" / "complete_portfolio.zip"
+OUTPUT_DIR = ROOT / "output" / "complete_portfolio"
 
 FILES = [
     "README.md", "PORTFOLIO.md", "requirements.txt",
@@ -52,19 +52,23 @@ def main():
             "Cannot package complete portfolio; missing files: " + ", ".join(missing)
         )
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(OUTPUT, "w", compression=ZIP_DEFLATED) as archive:
-        for name in FILES:
-            archive.write(ROOT / name, arcname=name)
+    if OUTPUT_DIR.exists():
+        shutil.rmtree(OUTPUT_DIR)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    with ZipFile(OUTPUT) as archive:
-        bad_member = archive.testzip()
-        if bad_member:
-            raise AssertionError(f"Corrupt ZIP member: {bad_member}")
-        if len(archive.namelist()) != len(FILES):
-            raise AssertionError("Complete portfolio ZIP member count does not match the manifest.")
+    for name in FILES:
+        destination = OUTPUT_DIR / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / name, destination)
 
-    print(f"Created and verified {OUTPUT} ({len(FILES)} files).")
+    copied = [path for path in OUTPUT_DIR.rglob("*") if path.is_file()]
+    if len(copied) != len(FILES):
+        raise AssertionError("Complete portfolio copy count does not match the manifest.")
+
+    print(
+        f"Prepared {OUTPUT_DIR} with {len(copied)} files; "
+        "GitHub Actions uploads this folder as the combined ZIP artifact."
+    )
 
 
 if __name__ == "__main__":
