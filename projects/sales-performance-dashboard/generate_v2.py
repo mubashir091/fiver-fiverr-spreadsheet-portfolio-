@@ -6,12 +6,13 @@ from datetime import datetime, date
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.data_source import AxDataSource, NumRef, StrRef
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
-from sales_logic import build_distinct_order_formula
+from sales_logic import build_distinct_order_formula, build_dynamic_chart_range
 
 
 # =========================================================
@@ -965,6 +966,24 @@ for col in range(1, 6):
 
 
 # =========================================================
+# DYNAMIC DASHBOARD CHART RANGES
+# =========================================================
+
+# Workbook-level names let chart series grow or contract with the populated
+# summary rows instead of being locked to the row count at generation time.
+dynamic_chart_ranges = {
+    "SalesMonthlyCategories": build_dynamic_chart_range("Monthly Trends", "A", "A"),
+    "SalesMonthlyRevenue": build_dynamic_chart_range("Monthly Trends", "B", "A"),
+    "SalesMonthlyProfit": build_dynamic_chart_range("Monthly Trends", "C", "A"),
+    "SalesProductCategories": build_dynamic_chart_range("Product Analysis", "A", "A"),
+    "SalesProductRevenue": build_dynamic_chart_range("Product Analysis", "B", "A"),
+}
+
+for range_name, range_formula in dynamic_chart_ranges.items():
+    wb.defined_names.add(DefinedName(range_name, attr_text=range_formula))
+
+
+# =========================================================
 # DASHBOARD CHARTS
 # =========================================================
 
@@ -1017,9 +1036,16 @@ if months:
         monthly_data,
         titles_from_data=True
     )
-
-    
     monthly_chart.set_categories(monthly_categories)
+
+    # Use dynamic workbook names for both value series and date categories.
+    monthly_chart.series[0].val.numRef.f = "SalesMonthlyRevenue"
+    monthly_chart.series[1].val.numRef.f = "SalesMonthlyProfit"
+    for series in monthly_chart.series:
+        series.cat = AxDataSource(
+            numRef=NumRef(f="SalesMonthlyCategories")
+        )
+
     dashboard.add_chart(monthly_chart, "A17")
 
 if products:
@@ -1047,6 +1073,13 @@ if products:
 
     product_chart.add_data(product_data, titles_from_data=True)
     product_chart.set_categories(product_categories)
+
+    # Product labels and revenue use dynamic workbook-defined ranges.
+    product_chart.series[0].val.numRef.f = "SalesProductRevenue"
+    product_chart.series[0].cat = AxDataSource(
+        strRef=StrRef(f="SalesProductCategories")
+    )
+
     dashboard.add_chart(product_chart, "E17")
 
 
