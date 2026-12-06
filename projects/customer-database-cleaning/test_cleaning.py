@@ -9,7 +9,7 @@ ROOT_DIR = PROJECT_DIR.parent.parent
 sys.path.insert(0, str(PROJECT_DIR))
 sys.path.insert(0, str(ROOT_DIR / "template"))
 
-from generate import parse_date, is_ambiguous_numeric_date
+from generate import parse_date, is_ambiguous_numeric_date, clean_customer_data
 
 
 class CustomerDateParsingTests(unittest.TestCase):
@@ -31,6 +31,34 @@ class CustomerDateParsingTests(unittest.TestCase):
 
     def test_explicit_month_first_convention_is_supported(self):
         self.assertEqual(str(parse_date("05/01/2026", day_first=False).date()), "2026-05-01")
+
+    def test_ambiguous_date_is_reported_separately_by_cleaner(self):
+        data = pd.DataFrame([{
+            "Name": "Alex Smith",
+            "Email": "alex@example.com",
+            "City": "Lahore",
+            "Date": "05/01/2026",
+            "Phone": "03001234567",
+        }])
+        cleaned, report, summary = clean_customer_data(data)
+        self.assertTrue(pd.isna(cleaned.loc[0, "Date"]))
+        self.assertEqual(summary["Ambiguous dates"], 1)
+        self.assertEqual(summary["Invalid dates"], 0)
+        self.assertIn("Ambiguous Date", report.loc[0, "Issues"])
+
+    def test_configured_day_first_convention_resolves_ambiguous_date(self):
+        data = pd.DataFrame([{
+            "Name": "Alex Smith",
+            "Email": "alex@example.com",
+            "City": "Lahore",
+            "Date": "05/01/2026",
+            "Phone": "03001234567",
+        }])
+        cleaned, report, summary = clean_customer_data(data, day_first=True)
+        self.assertEqual(str(cleaned.loc[0, "Date"].date()), "2026-01-05")
+        self.assertEqual(summary["Ambiguous dates"], 0)
+        self.assertEqual(summary["Invalid dates"], 0)
+        self.assertFalse(report["Issues"].str.contains("Ambiguous Date").any())
 
 
 if __name__ == "__main__":
