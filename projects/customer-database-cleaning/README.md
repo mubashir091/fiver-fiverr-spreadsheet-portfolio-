@@ -78,7 +78,8 @@ The dataset intentionally includes data-quality issues so that the cleaning proc
 - Identified dates entered in different formats.
 - Converted recognizable dates into a consistent date format.
 - Flagged missing or invalid dates for review.
-- Unambiguous numeric dates are parsed when their order is clear (for example, 25/01/2026).\n- Ambiguous dates such as 05/01/2026 are flagged for confirmation instead of guessed.
+- Unambiguous numeric dates are parsed when their order is clear (for example, 25/01/2026).
+- Ambiguous dates such as 05/01/2026 are flagged for confirmation instead of guessed.
 
 ### 3. Duplicate Detection
 
