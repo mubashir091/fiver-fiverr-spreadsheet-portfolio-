@@ -11,7 +11,10 @@ wb=load_workbook(book,data_only=False)
 required={"Dashboard","Settings","Chart of Accounts","Journal","Receivables","Payables","Bank Statement","Payroll","Tax","Inventory","Transactions","Monthly Budget","Profit & Loss","Cash Flow","Instructions"}
 assert required.issubset(wb.sheetnames),f"Missing sheets: {required-set(wb.sheetnames)}"
 assert "INDIRECT" in wb["Journal"].data_validations.dataValidation[0].formula1,"Journal account dropdown reference missing"
-assert wb["Dashboard"]["B4"].value==date(2026,1,1) and wb["Dashboard"]["D4"].value==date(2026,12,31),"Dashboard date cells should be editable dates"
+start_value=wb["Dashboard"]["B4"].value;end_value=wb["Dashboard"]["D4"].value
+start_date=start_value.date() if hasattr(start_value,"date") else start_value
+end_date=end_value.date() if hasattr(end_value,"date") else end_value
+assert start_date==date(2026,1,1) and end_date==date(2026,12,31),"Dashboard date cells should be editable dates"
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
 assert "SUMIFS" in wb["Dashboard"]["O2"].value and "$F$4" in wb["Dashboard"]["O2"].value,"Filtered dashboard chart helper missing"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "$B$5:$B$5" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
