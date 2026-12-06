@@ -24,7 +24,9 @@ assert "Settings!$B$7" in wb["Dashboard"]["A1"].value,"Dashboard title should us
 assert any("FinanceDashboardCategories" in str(dv.formula1) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard category filter should use editable Settings categories"
 assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction category dropdown should use editable Settings categories"
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
-assert "SUMIFS" in wb["Dashboard"]["O2"].value and "$F$4" in wb["Dashboard"]["O2"].value,"Filtered dashboard chart helper missing"
+assert len(wb["Dashboard"]._charts) >= 1,"Dashboard monthly income/expenses chart is missing"
+assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
+assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "$B$5:$B$5" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
 assert "$B$5:$B$5" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
 assert len(wb["Journal"].tables)>0 and len(wb["Transactions"].tables)>0,"Expected tables missing"
@@ -34,4 +36,4 @@ for row in wb["Journal"].iter_rows(min_row=5,max_row=16,values_only=True):
  if ref:
   pair=totals.setdefault(ref,[0.0,0.0]);pair[0]+=debit or 0;pair[1]+=credit or 0
 for ref,(debit,credit) in totals.items(): assert abs(debit-credit)<0.001,f"Unbalanced sample journal {ref}"
-print("Validation passed: archive, sheets, dropdown, editable dashboard dates, filtered KPI/chart formulas, per-SKU inventory formulas, tables and balanced journal.")
+print("Validation passed: archive, sheets, dropdown, editable dashboard dates, visible dashboard chart and source data, filtered KPI/chart formulas, per-SKU inventory formulas, tables and balanced journal.")
