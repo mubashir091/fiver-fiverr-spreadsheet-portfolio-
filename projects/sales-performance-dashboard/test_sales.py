@@ -1,0 +1,51 @@
+import sys
+import unittest
+from pathlib import Path
+from datetime import date
+
+import pandas as pd
+
+PROJECT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = PROJECT_DIR.parent.parent
+sys.path.insert(0, str(PROJECT_DIR))
+sys.path.insert(0, str(ROOT_DIR / 'template'))
+
+from generate import build_summaries
+from sales_logic import count_distinct_orders, build_distinct_order_formula
+
+
+class SalesOrderCountTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {'Order_ID':'O-100','Order_Date':date(2026,1,5),'Product':'A','Category':'X','Sales_Rep':'Sam','Region':'East','Revenue':100.0,'Profit':30.0,'Quantity':1,'Month':'Jan 2026'},
+            {'Order_ID':'O-100','Order_Date':date(2026,1,5),'Product':'B','Category':'Y','Sales_Rep':'Sam','Region':'East','Revenue':200.0,'Profit':60.0,'Quantity':2,'Month':'Jan 2026'},
+            {'Order_ID':'O-101','Order_Date':date(2026,1,6),'Product':'A','Category':'X','Sales_Rep':'Lee','Region':'West','Revenue':50.0,'Profit':15.0,'Quantity':1,'Month':'Jan 2026'},
+        ]
+
+    def test_multiple_lines_for_one_order_count_once(self):
+        self.assertEqual(count_distinct_orders(self.rows), 2)
+
+    def test_product_groups_count_orders_once_per_product(self):
+        self.assertEqual(count_distinct_orders(self.rows, group_field='Product', group_value='A'), 2)
+        self.assertEqual(count_distinct_orders(self.rows, group_field='Product', group_value='B'), 1)
+
+    def test_v1_product_category_rep_and_region_summaries_are_distinct(self):
+        frame = pd.DataFrame(self.rows)
+        monthly, products, categories, reps, regions = build_summaries(frame)
+        self.assertEqual(int(monthly.loc[0, 'Orders']), 2)
+        self.assertEqual(int(products.loc[products['Product'] == 'A', 'Orders'].iloc[0]), 2)
+        self.assertEqual(int(products.loc[products['Product'] == 'B', 'Orders'].iloc[0]), 1)
+        self.assertEqual(int(categories.loc[categories['Category'] == 'X', 'Orders'].iloc[0]), 2)
+        self.assertEqual(int(categories.loc[categories['Category'] == 'Y', 'Orders'].iloc[0]), 1)
+        self.assertEqual(int(reps.loc[reps['Sales_Rep'] == 'Sam', 'Orders'].iloc[0]), 1)
+        self.assertEqual(int(regions.loc[regions['Region'] == 'East', 'Orders'].iloc[0]), 1)
+
+    def test_formula_uses_dynamic_distinct_count_pattern(self):
+        formula = build_distinct_order_formula('OrderRange', [('DateRange', '">="&Dashboard!$B$4')], ['DateRange>=Dashboard!$B$4'])
+        self.assertIn('SUMPRODUCT', formula)
+        self.assertIn('COUNTIFS', formula)
+        self.assertIn('IFERROR(1/COUNTIFS', formula)
+
+
+if __name__ == '__main__':
+    unittest.main()
