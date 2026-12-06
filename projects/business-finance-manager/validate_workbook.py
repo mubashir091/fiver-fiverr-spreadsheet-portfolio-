@@ -14,7 +14,14 @@ assert "INDIRECT" in wb["Journal"].data_validations.dataValidation[0].formula1,"
 start_value=wb["Dashboard"]["B4"].value;end_value=wb["Dashboard"]["D4"].value
 start_date=start_value.date() if hasattr(start_value,"date") else start_value
 end_date=end_value.date() if hasattr(end_value,"date") else end_value
-assert start_date==date(2026,1,1) and end_date==date(2026,12,31),"Dashboard date cells should be editable dates"
+reporting_year=int(wb["Settings"]["B3"].value)
+assert start_date==date(reporting_year,1,1) and end_date==date(reporting_year,12,31),"Dashboard date cells should follow the configured reporting year"
+assert str(wb["Settings"]["B7"].value).strip(),"Business name setup field is blank"
+assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
+assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
+assert "Settings!$B$7" in wb["Dashboard"]["A1"].value,"Dashboard title should use the editable business name"
+assert any("FinanceDashboardCategories" in str(dv.formula1) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard category filter should use editable Settings categories"
+assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction category dropdown should use editable Settings categories"
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
 assert "SUMIFS" in wb["Dashboard"]["O2"].value and "$F$4" in wb["Dashboard"]["O2"].value,"Filtered dashboard chart helper missing"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "$B$5:$B$5" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
