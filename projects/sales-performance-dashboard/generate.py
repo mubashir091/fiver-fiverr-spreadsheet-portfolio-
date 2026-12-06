@@ -51,22 +51,42 @@ def load_sales():
     missing = [col for col in required if col not in df.columns]
     if missing:
         raise ValueError(f"Missing required columns: {missing}")
+    if df.empty:
+        raise ValueError("The sales CSV contains no data rows.")
 
-    df["Order_Date"] = pd.to_datetime(
-        df["Order_Date"], errors="coerce"
-    )
+    text_columns = ["Order_ID", "Customer", "Product", "Category", "Region", "Sales_Rep"]
+    for col in text_columns:
+        df[col] = df[col].fillna("").astype(str).str.strip()
+        if df[col].eq("").any():
+            rows = (df.index[df[col].eq("")] + 2).tolist()
+            raise ValueError(f"Blank {col} value(s) on CSV row(s): {rows[:10]}")
+
+    parsed_dates = pd.to_datetime(df["Order_Date"], errors="coerce")
+    invalid_dates = parsed_dates.isna()
+    if invalid_dates.any():
+        rows = (df.index[invalid_dates] + 2).tolist()
+        raise ValueError(f"Invalid or missing Order_Date on CSV row(s): {rows[:10]}")
+    df["Order_Date"] = parsed_dates
 
     for col in ["Quantity", "Unit_Price", "Unit_Cost"]:
-        df[col] = pd.to_numeric(df[col], errors="coerce")
+        parsed = pd.to_numeric(df[col], errors="coerce")
+        invalid = parsed.isna()
+        if invalid.any():
+            rows = (df.index[invalid] + 2).tolist()
+            raise ValueError(f"Invalid or missing {col} on CSV row(s): {rows[:10]}")
+        if (parsed < 0).any():
+            rows = (df.index[parsed < 0] + 2).tolist()
+            raise ValueError(f"Negative {col} is not supported on CSV row(s): {rows[:10]}")
+        df[col] = parsed
+
+    if df["Order_ID"].duplicated().any():
+        duplicate_ids = df.loc[df["Order_ID"].duplicated(keep=False), "Order_ID"].tolist()
+        raise ValueError(f"Duplicate Order_ID values found: {duplicate_ids[:10]}")
 
     df["Revenue"] = df["Quantity"] * df["Unit_Price"]
     df["Total_Cost"] = df["Quantity"] * df["Unit_Cost"]
     df["Profit"] = df["Revenue"] - df["Total_Cost"]
-
-    df["Profit_Margin"] = (
-        df["Profit"] / df["Revenue"].replace(0, pd.NA)
-    )
-
+    df["Profit_Margin"] = df["Profit"].div(df["Revenue"].replace(0, pd.NA))
     df["Month"] = df["Order_Date"].dt.strftime("%b %Y")
 
     return df
