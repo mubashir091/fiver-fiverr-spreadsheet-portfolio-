@@ -1,5 +1,6 @@
 
 import csv
+import math
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -42,6 +43,7 @@ def load_products():
         raise FileNotFoundError(f"CSV file not found: {CSV_FILE}")
 
     products = []
+    seen_skus = set()
 
     with CSV_FILE.open("r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
@@ -63,6 +65,10 @@ def load_products():
                 raise ValueError(
                     f"Missing SKU or Product Name on CSV row {row_number}."
                 )
+            sku_key = sku.casefold()
+            if sku_key in seen_skus:
+                raise ValueError(f"Duplicate SKU '{sku}' on CSV row {row_number}.")
+            seen_skus.add(sku_key)
 
             try:
                 price = float(row["Unit Price"])
@@ -73,7 +79,7 @@ def load_products():
                     f"Invalid price or stock number on CSV row {row_number}."
                 )
 
-            if price < 0 or stock < 0 or reorder < 0:
+            if not math.isfinite(price) or price < 0 or stock < 0 or reorder < 0:
                 raise ValueError(
                     f"Negative values are not allowed on CSV row {row_number}."
                 )
