@@ -11,6 +11,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
+from sales_logic import build_distinct_order_formula
 
 
 # =========================================================
@@ -517,9 +518,32 @@ add_dropdown("B6", "RepList")
 end_row = MAX_DATA_ROWS + 1
 
 date_range = f"'Sales Data'!$B$2:$B${end_row}"
+order_range = f"'Sales Data'!$A$2:$A${end_row}"
 product_range = f"'Sales Data'!$D$2:$D${end_row}"
 region_range = f"'Sales Data'!$F$2:$F${end_row}"
 rep_range = f"'Sales Data'!$G$2:$G${end_row}"
+
+
+def distinct_order_formula(extra_pairs=(), extra_conditions=()):
+    criteria_pairs = [
+        (date_range, '">="&Dashboard!$B$4'),
+        (date_range, '"<="&Dashboard!$D$4'),
+        (product_range, 'IF(Dashboard!$F$4="All","*",Dashboard!$F$4)'),
+        (region_range, 'IF(Dashboard!$H$4="All","*",Dashboard!$H$4)'),
+        (rep_range, 'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)'),
+    ]
+    match_conditions = [
+        f"{date_range}>=Dashboard!$B$4",
+        f"{date_range}<=Dashboard!$D$4",
+        f'((Dashboard!$F$4="All")+({product_range}=Dashboard!$F$4)>0)',
+        f'((Dashboard!$H$4="All")+({region_range}=Dashboard!$H$4)>0)',
+        f'((Dashboard!$B$6="All")+({rep_range}=Dashboard!$B$6)>0)',
+        f'{order_range}<>""',
+    ]
+    criteria_pairs.extend(extra_pairs)
+    match_conditions.extend(extra_conditions)
+    return build_distinct_order_formula(order_range, criteria_pairs, match_conditions)
+
 
 quantity_range = f"'Sales Data'!$H$2:$H${end_row}"
 revenue_range = f"'Sales Data'!$K$2:$K${end_row}"
@@ -613,9 +637,7 @@ dashboard["C9"] = (
     f"=SUMIFS({profit_range},{criteria})"
 )
 
-dashboard["E9"] = (
-    f"=COUNTIFS({criteria})"
-)
+dashboard["E9"] = distinct_order_formula()
 
 dashboard["G9"] = (
     f"=SUMIFS({quantity_range},{criteria})"
@@ -732,7 +754,16 @@ for row, month_date in enumerate(months, start=2):
 
     monthly_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[
+                (date_range, '">="&A' + str(row)),
+                (date_range, '"<"&EDATE(A' + str(row) + ',1)'),
+            ],
+            extra_conditions=[
+                date_range + '>=A' + str(row),
+                date_range + '<EDATE(A' + str(row) + ',1)',
+            ],
+        ),
     )
 
     monthly_ws.cell(
@@ -794,7 +825,10 @@ for row, product in enumerate(products, start=2):
 
     product_ws.cell(
         row, 5,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(product_range, 'A' + str(row))],
+            extra_conditions=[product_range + '=A' + str(row)],
+        ),
     )
 
 
@@ -846,7 +880,10 @@ for row, region in enumerate(regions, start=2):
 
     region_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(region_range, 'A' + str(row))],
+            extra_conditions=[region_range + '=A' + str(row)],
+        ),
     )
 
     region_ws.cell(
@@ -903,7 +940,10 @@ for row, rep in enumerate(representatives, start=2):
 
     rep_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(rep_range, 'A' + str(row))],
+            extra_conditions=[rep_range + '=A' + str(row)],
+        ),
     )
 
     rep_ws.cell(
