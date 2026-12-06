@@ -51,17 +51,3 @@ def build_distinct_order_formula(order_range, criteria_pairs, match_conditions):
     conditions = "*".join("(" + condition + ")" for condition in match_conditions)
     return "=SUMPRODUCT(" + conditions + "*IFERROR(1/COUNTIFS(" + ",".join(countifs_args) + "),0))"
 
-
-def build_dynamic_chart_range(sheet_name, value_column, category_column="A", first_data_row=2):
-    """Build a workbook-defined chart range ending at the last populated category row."""
-    if not all(isinstance(value, str) and value.isalpha() for value in (value_column, category_column)):
-        raise ValueError("Chart columns must be alphabetic Excel column letters.")
-    if not isinstance(first_data_row, int) or first_data_row < 2:
-        raise ValueError("first_data_row must be an integer of at least 2.")
-    escaped_sheet = sheet_name.replace("'", "''")
-    sheet_ref = f"'{escaped_sheet}'"
-    return (
-        f"{sheet_ref}!${value_column}${first_data_row}:"
-        f"INDEX({sheet_ref}!${value_column}:${value_column},"
-        f"MAX({first_data_row},COUNTA({sheet_ref}!${category_column}:${category_column})))"
-    )
