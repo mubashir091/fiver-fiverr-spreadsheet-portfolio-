@@ -61,7 +61,7 @@ def load_sales():
             rows = (df.index[df[col].eq("")] + 2).tolist()
             raise ValueError(f"Blank {col} value(s) on CSV row(s): {rows[:10]}")
 
-    parsed_dates = pd.to_datetime(df["Order_Date"], errors="coerce")
+    parsed_dates = pd.to_datetime(df["Order_Date"], format="%Y-%m-%d", errors="coerce")
     invalid_dates = parsed_dates.isna()
     if invalid_dates.any():
         rows = (df.index[invalid_dates] + 2).tolist()
@@ -93,7 +93,7 @@ def build_summaries(df):
         df.dropna(subset=["Order_Date"])
         .groupby("Month", as_index=False)
         .agg(
-            Orders=("Order_ID", "count"),
+            Orders=("Order_ID", "nunique"),
             Revenue=("Revenue", "sum"),
             Profit=("Profit", "sum"),
             Units_Sold=("Quantity", "sum")
