@@ -112,7 +112,7 @@ def build_summaries(df):
     products = (
         df.groupby(["Product", "Category"], as_index=False)
         .agg(
-            Orders=("Order_ID", "count"),
+            Orders=("Order_ID", "nunique"),
             Units_Sold=("Quantity", "sum"),
             Revenue=("Revenue", "sum"),
             Profit=("Profit", "sum")
@@ -123,7 +123,7 @@ def build_summaries(df):
     categories = (
         df.groupby("Category", as_index=False)
         .agg(
-            Orders=("Order_ID", "count"),
+            Orders=("Order_ID", "nunique"),
             Units_Sold=("Quantity", "sum"),
             Revenue=("Revenue", "sum"),
             Profit=("Profit", "sum")
@@ -134,7 +134,7 @@ def build_summaries(df):
     representatives = (
         df.groupby("Sales_Rep", as_index=False)
         .agg(
-            Orders=("Order_ID", "count"),
+            Orders=("Order_ID", "nunique"),
             Units_Sold=("Quantity", "sum"),
             Revenue=("Revenue", "sum"),
             Profit=("Profit", "sum")
@@ -145,7 +145,7 @@ def build_summaries(df):
     regions = (
         df.groupby("Region", as_index=False)
         .agg(
-            Orders=("Order_ID", "count"),
+            Orders=("Order_ID", "nunique"),
             Revenue=("Revenue", "sum"),
             Profit=("Profit", "sum")
         )
