@@ -262,7 +262,7 @@ for m in range(1,13):
         ws.cell(r,1).number_format="mmm yyyy"
         for c in (3,4,5): ws.cell(r,c).number_format=CUR_FMT
         ws.cell(r,7).number_format="0.0%"
-table(ws,"BudgetTable","A2:G85")
+table(ws,"BudgetTable","A2:G86")
 widths(ws,{"A":17,"B":20,"C":20,"D":20,"E":18,"F":20,"G":15})
 
 # PROFIT & LOSS, CASH FLOW
@@ -358,8 +358,8 @@ def build_pdf(path):
         if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)):
             if typ=="Income":inc+=amount;bymonth[dt.month][0]+=amount
             elif typ=="Expense":exp+=amount;bymonth[dt.month][1]+=amount
-    ar=sum((r[7] or 0) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[7],(int,float)))
-    ap=sum((r[7] or 0) for r in book["Payables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[7],(int,float)))
+    ar=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
+    ap=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Payables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     money=lambda n:f"{curr} {n:,.2f}"
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="T",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
