@@ -21,7 +21,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 XLSX = OUT / "business_finance_manager.xlsx"
 PDF = OUT / "business_finance_report.pdf"
 YEAR, CURRENCY, TAX_RATE = 2026, "USD", 0.10
-CUR_FMT = '$#,##0.00;[Red]-$#,##0.00'
+CUR_FMT = '#,##0.00;[Red]-#,##0.00'
 DATE_FMT = "dd-mmm-yyyy"
 NAVY, BLUE, TEAL = "17365D", "4472C4", "0F6B78"
 PALE, LIGHT, WHITE, DARK, GREY = "EAF2F8", "D9EAF7", "FFFFFF", "263238", "667085"
@@ -198,7 +198,7 @@ for j, value in enumerate(["Period","Taxable Sales/Income","Tax Rate","Output Ta
 header(ws,4,8)
 for m in range(1,13):
     r=4+m
-    ws.cell(r,1,date(2026,m,1))
+    ws.cell(r,1,f"=DATE(Settings!$B$3,{m},1)")
     ws.cell(r,2,0)
     ws.cell(r,3,"=Settings!$B$5")
     ws.cell(r,4,f"=B{r}*C{r}")
@@ -258,7 +258,7 @@ header(ws,2,7)
 for m in range(1,13):
     for cat,amt in [("Rent",2000),("Marketing",800),("Salaries",2500),("Utilities",500),("Supplies",400),("Transport",300),("Other",500)]:
         r=ws.max_row+1
-        ws.append([date(2026,m,1),cat,amt,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,B{r},Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f'=IF(E{r}<0,"Over Budget","Within Budget")',f"=IFERROR(D{r}/C{r},0)"])
+        ws.append([f"=DATE(Settings!$B$3,{m},1)",cat,amt,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,B{r},Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f'=IF(E{r}<0,"Over Budget","Within Budget")',f"=IFERROR(D{r}/C{r},0)"])
         ws.cell(r,1).number_format="mmm yyyy"
         for c in (3,4,5): ws.cell(r,c).number_format=CUR_FMT
         ws.cell(r,7).number_format="0.0%"
@@ -271,7 +271,7 @@ title(ws,"A1:F1","PROFIT & LOSS")
 ws.append(["Month","Income","Expenses","Net Profit","Profit Margin","Expense Ratio"]);header(ws,2,6)
 for m in range(1,13):
     r=m+2
-    ws.append([date(2026,m,1),f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=B{r}-C{r}",f"=IFERROR(D{r}/B{r},0)",f"=IFERROR(C{r}/B{r},0)"])
+    ws.append([f"=DATE(Settings!$B$3,{m},1)",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=B{r}-C{r}",f"=IFERROR(D{r}/B{r},0)",f"=IFERROR(C{r}/B{r},0)"])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in (2,3,4):ws.cell(r,c).number_format=CUR_FMT
     for c in (5,6):ws.cell(r,c).number_format="0.0%"
@@ -281,7 +281,7 @@ title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
 for m in range(1,13):
     r=m+2
-    ws.append([date(2026,m,1),"=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f"='Profit & Loss'!C{r}",f"=C{r}-D{r}",f"=B{r}+E{r}"])
+    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f"='Profit & Loss'!C{r}",f"=C{r}-D{r}",f"=B{r}+E{r}"])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in range(2,7):ws.cell(r,c).number_format=CUR_FMT
 table(ws,"CashFlowTable","A2:F14")
