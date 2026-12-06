@@ -44,5 +44,5 @@ rows=[["Month","Income","Expenses","Net Result"]]
 for m in range(1,13):
  inc,exp=monthly[m]; rows.append([date(year,m,1).strftime("%b"),money(inc),money(exp),money(inc-exp)])
 t=Table(rows,repeatRows=1,colWidths=[35*mm,55*mm,55*mm,55*mm]); t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4472C4")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),0.4,colors.grey),("ALIGN",(1,1),(-1,-1),"RIGHT"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F2F4F7")]),("PADDING",(0,0),(-1,-1),5)]))
-story += [t,Spacer(1,5*mm),Paragraph("This report uses the Dashboard date range and category selection and recalculates totals from editable transaction input rows. Payroll and tax values are illustrative estimates. This is a management report, not a statutory filing.",styles["Normal"])]
+story += [t,Spacer(1,5*mm),Paragraph("Transaction income and expense summaries use the Dashboard date range and category selection. Other balance figures reflect all entered rows. Payroll and tax values are illustrative estimates. This is a management report, not a statutory filing.",styles["Normal"])]
 doc.build(story); print(f"Updated report: {PDF}"); print(f"Reporting year={year}; Income={income:.2f}; Expenses={expenses:.2f}; Inventory={inventory_value:.2f}")
