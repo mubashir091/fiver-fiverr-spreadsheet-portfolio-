@@ -25,6 +25,11 @@ class FinanceLogicTests(unittest.TestCase):
   rows=[(date(2026,4,1),"Income","Consulting","a",100),(date(2026,4,2),"Expense","Software","b",20)]
   totals,_=summarize_transactions(rows,2026,category="All")
   self.assertEqual(totals,{"income":100.0,"expenses":20.0})
+ def test_excel_datetime_filter_bounds(self):
+  from datetime import datetime
+  rows=[(datetime(2026,5,1),"Income","Services","inside",60),(datetime(2026,5,31),"Expense","Rent","inside",15),(datetime(2026,6,1),"Income","Services","outside",90)]
+  totals,_=summarize_transactions(rows,2026,datetime(2026,5,1),datetime(2026,5,31),"All")
+  self.assertEqual(totals,{"income":60.0,"expenses":15.0})
  def test_empty_or_invalid_rows_are_ignored(self):
   rows=[(None,"Income","Sales","missing date",100),(date(2026,1,1),"Income","Sales","bad amount","100")]
   self.assertEqual(summarize_transactions(rows,2026)[0],{"income":0.0,"expenses":0.0})
