@@ -84,7 +84,7 @@ ws["E2"] = "Editable Transaction Categories"
 ws["F2"] = "Dashboard Filter Options"
 for i, category in enumerate(CATEGORIES, 3):
     ws.cell(i, 5, category)
-    ws.cell(i + 1, 6, category)
+    ws.cell(i + 1, 6, f"=E{i}")
 ws["F3"] = "All"
 header(ws, 2, 6)
 wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3:$E$12"))
