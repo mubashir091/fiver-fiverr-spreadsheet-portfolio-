@@ -219,14 +219,14 @@ ws["A2"]="Enter purchases and sales as positive quantities. Weighted average uni
 ws.merge_cells("A2:J2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
-inv=[(date(2026,1,2),"SKU-001","Widget","Purchase",100,8),(date(2026,1,15),"SKU-001","Widget","Sale",20,0),(date(2026,2,2),"SKU-001","Widget","Purchase",50,10)]
+inv=[(date(2026,1,2),"SKU-001","Widget","Purchase",100,8),(date(2026,1,15),"SKU-001","Widget","Sale",20,0),(date(2026,2,2),"SKU-001","Widget","Purchase",50,10),(date(2026,1,4),"SKU-002","Cable","Purchase",40,3),(date(2026,1,18),"SKU-002","Cable","Sale",10,0)]
 for x in inv: ws.append(list(x))
 for r in range(5,208):
     if r==5:
         prior_qty="0"; prior_avg="0"
     else:
-        prior_qty=f'(SUMIFS($E$5:$E$\${r-1},$B$5:$B$\${r-1},B{r},$D$5:$D$\${r-1},"Purchase")-SUMIFS($E$5:$E$\${r-1},$B$5:$B$\${r-1},B{r},$D$5:$D$\${r-1},"Sale"))'
-        prior_avg=f'IFERROR(LOOKUP(2,1/($B$5:$B$\${r-1}=B{r}),$J$5:$J$\${r-1}),0)'
+        prior_qty=f'(SUMIFS($E$5:$E$${r-1},$B$5:$B$${r-1},B{r},$D$5:$D$${r-1},"Purchase")-SUMIFS($E$5:$E$${r-1},$B$5:$B$${r-1},B{r},$D$5:$D$${r-1},"Sale"))'
+        prior_avg=f'IFERROR(LOOKUP(2,1/($B$5:$B$${r-1}=B{r}),$J$5:$J$${r-1}),0)'
     ws.cell(r,7,f'=IF(AND(B{r}<>"",D{r}="Purchase"),E{r}*F{r},0)')
     ws.cell(r,8,f'=IF(AND(B{r}<>"",D{r}="Sale"),MIN(E{r},{prior_qty})*{prior_avg},0)')
     ws.cell(r,9,f'=IF(B{r}="","",{prior_qty}+IF(D{r}="Purchase",E{r},IF(D{r}="Sale",-E{r},0)))')
