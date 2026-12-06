@@ -191,6 +191,16 @@ v_category.error = "Choose a category from the list."
 v_amount.error = "Enter an amount greater than zero."
 v_date.error = f"For this sample workbook, enter a date in {YEAR}."
 
+# Highlight partially completed entries so missing required fields are easy to spot.
+transactions_ws.conditional_formatting.add(
+    "A5:G1004",
+    FormulaRule(
+        formula=['AND(COUNTA($A5:$F5)>0,OR($A5="",$B5="",$C5="",$E5=""))'],
+        fill=PatternFill("solid", fgColor=LIGHT_GOLD),
+        font=Font(color=DARK),
+    ),
+)
+
 transactions_ws.column_dimensions["A"].width = 16
 transactions_ws.column_dimensions["B"].width = 15
 transactions_ws.column_dimensions["C"].width = 18
