@@ -15,9 +15,9 @@ def load_input(input_path):
     suffix = path.suffix.lower()
     if suffix == ".csv":
         return pd.read_csv(path)
-    if suffix in {".xlsx", ".xls"}:
+    if suffix == ".xlsx":
         return pd.read_excel(path)
-    raise ValueError("Input must be a .csv, .xlsx or .xls file.")
+    raise ValueError("Input must be a .csv or .xlsx file.")
 
 
 def generate_project(config_path, input_path, output_dir):
@@ -63,7 +63,7 @@ def generate_project(config_path, input_path, output_dir):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate a reusable data-cleaning workbook and PDF report.")
     parser.add_argument("--config", required=True, help="Path to the project JSON configuration.")
-    parser.add_argument("--input", required=True, help="Path to a .csv, .xlsx or .xls source file.")
+    parser.add_argument("--input", required=True, help="Path to a .csv or .xlsx source file.")
     parser.add_argument("--output", required=True, help="Directory for generated files.")
     args = parser.parse_args()
     generate_project(args.config, args.input, args.output)
