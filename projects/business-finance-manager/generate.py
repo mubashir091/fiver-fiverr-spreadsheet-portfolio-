@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import date, datetime
+from xml.sax.saxutils import escape
 from collections import defaultdict
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -387,7 +388,7 @@ def build_pdf(path):
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="T",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
     doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=14*mm,leftMargin=14*mm,topMargin=14*mm,bottomMargin=14*mm)
-    business_name = str(settings["B7"].value or "Business")
+    business_name = escape(str(settings["B7"].value or "Business"))
     story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
     k=PDFTable([["Income","Expenses","Net Result","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(inc-exp),money(ar),money(ap)]],colWidths=[48*mm]*5)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
