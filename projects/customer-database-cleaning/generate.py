@@ -29,27 +29,44 @@ def clean_text(value):
     return str(value).strip()
 
 
-def parse_date(value):
+def is_ambiguous_numeric_date(value):
+    """Return True when a slash date can mean either day/month or month/day."""
+    if pd.isna(value):
+        return False
+    text = str(value).strip()
+    parts = text.split("/")
+    if len(parts) != 3:
+        return False
+    try:
+        first, second = int(parts[0]), int(parts[1])
+        year = int(parts[2])
+    except ValueError:
+        return False
+    return 1 <= first <= 12 and 1 <= second <= 12 and 1 <= year <= 9999
+
+
+def parse_date(value, day_first=None):
+    """Parse unambiguous dates; require an explicit convention for ambiguous dates."""
     if pd.isna(value) or str(value).strip() == "":
         return pd.NaT
 
     value = str(value).strip()
+    if is_ambiguous_numeric_date(value) and day_first is None:
+        return pd.NaT
 
     formats = [
         "%Y-%m-%d",
-        "%d/%m/%Y",
-        "%m/%d/%Y",
         "%B %d, %Y",
         "%b %d, %Y"
     ]
+    if day_first is True:
+        formats.append("%d/%m/%Y")
+    elif day_first is False:
+        formats.append("%m/%d/%Y")
 
     for date_format in formats:
         try:
-            return pd.to_datetime(
-                value,
-                format=date_format,
-                errors="raise"
-            )
+            return pd.to_datetime(value, format=date_format, errors="raise")
         except (ValueError, TypeError):
             continue
 
@@ -205,7 +222,7 @@ def clean_customer_data(data):
             "Missing City" in item for item in issues.values()
         ),
         "Invalid emails": int(invalid_emails.sum()),
-        "Invalid dates": int(invalid_dates.sum())
+        "Invalid dates": int((invalid_dates & ~ambiguous_dates).sum()),\n        "Ambiguous dates": int((invalid_dates & ambiguous_dates).sum())
     }
 
     return cleaned_data, validation_report, summary
