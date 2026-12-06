@@ -1,0 +1,18 @@
+import unittest
+from datetime import date
+from finance_logic import summarize_transactions, value_inventory
+class FinanceLogicTests(unittest.TestCase):
+ def test_year_filter(self):
+  rows=[(date(2026,1,1),"Income","Sales","a",100),(date(2025,1,1),"Income","Sales","b",900)]
+  self.assertEqual(summarize_transactions(rows,2026)[0],{"income":100.0,"expenses":0.0})
+ def test_inclusive_date_and_category_filter(self):
+  rows=[(date(2026,2,1),"Income","Sales","a",40),(date(2026,2,28),"Expense","Rent","b",10),(date(2026,3,1),"Income","Sales","c",90)]
+  self.assertEqual(summarize_transactions(rows,2026,date(2026,2,1),date(2026,2,28),"Sales")[0],{"income":40.0,"expenses":0.0})
+ def test_multiple_skus_have_independent_costs(self):
+  rows=[(date(2026,1,1),"A","A","Purchase",10,2),(date(2026,1,1),"B","B","Purchase",10,10),(date(2026,1,2),"A","A","Sale",5,0),(date(2026,1,3),"A","A","Purchase",5,4),(date(2026,1,4),"B","B","Sale",2,0)]
+  x=value_inventory(rows)
+  self.assertEqual(x["A"],{"qty":10.0,"value":30.0,"cogs":10.0}); self.assertEqual(x["B"],{"qty":8.0,"value":80.0,"cogs":20.0})
+ def test_weighted_average(self):
+  rows=[(date(2026,1,1),"A","A","Purchase",10,2),(date(2026,1,2),"A","A","Purchase",10,4),(date(2026,1,3),"A","A","Sale",5,0)]
+  x=value_inventory(rows)["A"]; self.assertAlmostEqual(x["cogs"],15); self.assertAlmostEqual(x["value"],45)
+if __name__=="__main__": unittest.main(verbosity=2)
