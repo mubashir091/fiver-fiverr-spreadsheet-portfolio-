@@ -65,7 +65,7 @@ The GitHub Actions workflow can:
 4. Generate the Excel workbook.
 5. Save the generated workbook as a downloadable artifact.
 
-The generated workbook is saved in the project's output/ folder and is available as a downloadable GitHub Actions artifact.
+The generated workbook is saved at `output/ecommerce_inventory_dashboard.xlsx` and is available as a downloadable GitHub Actions artifact. The project root does not contain the current generated workbook.
 
 ## Project Structure
 
@@ -77,7 +77,6 @@ ecommerce-data-management/
 ├── output/
 │   └── ecommerce_inventory_dashboard.xlsx
 │
-├── ecommerce_inventory_dashboard.xlsx
 ├── create_workbook.py
 ├── requirements.txt
 └── README.md
