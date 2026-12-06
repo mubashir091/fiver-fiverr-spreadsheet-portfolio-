@@ -49,7 +49,7 @@ def build_dynamic_chart_range(sheet_name, value_column, category_column="A", fir
     escaped_sheet = sheet_name.replace("'", "''")
     sheet_ref = f"'{escaped_sheet}'"
     return (
-        f"{sheet_ref}!\${value_column}\${first_data_row}:"
-        f"INDEX({sheet_ref}!\${value_column}:\${value_column},"
-        f"MAX({first_data_row},COUNTA({sheet_ref}!\${category_column}:\${category_column})))"
+        f"{sheet_ref}!${value_column}${first_data_row}:"
+        f"INDEX({sheet_ref}!${value_column}:${value_column},"
+        f"MAX({first_data_row},COUNTA({sheet_ref}!${category_column}:${category_column})))"
     )
