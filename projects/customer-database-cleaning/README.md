@@ -77,9 +77,11 @@ The dataset intentionally includes data-quality issues so that the cleaning proc
 
 - Identified dates entered in different formats.
 - Converted recognizable dates into a consistent date format.
-- Flagged missing or invalid dates for review.
+- Flagged missing and invalid dates for review, and separately identified ambiguous numeric dates.
 - Unambiguous numeric dates are parsed when their order is clear (for example, 25/01/2026).
-- Ambiguous dates such as 05/01/2026 are flagged for confirmation instead of guessed.
+- Ambiguous dates such as 05/01/2026 are flagged separately for confirmation when no date convention is configured.
+- To resolve ambiguous dates consistently, set `DATE_DAY_FIRST = True` in `generate.py` for DD/MM/YYYY, or `DATE_DAY_FIRST = False` for MM/DD/YYYY. Leave it as `None` (the default) to flag ambiguous dates. ISO dates such as `2026-01-05` are always unambiguous.
+- The validation report labels these rows as `Ambiguous Date`; the summary reports ambiguous and invalid dates separately.
 
 ### 3. Duplicate Detection
 
