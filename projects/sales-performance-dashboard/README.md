@@ -60,3 +60,12 @@ Input data requirements: `Order_Date` must use ISO `YYYY-MM-DD` format. Numeric 
 ## Data Disclaimer
 
 All customer names, sales records, and business figures in this project are fictional and provided for demonstration purposes only.
+
+
+## V2 Dashboard chart behavior and compatibility
+
+- V2 charts use workbook-defined dynamic ranges based on the populated rows in the Monthly Trends and Product Analysis summaries. The chart ranges are not hard-coded to the sample's original row count.
+- In Excel, changing existing Sales Data values or the Dashboard date/product/region/representative filters should recalculate the linked summaries and charts.
+- If the source CSV gains a new month or a new product, run the generator again so the summary categories and chart ranges are rebuilt for that dataset. The workbook does not automatically invent new product/month summary rows from newly typed raw-data rows.
+- Microsoft Excel is the primary compatibility target. WPS Office may calculate formula-driven charts differently; Excel behavior must be checked before treating chart interactivity as verified.
+- Automated tests inspect both charts, their series references, and the dynamic range definitions. These structural tests do not replace opening the workbook and testing it in Excel.
