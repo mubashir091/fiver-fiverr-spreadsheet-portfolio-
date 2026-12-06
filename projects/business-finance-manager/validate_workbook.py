@@ -19,6 +19,7 @@ assert start_date==date(reporting_year,1,1) and end_date==date(reporting_year,12
 assert str(wb["Settings"]["B7"].value).strip(),"Business name setup field is blank"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
+assert all(wb["Settings"].cell(r+1,6).value==f"=E{r}" for r in range(3,13)),"Dashboard filter options should follow editable transaction categories"
 assert "Settings!$B$7" in wb["Dashboard"]["A1"].value,"Dashboard title should use the editable business name"
 assert any("FinanceDashboardCategories" in str(dv.formula1) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard category filter should use editable Settings categories"
 assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction category dropdown should use editable Settings categories"
