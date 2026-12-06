@@ -1,7 +1,7 @@
 
 # Sales Performance Dashboard
 
-A professional Excel workbook for analysing business sales, revenue, profit, products, sales representatives, and regional performance using sample sales data.
+A set of Excel sales reporting workbooks (V1 and V2) for analysing revenue, profit, products, sales representatives and regional performance using sample sales data.
 
 ## Project Overview
 
@@ -35,8 +35,9 @@ This project transforms raw sales records into organized business reports and a 
 
 - `generate.py` – Python script used to process data and generate reports.
 - `sample_data/sales.csv` – Fictional sample sales dataset.
-- `sales_performance_dashboard.xlsx` – Excel dashboard and analysis workbook.
-- `sales_performance_dashboard.pdf` – PDF report.
+- `sales_performance_dashboard.xlsx` – V1 Excel dashboard and analysis workbook.
+- `sales_performance_dashboard.pdf` – V1 PDF report.
+- `output/sales_performance_dashboard_v2.xlsx` – V2 workbook with interactive product, region, representative and date filters.
 
 ## Tools and Technologies
 
