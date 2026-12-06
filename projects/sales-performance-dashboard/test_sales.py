@@ -78,10 +78,19 @@ class SalesOrderCountTests(unittest.TestCase):
         }
         self.assertTrue(expected_names.issubset(set(workbook.defined_names)))
 
-        for name in expected_names:
-            formula = workbook.defined_names[name].attr_text
-            self.assertIn('INDEX(', formula, name)
-            self.assertIn('COUNTA(', formula, name)
+        expected_ranges = {
+            'SalesMonthlyCategories': "'Monthly Trends'!$A$2:INDEX('Monthly Trends'!$A:$A,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
+            'SalesMonthlyRevenue': "'Monthly Trends'!$B$2:INDEX('Monthly Trends'!$B:$B,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
+            'SalesMonthlyProfit': "'Monthly Trends'!$C$2:INDEX('Monthly Trends'!$C:$C,MAX(2,COUNTA('Monthly Trends'!$A:$A)))",
+            'SalesProductCategories': "'Product Analysis'!$A$2:INDEX('Product Analysis'!$A:$A,MAX(2,COUNTA('Product Analysis'!$A:$A)))",
+            'SalesProductRevenue': "'Product Analysis'!$B$2:INDEX('Product Analysis'!$B:$B,MAX(2,COUNTA('Product Analysis'!$A:$A)))",
+        }
+        for name, expected_formula in expected_ranges.items():
+            self.assertEqual(workbook.defined_names[name].attr_text, expected_formula, name)
+
+        self.assertTrue(workbook.calculation.fullCalcOnLoad)
+        self.assertTrue(workbook.calculation.forceFullCalc)
+        self.assertEqual(workbook.calculation.calcMode, 'auto')
 
         monthly_chart, product_chart = dashboard._charts
         self.assertEqual(len(monthly_chart.series), 2)
