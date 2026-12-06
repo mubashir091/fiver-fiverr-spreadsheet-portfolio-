@@ -4,6 +4,7 @@ from pathlib import Path
 from datetime import date
 
 import pandas as pd
+from openpyxl import load_workbook
 
 PROJECT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = PROJECT_DIR.parent.parent
@@ -45,6 +46,24 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertIn('SUMPRODUCT', formula)
         self.assertIn('COUNTIFS', formula)
         self.assertIn('IFERROR(1/COUNTIFS', formula)
+
+    def test_v2_workbook_uses_distinct_order_formulas_in_every_order_metric(self):
+        workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        workbook = load_workbook(workbook_path, data_only=False)
+        formula_cells = [
+            ('Dashboard', 'E9'),
+            ('Monthly Trends', 'D2'),
+            ('Product Analysis', 'E2'),
+            ('Region Analysis', 'D2'),
+            ('Rep Analysis', 'D2'),
+        ]
+        for sheet_name, cell_ref in formula_cells:
+            formula = workbook[sheet_name][cell_ref].value
+            self.assertIsInstance(formula, str)
+            self.assertIn('SUMPRODUCT', formula, f'{sheet_name}!{cell_ref}')
+            self.assertIn('COUNTIFS', formula, f'{sheet_name}!{cell_ref}')
+        self.assertIn('EDATE', workbook['Monthly Trends']['D2'].value)
+        workbook.close()
 
 
 if __name__ == '__main__':
