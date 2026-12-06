@@ -174,6 +174,7 @@ def clean_customer_data(data, day_first=None):
     # Preserve unresolved source dates in duplicate keys so distinct ambiguous
     # dates do not collapse to NaT and cause unrelated records to be removed.
     duplicate_check_data = data.copy()
+    duplicate_check_data["Date"] = duplicate_check_data["Date"].astype("object")
     unresolved_dates = data["Date"].isna() & ~missing_dates
     duplicate_check_data.loc[unresolved_dates, "Date"] = (
         original_dates.loc[unresolved_dates].apply(clean_text)
