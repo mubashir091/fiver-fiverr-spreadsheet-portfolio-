@@ -1,112 +1,67 @@
-Fiverr Spreadsheet & Data Management Portfolio
+# Fiverr Spreadsheet & Data Management Portfolio
 
-Welcome to my portfolio of practical spreadsheet and data-management projects.
+A collection of practical, reusable business spreadsheet and data-management projects built with Python, Excel, OpenPyXL, Pandas and ReportLab.
 
-I create organized, professional, and easy-to-use business spreadsheets, data-cleaning solutions, reports, and dashboards using Microsoft Excel, Python, and related tools.
+The portfolio demonstrates data cleaning, inventory operations, sales reporting and small-business finance workflows. Each project uses fictional sample data and is intended as a starting point for client-specific customization, not as a claim of prior client engagements.
 
-Featured Projects
+## Featured Projects
 
-1. Sales Performance Dashboard
+| Project | Main deliverables | Highlights |
+|---|---|---|
+| [Customer Database Cleaning](projects/customer-database-cleaning/README.md) | Excel workbook, validation CSV, PDF reports | Standardization, duplicate detection, missing/invalid field checks, review flags |
+| [E-commerce Data Management](projects/ecommerce-data-management/README.md) | Excel inventory workbook | Product catalogue, stock monitoring, reorder suggestions, dashboard and category chart |
+| [Sales Performance Dashboard](projects/sales-performance-dashboard/README.md) | Excel dashboards V1/V2, PDF report | Revenue, profit, monthly trends, product, category, regional and representative analysis |
+| [Business Finance Manager V2](projects/business-finance-manager/README.md) | Excel finance workbook, PDF management report | Transactions, journal, receivables, payables, budgets, cash flow, inventory and configurable setup |
 
-A business reporting project designed to organize sales data and turn it into useful business insights.
+## Reusable Client-Delivery Approach
 
-Features:
+The projects are being upgraded toward a consistent client-delivery standard:
 
-- Sales data organization and analysis.
-- Monthly sales analysis.
-- Product and category performance.
-- Regional sales analysis.
-- Sales representative performance.
-- Revenue, profit, and profit-margin calculations.
-- Interactive Excel dashboard with charts and KPI summaries.
-- Professional PDF sales report.
+- Editable business settings and configurable categories or workflows where appropriate.
+- Clear separation of sample data, client inputs, calculations and reports.
+- Reusable templates with documented input formats and capacity limits.
+- Formula-driven dashboards and client-ready outputs.
+- Validation checks and clear warnings for ambiguous or invalid input.
+- Instructions explaining what clients can safely edit and which formula areas should be preserved.
+- Compatibility notes for Excel and WPS where tested.
 
-Workbook sheets:
+Client-specific business rules, tax requirements, branding and accounting policies must be confirmed before customization. The finance workbook is a management aid, not statutory accounting or tax advice.
 
-- Dashboard
-- Sales Data
-- Monthly Analysis
-- Product Analysis
-- Category Analysis
-- Sales Rep Analysis
-- Regional Analysis
+## Automated Generation and Quality Checks
 
-2. Customer Database Cleaning & Data Quality
+Open **Actions → Generate Selected Portfolio Project**, select one project or `all-projects`, then run the workflow.
 
-A data-cleaning project demonstrating how inconsistent customer information can be transformed into an organized dataset.
+The workflow:
+1. Compiles the Python project files.
+2. Runs project-specific calculation or input tests.
+3. Generates the selected workbook and reports.
+4. Checks that expected files exist and can be opened.
+5. Checks expected workbook sheets and embedded charts.
+6. Runs the detailed Business Finance Manager validator when that project is selected.
+7. Uploads each project's deliverables as a separate artifact.
 
-Features:
+A successful automated check verifies file generation and structural integrity. It does not replace visual review in Microsoft Excel or WPS on the target device.
 
-- Customer data cleaning and standardization.
-- Duplicate record detection.
-- Email format validation.
-- Missing information detection.
-- Date standardization.
-- Validation reports.
-- Before-and-after cleaning comparison.
-- Professional Excel workbook and PDF report.
+## Services Demonstrated
 
-Workbook sheets:
+- Excel spreadsheet creation, formatting and automation.
+- Data cleaning, standardization and validation.
+- Customer and product database organization.
+- Inventory and reorder tracking.
+- Sales analysis and KPI dashboards.
+- Business finance tracking and management reports.
+- PDF report generation and document formatting.
 
-- Raw Data
-- Cleaned Data
-- Validation Report
-- Summary
+## Tools
 
-3. E-commerce Inventory Dashboard
+Python, Pandas, OpenPyXL, ReportLab, CSV, Excel and GitHub Actions.
 
-A spreadsheet project designed to help organize inventory information and monitor stock levels.
+## Data and Privacy
 
-Features:
+All repository sample data is fictional. Never place confidential client data in public repositories or reuse a client's data, branding or documents for another client without permission. Work on a separate copy for each client.
 
-- Product and inventory tracking.
-- Stock-level monitoring.
-- Reorder identification.
-- Inventory summaries.
-- Dashboard with KPI cards and charts.
-- Professional spreadsheet formatting.
+## Project Status
 
-Services Demonstrated
+The projects are being improved in stages. Automated tests and validators are being expanded; Excel/WPS visual compatibility must still be checked for each material workbook revision.
 
-- Excel spreadsheet creation and formatting.
-- Data entry and organization.
-- Data cleaning and standardization.
-- Duplicate detection.
-- Data validation.
-- Business reporting.
-- Excel dashboards and charts.
-- Inventory management spreadsheets.
-- PDF reports and document formatting.
-- Spreadsheet automation using Python.
-
-Tools & Technologies
-
-- Microsoft Excel
-- Python
-- Pandas
-- OpenPyXL
-- ReportLab
-- CSV processing
-
-Work Standards
-
-- Preserve original data.
-- Never invent missing information.
-- Document cleaning decisions.
-- Flag questionable records for review.
-- Use clear formulas and organized layouts.
-- Create practical, user-friendly deliverables.
-- Use fictional sample data for portfolio demonstrations.
-
-Portfolio Disclaimer
-
-All projects in this repository are demonstration samples created to showcase spreadsheet and data-management skills. They are not presented as completed client engagements. Sample data is fictional.
-
-Project Status
-
-The three featured projects have generated Excel and/or PDF deliverables and passed an initial visual review.
-
-More practical spreadsheet and data-management solutions may be added as the portfolio develops.
-## View Full Portfolio
-
-For project details, features, and deliverables, visit the [Professional Portfolio](PORTFOLIO.md).
+For project details and current deliverable links, see the [Professional Portfolio](PORTFOLIO.md).
