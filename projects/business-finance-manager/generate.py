@@ -184,7 +184,7 @@ ws=sheets["Payroll"]
 title(ws,"A1:J1","PAYROLL REGISTER")
 ws.append(["Pay Date","Employee ID","Employee Name","Pay Period","Gross Pay","Deduction Rate","Deductions","Net Pay","Employer Cost","Notes"])
 header(ws,2,10)
-payroll=[(date(YEAR,1,31),"E001","Sample Employee","Jan 2026",2500,0.05,"Illustrative only"),(date(YEAR,2,28),"E001","Sample Employee","Feb 2026",2500,0.05,"Illustrative only")]
+payroll=[(date(YEAR,1,31),"E001","Sample Employee",date(YEAR,1,1).strftime("%b %Y"),2500,0.05,"Illustrative only"),(date(YEAR,2,28),"E001","Sample Employee",date(YEAR,2,1).strftime("%b %Y"),2500,0.05,"Illustrative only")]
 for r,x in enumerate(payroll,3):
     ws.append([*x[:6],f"=E{r}*F{r}",f"=E{r}-G{r}",f"=E{r}",x[6]])
 for r in range(5,205):
