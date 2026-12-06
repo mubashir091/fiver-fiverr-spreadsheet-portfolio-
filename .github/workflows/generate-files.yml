@@ -97,6 +97,11 @@ jobs:
         if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: python projects/business-finance-manager/export_report.py
 
+      - name: Test Business Finance Manager calculations
+        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        working-directory: projects/business-finance-manager
+        run: python -m unittest -v test_finance_logic.py
+
       - name: Validate Business Finance Manager Files
         if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: python projects/business-finance-manager/validate_workbook.py
