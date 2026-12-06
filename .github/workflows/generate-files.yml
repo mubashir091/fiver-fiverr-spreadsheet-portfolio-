@@ -93,6 +93,14 @@ jobs:
         if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: python projects/business-finance-manager/generate.py
 
+      - name: Export current Business Finance Manager PDF
+        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: python projects/business-finance-manager/export_report.py
+
+      - name: Validate Business Finance Manager Files
+        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: python projects/business-finance-manager/validate_workbook.py
+
       - name: Upload Business Finance Manager Files
         if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
