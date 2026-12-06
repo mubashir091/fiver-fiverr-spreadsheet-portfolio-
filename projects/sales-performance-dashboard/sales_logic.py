@@ -1,4 +1,16 @@
 from datetime import datetime
+import math
+
+
+def parse_finite_number(value, field, row_number):
+    """Parse a finite numeric CSV value and report its source row on failure."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid {field} on CSV row {row_number}.")
+    if not math.isfinite(number):
+        raise ValueError(f"Non-finite {field} on CSV row {row_number}.")
+    return number
 
 
 def count_distinct_orders(rows, *, start_date=None, end_date=None, product=None, region=None, sales_rep=None, group_field=None, group_value=None, month_start=None, month_end=None):

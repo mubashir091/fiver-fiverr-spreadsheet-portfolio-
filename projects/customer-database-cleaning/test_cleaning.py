@@ -46,6 +46,27 @@ class CustomerDateParsingTests(unittest.TestCase):
         self.assertEqual(summary["Invalid dates"], 0)
         self.assertIn("Ambiguous Date", report.loc[0, "Issues"])
 
+    def test_distinct_ambiguous_dates_are_not_removed_as_duplicates(self):
+        data = pd.DataFrame([
+            {"Name": "Alex Smith", "Email": "alex@example.com", "City": "Lahore",
+             "Date": "05/01/2026", "Phone": "03001234567"},
+            {"Name": "Alex Smith", "Email": "alex@example.com", "City": "Lahore",
+             "Date": "06/01/2026", "Phone": "03001234567"},
+        ])
+        cleaned, _report, summary = clean_customer_data(data)
+        self.assertEqual(len(cleaned), 2)
+        self.assertEqual(summary["Exact duplicate records removed"], 0)
+        self.assertEqual(summary["Ambiguous dates"], 2)
+
+    def test_missing_phone_is_included_in_summary(self):
+        data = pd.DataFrame([{
+            "Name": "Alex Smith", "Email": "alex@example.com", "City": "Lahore",
+            "Date": "2026-01-05", "Phone": ""
+        }])
+        _cleaned, report, summary = clean_customer_data(data)
+        self.assertEqual(summary["Missing phones"], 1)
+        self.assertIn("Missing Phone", report.loc[0, "Issues"])
+
     def test_configured_day_first_convention_resolves_ambiguous_date(self):
         data = pd.DataFrame([{
             "Name": "Alex Smith",

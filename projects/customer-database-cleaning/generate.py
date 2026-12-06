@@ -171,8 +171,14 @@ def clean_customer_data(data, day_first=None):
     for index in data.index[invalid_dates & ~ambiguous_dates]:
         issues[index].append("Invalid Date")
 
-    # Detect exact duplicate records
-    exact_duplicates = data.duplicated(keep="first")
+    # Preserve unresolved source dates in duplicate keys so distinct ambiguous
+    # dates do not collapse to NaT and cause unrelated records to be removed.
+    duplicate_check_data = data.copy()
+    unresolved_dates = data["Date"].isna() & ~missing_dates
+    duplicate_check_data.loc[unresolved_dates, "Date"] = (
+        original_dates.loc[unresolved_dates].apply(clean_text)
+    )
+    exact_duplicates = duplicate_check_data.duplicated(keep="first")
 
     for index in data.index[exact_duplicates]:
         issues[index].append("Exact duplicate record")
@@ -244,6 +250,9 @@ def clean_customer_data(data, day_first=None):
         ),
         "Missing cities": sum(
             "Missing City" in item for item in issues.values()
+        ),
+        "Missing phones": sum(
+            "Missing Phone" in item for item in issues.values()
         ),
         "Invalid emails": int(invalid_emails.sum()),
         "Invalid dates": int((invalid_dates & ~ambiguous_dates).sum()),

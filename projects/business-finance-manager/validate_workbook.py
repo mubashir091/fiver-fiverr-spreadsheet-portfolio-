@@ -17,6 +17,10 @@ end_date=end_value.date() if hasattr(end_value,"date") else end_value
 reporting_year=int(wb["Settings"]["B3"].value)
 assert start_date==date(reporting_year,1,1) and end_date==date(reporting_year,12,31),"Dashboard date cells should follow the configured reporting year"
 assert str(wb["Settings"]["B7"].value).strip(),"Business name setup field is blank"
+assert wb["Settings"]["B5"].number_format=="0.0%","Default tax rate should display as a percentage"
+assert any("B5" in str(dv.sqref) for dv in wb["Settings"].data_validations.dataValidation),"Default tax rate input validation is missing"
+assert any("E5:E207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory quantity validation is missing"
+assert any("F5:F207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory unit-cost validation is missing"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
 assert all(wb["Settings"].cell(r+1,6).value==f"=E{r}" for r in range(3,13)),"Dashboard filter options should follow editable transaction categories"

@@ -39,6 +39,9 @@ The workflow:
 5. Checks expected workbook sheets and embedded charts.
 6. Runs the detailed Business Finance Manager validator when that project is selected.
 7. Uploads each project's deliverables as a separate artifact.
+8. When all projects are generated, creates and uploads one combined complete-portfolio ZIP.
+
+Pull requests also run the full four-project generation and validation workflow automatically.
 
 A successful automated check verifies file generation and structural integrity. It does not replace visual review in Microsoft Excel or WPS on the target device.
 

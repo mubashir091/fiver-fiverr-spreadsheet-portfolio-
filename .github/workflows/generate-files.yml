@@ -1,6 +1,9 @@
 name: Generate Selected Portfolio Project
 
 on:
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       project:
@@ -37,20 +40,20 @@ jobs:
         run: python -m compileall -q projects template scripts
 
       - name: Test customer date parsing
-        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
         working-directory: projects/customer-database-cleaning
         run: python -m unittest -v test_cleaning.py
 
       - name: Generate Customer Database Cleaning
-        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
         run: python projects/customer-database-cleaning/generate.py
 
       - name: Validate Customer Database Cleaning outputs
-        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project customer-database-cleaning
 
       - name: Upload Customer Database Cleaning Files
-        if: inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'customer-database-cleaning' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: customer-database-cleaning-files
@@ -60,16 +63,21 @@ jobs:
             output/PDF/customer_database*.pdf
           if-no-files-found: error
 
+      - name: Test E-commerce workbook generation and input validation
+        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        working-directory: projects/ecommerce-data-management
+        run: python -m unittest -v test_workbook.py
+
       - name: Generate E-commerce Data Management
-        if: inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python projects/ecommerce-data-management/create_workbook.py
 
       - name: Validate E-commerce Data Management outputs
-        if: inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project ecommerce-data-management
 
       - name: Upload E-commerce Files
-        if: inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: ecommerce-data-management-files
@@ -77,22 +85,22 @@ jobs:
           if-no-files-found: error
 
       - name: Generate Sales Performance Dashboard
-        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: |
           python projects/sales-performance-dashboard/generate.py
           python projects/sales-performance-dashboard/generate_v2.py
 
       - name: Test Sales Performance calculations and workbook formulas
-        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         working-directory: projects/sales-performance-dashboard
         run: python -m unittest -v test_sales.py
 
       - name: Validate Sales Performance Dashboard outputs
-        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project sales-performance-dashboard
 
       - name: Upload Sales Dashboard Files
-        if: inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: sales-performance-dashboard-files
@@ -103,28 +111,40 @@ jobs:
           if-no-files-found: error
 
       - name: Generate Business Finance Manager
-        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: python projects/business-finance-manager/generate.py
 
       - name: Export Business Finance Manager PDF
-        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: python projects/business-finance-manager/export_report.py
 
       - name: Test Business Finance Manager calculations
-        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         working-directory: projects/business-finance-manager
         run: python -m unittest -v test_finance_logic.py
 
       - name: Validate Business Finance Manager outputs
-        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: |
           python projects/business-finance-manager/validate_workbook.py
           python scripts/validate_portfolio.py --project business-finance-manager
 
       - name: Upload Business Finance Manager Files
-        if: inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: business-finance-manager-files
           path: projects/business-finance-manager/output/
+          if-no-files-found: error
+
+      - name: Package complete portfolio ZIP
+        if: github.event_name == 'pull_request' || inputs.project == 'all-projects'
+        run: python scripts/package_portfolio.py
+
+      - name: Upload complete portfolio ZIP
+        if: github.event_name == 'pull_request' || inputs.project == 'all-projects'
+        uses: actions/upload-artifact@v7
+        with:
+          name: complete-portfolio-zip
+          path: output/complete_portfolio.zip
           if-no-files-found: error

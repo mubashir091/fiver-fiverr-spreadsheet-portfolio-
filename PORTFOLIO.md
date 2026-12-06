@@ -20,10 +20,10 @@ A data-quality workflow for standardizing customer records and flagging question
 
 **Project files**
 - [Project README](projects/customer-database-cleaning/README.md)
-- [Generated Excel workbook](output/Excel/customer_database_cleaned.xlsx)
-- [Validation CSV](output/Excel/customer_database_validation.csv)
-- [PDF cleaning report](output/PDF/customer_database_report.pdf)
-- [PDF portfolio showcase](output/PDF/customer_database_portfolio_showcase.pdf)
+- [Generated Excel workbook](projects/customer-database-cleaning/customer_database_cleaned.xlsx)
+- [Validation CSV](projects/customer-database-cleaning/customer_database_validation.csv)
+- [PDF cleaning report](projects/customer-database-cleaning/customer_database_report.pdf)
+- [PDF portfolio showcase](projects/customer-database-cleaning/customer_database_portfolio_showcase.pdf)
 
 ---
 
@@ -40,7 +40,7 @@ An inventory workbook for maintaining product records, monitoring stock and revi
 
 **Project files**
 - [Project README](projects/ecommerce-data-management/README.md)
-- [Generated Excel inventory dashboard](projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx)
+- [Generated Excel inventory dashboard](projects/ecommerce-data-management/ecommerce_inventory_dashboard.xlsx)
 
 ---
 
@@ -78,8 +78,7 @@ A multi-sheet small-business finance management workbook designed as a configura
 
 **Project files**
 - [Project README](projects/business-finance-manager/README.md)
-- [Generated Excel finance workbook](projects/business-finance-manager/output/business_finance_manager.xlsx)
-- [Generated PDF management report](projects/business-finance-manager/output/business_finance_report.pdf)
+- The latest generated Excel workbook and PDF report are included in the **Business Finance Manager** Actions artifact after running the workflow.
 
 **Important:** This is a management workbook, not a statutory accounting, payroll or tax filing engine. Client-specific rules and professional review are required.
 
@@ -116,3 +115,8 @@ A multi-sheet small-business finance management workbook designed as a configura
 ---
 
 [Return to repository README](README.md)
+
+
+## Downloadable generated files
+
+Run [Generate Selected Portfolio Project](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml) to create separate project artifacts. Select **all-projects** to also generate the combined **complete portfolio ZIP**, which contains all four projects' generated deliverables, source scripts, sample data and documentation.

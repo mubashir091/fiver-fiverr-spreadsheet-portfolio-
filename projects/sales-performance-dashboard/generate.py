@@ -16,6 +16,7 @@ ROOT_DIR = BASE_DIR.parent.parent
 sys.path.insert(0, str(ROOT_DIR / "template"))
 
 from pdf_template import create_pdf_report
+from sales_logic import parse_finite_number
 
 INPUT_FILE = BASE_DIR / "sample_data" / "sales.csv"
 OUTPUT_DIR = BASE_DIR
@@ -69,11 +70,14 @@ def load_sales():
     df["Order_Date"] = parsed_dates
 
     for col in ["Quantity", "Unit_Price", "Unit_Cost"]:
-        parsed = pd.to_numeric(df[col], errors="coerce")
-        invalid = parsed.isna()
-        if invalid.any():
-            rows = (df.index[invalid] + 2).tolist()
-            raise ValueError(f"Invalid or missing {col} on CSV row(s): {rows[:10]}")
+        parsed = pd.Series(
+            [
+                parse_finite_number(value, col, int(index) + 2)
+                for index, value in df[col].items()
+            ],
+            index=df.index,
+            dtype="float64",
+        )
         if (parsed < 0).any():
             rows = (df.index[parsed < 0] + 2).tolist()
             raise ValueError(f"Negative {col} is not supported on CSV row(s): {rows[:10]}")

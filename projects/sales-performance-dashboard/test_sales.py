@@ -16,6 +16,7 @@ from sales_logic import (
     count_distinct_orders,
     build_distinct_order_formula,
     build_dynamic_chart_range,
+    parse_finite_number,
 )
 
 
@@ -50,6 +51,16 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertIn('SUMPRODUCT', formula)
         self.assertIn('COUNTIFS', formula)
         self.assertIn('IFERROR(1/COUNTIFS', formula)
+
+    def test_finite_numeric_parser_rejects_nan_and_infinity(self):
+        for value in ("nan", "NaN", "inf", "-inf", "Infinity"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "Non-finite"):
+                    parse_finite_number(value, "Unit_Price", 7)
+
+    def test_finite_numeric_parser_accepts_valid_numbers(self):
+        self.assertEqual(parse_finite_number("12.50", "Unit_Price", 7), 12.5)
+        self.assertEqual(parse_finite_number("0", "Quantity", 8), 0.0)
 
     def test_dynamic_chart_range_helper_uses_last_populated_category(self):
         formula = build_dynamic_chart_range("Monthly Trends", "B", "A")

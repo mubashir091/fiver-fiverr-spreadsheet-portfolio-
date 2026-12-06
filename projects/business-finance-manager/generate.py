@@ -90,8 +90,14 @@ ws["F3"] = "All"
 header(ws, 2, 6)
 wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3:$E$12"))
 wb.defined_names.add(DefinedName("FinanceDashboardCategories", attr_text="'Settings'!$F$3:$F$13"))
-ws["B4"].number_format = "0.0%"
+ws["B5"].number_format = "0.0%"
 ws["B6"].number_format = CUR_FMT
+currency_validation = DataValidation(type="textLength", operator="equal", formula1="3", allow_blank=False)
+ws.add_data_validation(currency_validation)
+currency_validation.add("B4")
+tax_rate_validation = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=False)
+ws.add_data_validation(tax_rate_validation)
+tax_rate_validation.add("B5")
 widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30})
 
 # CHART OF ACCOUNTS
@@ -249,6 +255,10 @@ for r in range(5,208):
 table(ws,"InventoryTable","A4:J207")
 dv=DataValidation(type="list",formula1='"Purchase,Sale"',allow_blank=True)
 ws.add_data_validation(dv);dv.add("D5:D207")
+quantity_validation = DataValidation(type="decimal", operator="greaterThan", formula1="0", allow_blank=True)
+cost_validation = DataValidation(type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True)
+ws.add_data_validation(quantity_validation); quantity_validation.add("E5:E207")
+ws.add_data_validation(cost_validation); cost_validation.add("F5:F207")
 widths(ws,{"A":16,"B":16,"C":24,"D":16,"E":15,"F":17,"G":18,"H":18,"I":16,"J":18})
 
 # TRANSACTION REGISTER (cash movements / quick reporting input)

@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from finance_logic import summarize_transactions, value_inventory
+from finance_logic import summarize_transactions, value_inventory, validate_currency_code
 class FinanceLogicTests(unittest.TestCase):
  def test_year_filter(self):
   rows=[(date(2026,1,1),"Income","Sales","a",100),(date(2025,1,1),"Income","Sales","b",900)]
@@ -30,6 +30,12 @@ class FinanceLogicTests(unittest.TestCase):
   rows=[(datetime(2026,5,1),"Income","Services","inside",60),(datetime(2026,5,31),"Expense","Rent","inside",15),(datetime(2026,6,1),"Income","Services","outside",90)]
   totals,_=summarize_transactions(rows,2026,datetime(2026,5,1),datetime(2026,5,31),"All")
   self.assertEqual(totals,{"income":60.0,"expenses":15.0})
+ def test_currency_code_is_normalized_and_validated(self):
+  self.assertEqual(validate_currency_code("pkr"), "PKR")
+  self.assertEqual(validate_currency_code("USD"), "USD")
+  for value in ("US", "USDD", "1PK", "", None):
+   with self.subTest(value=value):
+    with self.assertRaises(ValueError): validate_currency_code(value)
  def test_empty_or_invalid_rows_are_ignored(self):
   rows=[(None,"Income","Sales","missing date",100),(date(2026,1,1),"Income","Sales","bad amount","100")]
   self.assertEqual(summarize_transactions(rows,2026)[0],{"income":0.0,"expenses":0.0})

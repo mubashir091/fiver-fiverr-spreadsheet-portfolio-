@@ -164,3 +164,11 @@ The workbook can be adapted to a client's:
 - Dashboard, report and PDF requirements.
 
 Client requirements and the agreed project brief take priority over the default sample design.
+
+
+REPORT FILTER SCOPE
+-------------------
+
+The Dashboard date range and category filter apply to transaction income, expenses, net result and the monthly chart. Receivables, payables, payroll, tax and inventory KPIs are workbook-wide totals or balances from all entered rows; they are not filtered by the Dashboard selection. The PDF report labels this distinction explicitly.
+
+The Settings sheet validates the three-character currency code and displays the default tax rate as a percentage. Inventory movement quantity and unit cost cells include non-negative input controls.

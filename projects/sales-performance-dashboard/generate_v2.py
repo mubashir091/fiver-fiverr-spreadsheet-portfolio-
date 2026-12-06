@@ -12,7 +12,11 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
-from sales_logic import build_distinct_order_formula, build_dynamic_chart_range
+from sales_logic import (
+    build_distinct_order_formula,
+    build_dynamic_chart_range,
+    parse_finite_number,
+)
 
 
 # =========================================================
@@ -162,13 +166,13 @@ with open(
             "%Y-%m-%d"
         ).date()
 
-        quantity = float(row["Quantity"])
-        unit_price = float(row["Unit_Price"])
-        unit_cost = float(row["Unit_Cost"])
+        quantity = parse_finite_number(row["Quantity"], "Quantity", csv_row_number)
+        unit_price = parse_finite_number(row["Unit_Price"], "Unit_Price", csv_row_number)
+        unit_cost = parse_finite_number(row["Unit_Cost"], "Unit_Cost", csv_row_number)
 
         if quantity < 0 or unit_price < 0 or unit_cost < 0:
             raise ValueError(
-                "Negative sales values are not supported."
+                f"Negative sales values are not supported on CSV row {csv_row_number}."
             )
 
         sales.append({

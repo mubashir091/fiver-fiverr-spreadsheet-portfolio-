@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import date, datetime
+import re
 
 def summarize_transactions(rows, year, start_date=None, end_date=None, category="All"):
     if isinstance(start_date, datetime): start_date = start_date.date()
@@ -27,3 +28,11 @@ def value_inventory(rows):
             sold=min(float(qty),s["qty"]); avg=s["value"]/s["qty"] if s["qty"] else 0.0
             cogs=sold*avg; s["qty"]-=sold; s["value"]-=cogs; s["cogs"]+=cogs
     return state
+
+
+def validate_currency_code(value):
+    """Return a normalized three-letter currency code or raise a clear error."""
+    code = str(value or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{3}", code):
+        raise ValueError("Currency Code must contain exactly three letters, e.g. USD or PKR.")
+    return code
