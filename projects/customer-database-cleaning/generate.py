@@ -63,6 +63,12 @@ def parse_date(value, day_first=None):
         formats.append("%d/%m/%Y")
     elif day_first is False:
         formats.append("%m/%d/%Y")
+    elif "/" in value:
+        first, second, _year = [int(part) for part in value.split("/")]
+        if first > 12 and 1 <= second <= 12:
+            formats.append("%d/%m/%Y")
+        elif second > 12 and 1 <= first <= 12:
+            formats.append("%m/%d/%Y")
 
     for date_format in formats:
         try:
