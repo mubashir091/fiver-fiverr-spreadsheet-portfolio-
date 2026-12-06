@@ -146,7 +146,7 @@ CLIENT SETUP AND REUSE
 1. Save a separate copy of the workbook for each business.
 2. On Settings, enter the business name, reporting year, currency code, tax assumption and opening cash balance.
 3. Edit the transaction categories in the Settings category list. The Transactions category dropdown and Dashboard category filter use these named ranges.
-4. Replace fictional sample records in the input tables with the client's own records. Preserve the column headings, data types and prepared formula columns; do not paste over calculated columns.
+4. Replace fictional sample records in the input tables with the client's own records. Preserve the column headings, data types and prepared formula columns; do not paste over calculated columns. Update the Monthly Budget category labels and planned amounts separately to match the client's categories.
 5. Set the Dashboard start date, end date and category, then run export_report.py to produce a matching PDF summary.
 6. Check the generated workbook in the client's target spreadsheet application before delivery. Keep an untouched master copy for future reuse.
 
