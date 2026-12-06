@@ -8,6 +8,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import FormulaRule, CellIsRule
 from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.workbook.properties import CalcProperties
+from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -21,6 +22,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 XLSX = OUT / "business_finance_manager.xlsx"
 PDF = OUT / "business_finance_report.pdf"
 YEAR, CURRENCY, TAX_RATE = 2026, "USD", 0.10
+BUSINESS_NAME = "Sample Business"
 CUR_FMT = '#,##0.00;[Red]-#,##0.00'
 DATE_FMT = "dd-mmm-yyyy"
 NAVY, BLUE, TEAL = "17365D", "4472C4", "0F6B78"
@@ -75,12 +77,21 @@ for ws in wb.worksheets:
 # SETTINGS
 ws = sheets["Settings"]
 title(ws, "A1:D1", "BUSINESS SETTINGS")
-for r in [["Setting", "Value", "Description"], ["Reporting Year", YEAR, "Change to the business reporting year."], ["Currency Code", CURRENCY, "Three-letter ISO currency code, e.g. USD, PKR, GBP."], ["Default Tax Rate", TAX_RATE, "Editable demonstration rate; verify local rules before use."], ["Opening Cash Balance", 5000, "Opening cash/bank amount for the reporting year."]]:
+for r in [["Setting", "Value", "Description"], ["Reporting Year", YEAR, "Change to the business reporting year."], ["Currency Code", CURRENCY, "Three-letter ISO currency code, e.g. USD, PKR, GBP."], ["Default Tax Rate", TAX_RATE, "Editable demonstration rate; verify local rules before use."], ["Opening Cash Balance", 5000, "Opening cash/bank amount for the reporting year."], ["Business Name", BUSINESS_NAME, "Replace with the client business name."], ["Data Capacity", "Transactions: 1,000 rows; Journal: 500 lines; AR/AP: 200 rows.", "Import or paste client data into the prepared input tables."]]:
     ws.append(r)
 header(ws, 2, 3)
+ws["E2"] = "Editable Transaction Categories"
+ws["F2"] = "Dashboard Filter Options"
+for i, category in enumerate(CATEGORIES, 3):
+    ws.cell(i, 5, category)
+    ws.cell(i + 1, 6, category)
+ws["F3"] = "All"
+header(ws, 2, 6)
+wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3:$E$12"))
+wb.defined_names.add(DefinedName("FinanceDashboardCategories", attr_text="'Settings'!$F$3:$F$13"))
 ws["B4"].number_format = "0.0%"
 ws["B6"].number_format = CUR_FMT
-widths(ws, {"A":25,"B":22,"C":75})
+widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30})
 
 # CHART OF ACCOUNTS
 ws = sheets["Chart of Accounts"]
@@ -104,18 +115,18 @@ ws.merge_cells("A2:H2")
 for j, value in enumerate(["Date", "Journal Ref", "Description", "Account", "Debit", "Credit", "Period", "Entry Check"], 1): ws.cell(4, j, value)
 header(ws, 4, 8)
 journal = [
-(date(2026,1,3),"J001","Owner opening funds","Bank",5000,0),
-(date(2026,1,3),"J001","Owner opening funds","Owner Capital",0,5000),
-(date(2026,1,5),"J002","Office rent paid","Rent Expense",1800,0),
-(date(2026,1,5),"J002","Office rent paid","Bank",0,1800),
-(date(2026,1,12),"J003","Consulting invoice issued","Accounts Receivable",3200,0),
-(date(2026,1,12),"J003","Consulting invoice issued","Service Revenue",0,3200),
-(date(2026,1,20),"J004","Customer payment received","Bank",3200,0),
-(date(2026,1,20),"J004","Customer payment received","Accounts Receivable",0,3200),
-(date(2026,2,2),"J005","Product sales","Bank",9200,0),
-(date(2026,2,2),"J005","Product sales","Sales Revenue",0,9200),
-(date(2026,2,4),"J006","Rent paid","Rent Expense",1800,0),
-(date(2026,2,4),"J006","Rent paid","Bank",0,1800)]
+(date(YEAR,1,3),"J001","Owner opening funds","Bank",5000,0),
+(date(YEAR,1,3),"J001","Owner opening funds","Owner Capital",0,5000),
+(date(YEAR,1,5),"J002","Office rent paid","Rent Expense",1800,0),
+(date(YEAR,1,5),"J002","Office rent paid","Bank",0,1800),
+(date(YEAR,1,12),"J003","Consulting invoice issued","Accounts Receivable",3200,0),
+(date(YEAR,1,12),"J003","Consulting invoice issued","Service Revenue",0,3200),
+(date(YEAR,1,20),"J004","Customer payment received","Bank",3200,0),
+(date(YEAR,1,20),"J004","Customer payment received","Accounts Receivable",0,3200),
+(date(YEAR,2,2),"J005","Product sales","Bank",9200,0),
+(date(YEAR,2,2),"J005","Product sales","Sales Revenue",0,9200),
+(date(YEAR,2,4),"J006","Rent paid","Rent Expense",1800,0),
+(date(YEAR,2,4),"J006","Rent paid","Bank",0,1800)]
 for i, rec in enumerate(journal, 5):
     ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',f'=IF(B{i}="","",IF(ABS(SUMIF($B$5:$B$504,B{i},$E$5:$E$504)-SUMIF($B$5:$B$504,B{i},$F$5:$F$504))<0.01,"BALANCED","CHECK"))'])
 for i in range(5,505):
@@ -137,8 +148,8 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
     ws.append(["Invoice/Bill No.",party,"Issue Date","Due Date","Description","Original Amount","Amount Paid","Balance","Status","Last Payment Date"])
     header(ws,2,10)
     sample = [
-        (code+"-001","Sample "+party.lower(),date(2026,2,1),date(2026,2,15),"Demonstration invoice/bill",1500,500,date(2026,2,10)),
-        (code+"-002","Example "+party.lower(),date(2026,3,1),date(2026,3,20),"Demonstration invoice/bill",900,0,None)]
+        (code+"-001","Sample "+party.lower(),date(YEAR,2,1),date(YEAR,2,15),"Demonstration invoice/bill",1500,500,date(YEAR,2,10)),
+        (code+"-002","Example "+party.lower(),date(YEAR,3,1),date(YEAR,3,20),"Demonstration invoice/bill",900,0,None)]
     for r, x in enumerate(sample,3):
         ws.append(list(x[:7])+[f"=F{r}-G{r}",f'=IF(H{r}<=0,"Paid",IF(TODAY()>D{r},"Overdue",IF(G{r}>0,"Partially Paid","Open")))',x[7]])
     for r in range(5,205):
@@ -173,7 +184,7 @@ ws=sheets["Payroll"]
 title(ws,"A1:J1","PAYROLL REGISTER")
 ws.append(["Pay Date","Employee ID","Employee Name","Pay Period","Gross Pay","Deduction Rate","Deductions","Net Pay","Employer Cost","Notes"])
 header(ws,2,10)
-payroll=[(date(2026,1,31),"E001","Sample Employee","Jan 2026",2500,0.05,"Illustrative only"),(date(2026,2,28),"E001","Sample Employee","Feb 2026",2500,0.05,"Illustrative only")]
+payroll=[(date(YEAR,1,31),"E001","Sample Employee","Jan 2026",2500,0.05,"Illustrative only"),(date(YEAR,2,28),"E001","Sample Employee","Feb 2026",2500,0.05,"Illustrative only")]
 for r,x in enumerate(payroll,3):
     ws.append([*x[:6],f"=E{r}*F{r}",f"=E{r}-G{r}",f"=E{r}",x[6]])
 for r in range(5,205):
@@ -219,7 +230,7 @@ ws["A2"]="Enter purchases and sales as positive quantities. Weighted average uni
 ws.merge_cells("A2:J2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
-inv=[(date(2026,1,2),"SKU-001","Widget","Purchase",100,8),(date(2026,1,15),"SKU-001","Widget","Sale",20,0),(date(2026,2,2),"SKU-001","Widget","Purchase",50,10),(date(2026,1,4),"SKU-002","Cable","Purchase",40,3),(date(2026,1,18),"SKU-002","Cable","Sale",10,0)]
+inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,15),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,1,18),"SKU-002","Cable","Sale",10,0)]
 for x in inv: ws.append(list(x))
 for r in range(5,208):
     if r==5:
@@ -244,13 +255,13 @@ ws=sheets["Transactions"]
 title(ws,"A1:G1","CASH TRANSACTION REGISTER")
 ws.append(["Date","Type","Category","Description","Amount","Payment Method","Reference"])
 header(ws,2,7)
-tx=[(date(2026,1,5),"Expense","Rent","Office rent",1800,"Bank","TX001"),(date(2026,1,12),"Income","Services","Consulting income",3200,"Bank","TX002"),(date(2026,2,2),"Income","Sales","Product sales",9200,"Bank","TX003")]
+tx=[(date(YEAR,1,5),"Expense","Rent","Office rent",1800,"Bank","TX001"),(date(YEAR,1,12),"Income","Services","Consulting income",3200,"Bank","TX002"),(date(YEAR,2,2),"Income","Sales","Product sales",9200,"Bank","TX003")]
 for x in tx: ws.append(x)
 for r in range(5,1005):
     for c in (1,): ws.cell(r,c).number_format=DATE_FMT
     ws.cell(r,5).number_format=CUR_FMT
 table(ws,"TransactionsTable","A2:G1004")
-for col,vals in [("B",'"Income,Expense"'),("C",'"'+",".join(CATEGORIES)+'"'),("F",'"'+",".join(PAYMENTS)+'"')]:
+for col,vals in [("B",'"Income,Expense"'),("C","=FinanceCategories"),("F",'"'+",".join(PAYMENTS)+'"')]:
     dv=DataValidation(type="list",formula1=vals,allow_blank=True);ws.add_data_validation(dv);dv.add(f"{col}3:{col}1004")
 widths(ws,{"A":16,"B":16,"C":20,"D":34,"E":18,"F":20,"G":18})
 
@@ -293,13 +304,14 @@ table(ws,"CashFlowTable","A2:F14")
 # DASHBOARD filters and KPIs
 ws=dash
 title(ws,"A1:L1","BUSINESS FINANCE MANAGER | V2")
+ws["A1"] = '=Settings!$B$7&" | BUSINESS FINANCE MANAGER | V2"'
 ws["A2"]="Interactive management overview | Change filters and Settings to customize the reporting period."
 ws.merge_cells("A2:L2")
-for cell,val in [("A4","Start Date"),("B4",date(2026,1,1)),("C4","End Date"),("D4",date(2026,12,31)),("E4","Category"),("F4","All")]:
+for cell,val in [("A4","Start Date"),("B4",date(YEAR,1,1)),("C4","End Date"),("D4",date(YEAR,12,31)),("E4","Category"),("F4","All")]:
     ws[cell]=val
 for c in ("A4","C4","E4"):ws[c].font=Font(bold=True,color=WHITE);ws[c].fill=PatternFill("solid",fgColor=TEAL)
 for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].number_format=DATE_FMT if c in ("B4","D4") else "General"
-dv=DataValidation(type="list",formula1='"All,'+",".join(CATEGORIES)+'"',allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
+dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
 cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
@@ -328,14 +340,15 @@ widths(ws,{"A":18,"B":16,"C":17,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,
 ws=sheets["Instructions"]
 title(ws,"A1:F1","USER GUIDE, DEFINITIONS & CONTROL NOTES")
 guide=[
-("Getting started","Change the reporting year, currency code, default tax rate and opening cash on Settings. The sample workbook starts in 2026 and USD."),
+("Getting started","Enter the client business name, reporting year, currency code, default tax rate and opening cash on Settings. Replace the sample records with the client's own data before operational use."),
+("Client setup and data replacement","Use the editable transaction-category list on Settings to configure the client's categories. Paste/import data into the existing input tables, preserve column headings and dates, and stay within the documented row capacities. Save a clean copy for each client."),
 ("Accounting ledger","Journal uses double-entry lines. Each journal reference must have total debits equal to total credits. Entry Check flags imbalances. Keep each transaction balanced."),
 ("Receivables / payables","Enter invoices or bills, original amounts, payments and due dates. Balance and status calculate automatically. Update Amount Paid when payments are received or made."),
 ("Bank reconciliation","Enter bank statement lines and add the matching Journal Ref. Matched/unmatched status is a manual reference-based matching aid, not an automatic bank-feed integration."),
 ("Payroll","Enter employee pay periods, gross pay and the applicable deduction rate. Deductions and net pay calculate automatically. Employer Cost is a simple editable placeholder, not a full statutory payroll engine."),
 ("Tax","Enter taxable base, eligible input tax and payments. Default rate is linked to Settings. This is a configurable estimate only; tax rules vary by jurisdiction and transaction type."),
-("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row. Avoid negative stock; this simple template is designed for one SKU's chronological movement stream per sequence."),
-("Dashboard and reports","Dashboard includes date filters and summary KPIs. Formula dropdowns and table filters are used; native slicers are not included. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
+("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Avoid negative stock; returns and write-offs need additional controls."),
+("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Formula dropdowns and table filters are used; native slicers are not included. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
 ("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use."),
 ]
 r=3
@@ -365,7 +378,7 @@ def build_pdf(path):
     bymonth=defaultdict(lambda:[0.0,0.0])
     for row in transactions.iter_rows(min_row=3,max_row=1004,values_only=True):
         dt,typ,cat,desc,amount,*rest=row
-        if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)):
+        if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)) and dt.year == yr:
             if typ=="Income":inc+=amount;bymonth[dt.month][0]+=amount
             elif typ=="Expense":exp+=amount;bymonth[dt.month][1]+=amount
     ar=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
@@ -374,7 +387,8 @@ def build_pdf(path):
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="T",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
     doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=14*mm,leftMargin=14*mm,topMargin=14*mm,bottomMargin=14*mm)
-    story=[Paragraph("Business Finance Manager | Current Workbook Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
+    business_name = str(settings["B7"].value or "Business")
+    story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
     k=PDFTable([["Income","Expenses","Net Result","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(inc-exp),money(ar),money(ap)]],colWidths=[48*mm]*5)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
     story += [k,Spacer(1,7*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
