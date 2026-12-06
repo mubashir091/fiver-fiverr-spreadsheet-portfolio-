@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import date
+from xml.sax.saxutils import escape
 from openpyxl import load_workbook
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -12,9 +13,10 @@ BOOK=BASE/"output"/"business_finance_manager.xlsx"; PDF=BASE/"output"/"business_
 if not BOOK.exists(): raise FileNotFoundError(f"Workbook not found: {BOOK}. Run generate.py first.")
 wb=load_workbook(BOOK,data_only=False); year=int(wb["Settings"]["B3"].value or date.today().year); currency=str(wb["Settings"]["B4"].value or "USD")
 business_name=str(wb["Settings"]["B7"].value or "Business")
-start_date=wb["Dashboard"]["B4"].value; end_date=wb["Dashboard"]["D4"].value
+start_date=wb["Dashboard"]["B4"].value or date(year,1,1); end_date=wb["Dashboard"]["D4"].value or date(year,12,31)
 category=str(wb["Dashboard"]["F4"].value or "All")
 totals,monthly=summarize_transactions(wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True),year,start_date,end_date,category)
+business_name=escape(business_name); display_category=escape(category)
 income,expenses=totals["income"],totals["expenses"]
 def outstanding(sheet):
  total=0.0
@@ -34,7 +36,7 @@ for row in wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True):
 inventory=value_inventory(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)); inventory_value=sum(x["value"] for x in inventory.values())
 styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name="MainTitle",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
 doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=13*mm,leftMargin=13*mm,topMargin=13*mm,bottomMargin=13*mm); money=lambda n:f"{currency} {n:,.2f}"
-story=[Paragraph(f"{business_name} | Finance Report",styles["MainTitle"]),Paragraph(f"Reporting year: {year} | Currency: {currency} | Period: {start_date:%d %b %Y} to {end_date:%d %b %Y} | Category: {category}",styles["Normal"]),Spacer(1,6*mm)]
+story=[Paragraph(f"{business_name} | Finance Report",styles["MainTitle"]),Paragraph(f"Reporting year: {year} | Currency: {currency} | Period: {start_date:%d %b %Y} to {end_date:%d %b %Y} | Category: {display_category}",styles["Normal"]),Spacer(1,6*mm)]
 k=Table([["Income","Expenses","Net Result","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(income-expenses),money(ar),money(ap),money(net_pay),money(tax_balance),money(inventory_value)]],colWidths=[32*mm]*8)
 k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),8),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),7)]))
 story += [k,Spacer(1,6*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
