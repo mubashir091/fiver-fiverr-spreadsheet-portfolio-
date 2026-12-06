@@ -148,7 +148,13 @@ with open(
             f"Missing required CSV columns: {missing}"
         )
 
-    for row in reader:
+    for csv_row_number, row in enumerate(reader, start=2):
+
+        for field in ["Order_ID", "Customer", "Product", "Category", "Region", "Sales_Rep"]:
+            if not (row.get(field) or "").strip():
+                raise ValueError(
+                    f"Blank {field} value on sales CSV row {csv_row_number}."
+                )
 
         order_date = datetime.strptime(
             row["Order_Date"].strip(),
