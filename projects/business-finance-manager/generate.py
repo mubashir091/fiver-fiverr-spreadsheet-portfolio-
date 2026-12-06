@@ -101,7 +101,7 @@ ws = sheets["Journal"]
 title(ws, "A1:H1", "GENERAL JOURNAL | DOUBLE-ENTRY LEDGER")
 ws["A2"] = "Enter one line per account. Each journal reference must have equal total debits and credits."
 ws.merge_cells("A2:H2")
-ws.append(["Date", "Journal Ref", "Description", "Account", "Debit", "Credit", "Period", "Entry Check"])
+for j, value in enumerate(["Date", "Journal Ref", "Description", "Account", "Debit", "Credit", "Period", "Entry Check"], 1): ws.cell(4, j, value)
 header(ws, 4, 8)
 journal = [
 (date(2026,1,3),"J001","Owner opening funds","Bank",5000,0),
@@ -194,13 +194,13 @@ ws=sheets["Tax"]
 title(ws,"A1:H1","TAX CALCULATION WORKSHEET")
 ws["A2"]="Illustrative configurable tax estimate only. Confirm tax base, exemptions, filing rules and rates with local qualified guidance."
 ws.merge_cells("A2:H2")
-ws.append(["Period","Taxable Sales/Income","Tax Rate","Output Tax","Eligible Input Tax","Estimated Net Tax","Payment Made","Estimated Balance"])
+for j, value in enumerate(["Period","Taxable Sales/Income","Tax Rate","Output Tax","Eligible Input Tax","Estimated Net Tax","Payment Made","Estimated Balance"], 1): ws.cell(4, j, value)
 header(ws,4,8)
 for m in range(1,13):
     r=4+m
     ws.cell(r,1,date(2026,m,1))
     ws.cell(r,2,0)
-    ws.cell(r,3,"=Settings!$B$4")
+    ws.cell(r,3,"=Settings!$B$5")
     ws.cell(r,4,f"=B{r}*C{r}")
     ws.cell(r,5,0)
     ws.cell(r,6,f"=D{r}-E{r}")
@@ -217,7 +217,7 @@ ws=sheets["Inventory"]
 title(ws,"A1:J1","INVENTORY & WEIGHTED-AVERAGE VALUATION")
 ws["A2"]="Enter purchases and sales as positive quantities. Weighted average unit cost is recalculated by row; enter transactions in date order."
 ws.merge_cells("A2:J2")
-ws.append(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"])
+for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
 inv=[(date(2026,1,2),"SKU-001","Widget","Purchase",100,8),(date(2026,1,15),"SKU-001","Widget","Sale",20,0),(date(2026,2,2),"SKU-001","Widget","Purchase",50,10)]
 for r,x in enumerate(inv,5):
