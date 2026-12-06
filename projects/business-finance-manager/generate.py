@@ -125,7 +125,7 @@ for i in range(5,505):
     ws.cell(i,1).number_format = DATE_FMT
     for c in (5,6): ws.cell(i,c).number_format = CUR_FMT
 table(ws,"JournalTable","A4:H504")
-dv = DataValidation(type="list", formula1="'Chart of Accounts'!$B$3:$B$14", allow_blank=True)
+dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:$B$14\")", allow_blank=True)
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
 widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
