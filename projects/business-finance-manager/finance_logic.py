@@ -2,6 +2,8 @@ from collections import defaultdict
 from datetime import date, datetime
 
 def summarize_transactions(rows, year, start_date=None, end_date=None, category="All"):
+    if isinstance(start_date, datetime): start_date = start_date.date()
+    if isinstance(end_date, datetime): end_date = end_date.date()
     totals={"income":0.0,"expenses":0.0}; monthly=defaultdict(lambda:[0.0,0.0])
     for row in rows:
         dt,kind,cat,description,amount,*rest=row
