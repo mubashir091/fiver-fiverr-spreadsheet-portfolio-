@@ -79,10 +79,6 @@ def load_sales():
             raise ValueError(f"Negative {col} is not supported on CSV row(s): {rows[:10]}")
         df[col] = parsed
 
-    if df["Order_ID"].duplicated().any():
-        duplicate_ids = df.loc[df["Order_ID"].duplicated(keep=False), "Order_ID"].tolist()
-        raise ValueError(f"Duplicate Order_ID values found: {duplicate_ids[:10]}")
-
     df["Revenue"] = df["Quantity"] * df["Unit_Price"]
     df["Total_Cost"] = df["Quantity"] * df["Unit_Cost"]
     df["Profit"] = df["Revenue"] - df["Total_Cost"]
