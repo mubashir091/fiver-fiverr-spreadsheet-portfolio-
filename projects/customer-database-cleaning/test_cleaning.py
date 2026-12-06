@@ -1,5 +1,5 @@
 import sys
-import unittest
+import unittest\nimport pandas as pd
 from pathlib import Path
 
 PROJECT_DIR = Path(__file__).resolve().parent
@@ -19,7 +19,7 @@ class CustomerDateParsingTests(unittest.TestCase):
 
     def test_ambiguous_slash_date_is_flagged_not_guessed(self):
         self.assertTrue(is_ambiguous_numeric_date("05/01/2026"))
-        self.assertTrue(parse_date("05/01/2026"). isna())
+        self.assertTrue(pd.isna(parse_date("05/01/2026")))
 
     def test_explicit_day_first_convention_is_supported(self):
         self.assertEqual(str(parse_date("05/01/2026", day_first=True).date()), "2026-01-05")
