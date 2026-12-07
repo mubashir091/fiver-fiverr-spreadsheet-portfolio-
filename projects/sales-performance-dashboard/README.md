@@ -15,7 +15,8 @@ This project transforms sales records into organized analysis sheets, management
 5. **Region Analysis** – Revenue, profit, distinct orders and units by region.
 6. **Rep Analysis** – Revenue, profit, distinct orders and units by sales representative.
 7. **Instructions** – Workbook usage guidance.
-8. **Lists** – Visible editable lists for dropdowns and category analysis.
+8. **Chart Data** – Visible formula-driven chart source data; do not edit its formulas. It is kept visible to reduce hidden-sheet chart dependencies in mobile spreadsheet apps.
+9. **Lists** – Visible editable lists for dropdowns and category analysis.
 
 V1 is a separate earlier workbook and has its own sheet layout.
 
@@ -63,12 +64,12 @@ The dashboard product chart shows the **top 10 products by revenue**. The Produc
 
 When a new product is added to Lists and used in Sales Data, its analysis values and ranking recalculate. It appears in the dashboard chart when it enters the top 10 by revenue. Products outside the top 10 remain available in Product Analysis and the dashboard product filter.
 
-The recalculation script uses LibreOffice to calculate worksheet formulas, then restores the authored chart and drawing XML so chart references, anchors and sizes are preserved. Automated checks verify chart ranges and helper formulas; they do not guarantee identical rendering in every spreadsheet application.
+The recalculation script uses LibreOffice to calculate worksheet formulas, then restores the authored chart and drawing XML, adds cached chart values from the recalculated cells, and verifies chart references, axis positions, anchors and sizes. The visible Chart Data sheet avoids relying on chart references to a hidden worksheet. These measures improve mobile-app compatibility while keeping live worksheet references; they do not guarantee identical rendering in every spreadsheet application.
 
 ## Compatibility and Limitations
 
-- Microsoft Excel is the primary compatibility target.
-- WPS Office on Android still requires a physical check on the target device. Automated tests do not prove identical WPS behavior.
+- Microsoft Excel remains the primary compatibility target. The V2 chart package also uses a mobile-friendly structure: standard 2-D column/bar charts, visible chart-source cells, explicit axis positions, and embedded chart-value caches alongside live worksheet references.
+- WPS Office on Android is an explicit secondary target. The workbook is designed to avoid hidden-sheet chart dependencies, but a physical check in the WPS Android app is still required before claiming confirmed compatibility. Automated tests and LibreOffice rendering do not prove identical WPS behavior.
 - The monthly timeline initially covers the months in the source CSV. Regenerate from an expanded CSV to add months outside that range.
 - Prepared input capacity is finite: 2,000 sales rows and 50 entries per product, region and representative list.
 - Formula-driven charts and dashboard results depend on the spreadsheet application recalculating formulas when edited.
