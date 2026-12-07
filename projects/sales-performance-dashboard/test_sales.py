@@ -80,7 +80,8 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(monthly_chart.series[0].val.numRef.f, "'Monthly Trends'!$B$2:$B$" + str(monthly_last))
         self.assertEqual(monthly_chart.series[1].val.numRef.f, "'Monthly Trends'!$C$2:$C$" + str(monthly_last))
         for series in monthly_chart.series:
-            self.assertEqual(series.cat.numRef.f, monthly_category_ref)
+            category_ref = series.cat.strRef.f if series.cat.strRef else series.cat.numRef.f
+            self.assertEqual(category_ref, monthly_category_ref)
 
         self.assertEqual(len(product_chart.series), 1)
         self.assertEqual(product_chart.series[0].val.numRef.f, "'Product Analysis'!$B$2:$B$" + str(product_last))
