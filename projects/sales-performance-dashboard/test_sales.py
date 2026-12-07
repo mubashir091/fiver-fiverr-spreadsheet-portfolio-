@@ -107,8 +107,13 @@ class SalesOrderCountTests(unittest.TestCase):
             product_chart.series[0].cat.strRef.f,
             "'Chart Data'!$A$2:$A$11",
         )
-        self.assertEqual(workbook["Chart Data"].sheet_state, "hidden")
-        self.assertFalse(product_chart.visible_cells_only)
+        self.assertEqual(workbook["Chart Data"].sheet_state, "visible")
+        self.assertTrue(product_chart.visible_cells_only)
+        self.assertEqual(monthly_chart.x_axis.axPos, "b")
+        self.assertEqual(monthly_chart.y_axis.axPos, "l")
+        self.assertEqual(product_chart.x_axis.axPos, "l")
+        self.assertEqual(product_chart.y_axis.axPos, "b")
+        self.assertEqual(workbook["Dashboard"].max_row, 34)
         self.assertTrue(workbook["Product Analysis"].column_dimensions["F"].hidden)
         self.assertIn("RANK", workbook["Product Analysis"]["F2"].value)
         self.assertIn("OR(", workbook["Product Analysis"]["F2"].value)
@@ -270,7 +275,7 @@ class SalesOrderCountTests(unittest.TestCase):
                 product_chart.series[0].cat.strRef.f,
                 "'Chart Data'!$A$2:$A$11",
             )
-            self.assertEqual(chart_book["Chart Data"].sheet_state, "hidden")
+            self.assertEqual(chart_book["Chart Data"].sheet_state, "visible")
             chart_book.close()
 
 
