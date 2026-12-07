@@ -19,6 +19,11 @@ from pdf_template import create_pdf_report
 from portfolio_showcase import create_portfolio_showcase
 
 
+# Set True for DD/MM/YYYY, False for MM/DD/YYYY, or None to flag
+# ambiguous slash dates for confirmation instead of guessing.
+DATE_DAY_FIRST = None
+
+
 # ==========================================
 # DATA CLEANING FUNCTIONS
 # ==========================================
@@ -29,34 +34,60 @@ def clean_text(value):
     return str(value).strip()
 
 
-def parse_date(value):
+def is_ambiguous_numeric_date(value):
+    """Return True when a slash date can mean either day/month or month/day."""
+    if pd.isna(value):
+        return False
+    text = str(value).strip()
+    parts = text.split("/")
+    if len(parts) != 3:
+        return False
+    try:
+        first, second = int(parts[0]), int(parts[1])
+        year = int(parts[2])
+    except ValueError:
+        return False
+    return 1 <= first <= 12 and 1 <= second <= 12 and 1 <= year <= 9999
+
+
+def parse_date(value, day_first=None):
+    """Parse unambiguous dates; require an explicit convention for ambiguous dates."""
     if pd.isna(value) or str(value).strip() == "":
         return pd.NaT
 
     value = str(value).strip()
+    if is_ambiguous_numeric_date(value) and day_first is None:
+        return pd.NaT
 
     formats = [
         "%Y-%m-%d",
-        "%d/%m/%Y",
-        "%m/%d/%Y",
         "%B %d, %Y",
         "%b %d, %Y"
     ]
+    if day_first is True:
+        formats.append("%d/%m/%Y")
+    elif day_first is False:
+        formats.append("%m/%d/%Y")
+    elif "/" in value:
+        try:
+            first, second, _year = [int(part) for part in value.split("/")]
+        except ValueError:
+            first, second = 0, 0
+        if first > 12 and 1 <= second <= 12:
+            formats.append("%d/%m/%Y")
+        elif second > 12 and 1 <= first <= 12:
+            formats.append("%m/%d/%Y")
 
     for date_format in formats:
         try:
-            return pd.to_datetime(
-                value,
-                format=date_format,
-                errors="raise"
-            )
+            return pd.to_datetime(value, format=date_format, errors="raise")
         except (ValueError, TypeError):
             continue
 
     return pd.NaT
 
 
-def clean_customer_data(data):
+def clean_customer_data(data, day_first=None):
 
     data = data.copy()
 
@@ -115,7 +146,14 @@ def clean_customer_data(data):
 
     # Standardize dates
     original_dates = data["Date"].copy()
-    data["Date"] = original_dates.apply(parse_date)
+    data["Date"] = original_dates.apply(
+        lambda value: parse_date(value, day_first=day_first)
+    )
+    ambiguous_dates = (
+        original_dates.apply(is_ambiguous_numeric_date)
+        if day_first is None
+        else pd.Series(False, index=data.index)
+    )
 
     missing_dates = (
         original_dates.isna()
@@ -127,11 +165,21 @@ def clean_customer_data(data):
     for index in data.index[missing_dates]:
         issues[index].append("Missing Date")
 
-    for index in data.index[invalid_dates]:
+    for index in data.index[invalid_dates & ambiguous_dates]:
+        issues[index].append("Ambiguous Date - confirm DD/MM/YYYY or MM/DD/YYYY")
+
+    for index in data.index[invalid_dates & ~ambiguous_dates]:
         issues[index].append("Invalid Date")
 
-    # Detect exact duplicate records
-    exact_duplicates = data.duplicated(keep="first")
+    # Preserve unresolved source dates in duplicate keys so distinct ambiguous
+    # dates do not collapse to NaT and cause unrelated records to be removed.
+    duplicate_check_data = data.copy()
+    duplicate_check_data["Date"] = duplicate_check_data["Date"].astype("object")
+    unresolved_dates = data["Date"].isna() & ~missing_dates
+    duplicate_check_data.loc[unresolved_dates, "Date"] = (
+        original_dates.loc[unresolved_dates].apply(clean_text)
+    )
+    exact_duplicates = duplicate_check_data.duplicated(keep="first")
 
     for index in data.index[exact_duplicates]:
         issues[index].append("Exact duplicate record")
@@ -204,8 +252,12 @@ def clean_customer_data(data):
         "Missing cities": sum(
             "Missing City" in item for item in issues.values()
         ),
+        "Missing phones": sum(
+            "Missing Phone" in item for item in issues.values()
+        ),
         "Invalid emails": int(invalid_emails.sum()),
-        "Invalid dates": int(invalid_dates.sum())
+        "Invalid dates": int((invalid_dates & ~ambiguous_dates).sum()),
+        "Ambiguous dates": int((invalid_dates & ambiguous_dates).sum())
     }
 
     return cleaned_data, validation_report, summary
@@ -246,7 +298,7 @@ def main():
     print("\nCleaning and validating records...")
 
     cleaned_data, validation_report, summary = (
-        clean_customer_data(data)
+        clean_customer_data(data, day_first=DATE_DAY_FIRST)
     )
 
     # Generate Excel workbook

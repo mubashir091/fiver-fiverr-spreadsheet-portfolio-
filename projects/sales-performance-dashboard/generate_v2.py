@@ -6,11 +6,16 @@ from datetime import datetime, date
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.data_source import AxDataSource, StrRef
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
+from sales_logic import (
+    build_distinct_order_formula,
+    parse_finite_number,
+)
 
 
 # =========================================================
@@ -25,6 +30,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_FILE = OUTPUT_DIR / "sales_performance_dashboard_v2.xlsx"
 
 MAX_DATA_ROWS = 2000
+MAX_DIMENSION_ITEMS = 50
 
 NAVY = "17365D"
 BLUE = "4472C4"
@@ -147,20 +153,26 @@ with open(
             f"Missing required CSV columns: {missing}"
         )
 
-    for row in reader:
+    for csv_row_number, row in enumerate(reader, start=2):
+
+        for field in ["Order_ID", "Customer", "Product", "Category", "Region", "Sales_Rep"]:
+            if not (row.get(field) or "").strip():
+                raise ValueError(
+                    f"Blank {field} value on sales CSV row {csv_row_number}."
+                )
 
         order_date = datetime.strptime(
             row["Order_Date"].strip(),
             "%Y-%m-%d"
         ).date()
 
-        quantity = float(row["Quantity"])
-        unit_price = float(row["Unit_Price"])
-        unit_cost = float(row["Unit_Cost"])
+        quantity = parse_finite_number(row["Quantity"], "Quantity", csv_row_number)
+        unit_price = parse_finite_number(row["Unit_Price"], "Unit_Price", csv_row_number)
+        unit_cost = parse_finite_number(row["Unit_Cost"], "Unit_Cost", csv_row_number)
 
         if quantity < 0 or unit_price < 0 or unit_cost < 0:
             raise ValueError(
-                "Negative sales values are not supported."
+                f"Negative sales values are not supported on CSV row {csv_row_number}."
             )
 
         sales.append({
@@ -245,6 +257,7 @@ monthly_ws = wb.create_sheet("Monthly Trends")
 product_ws = wb.create_sheet("Product Analysis")
 region_ws = wb.create_sheet("Region Analysis")
 rep_ws = wb.create_sheet("Rep Analysis")
+chart_data_ws = wb.create_sheet("Chart Data")
 instructions_ws = wb.create_sheet("Instructions")
 lists_ws = wb.create_sheet("Lists")
 
@@ -268,41 +281,26 @@ data_ws.append(headers)
 for cell in data_ws[1]:
     style_header(cell)
 
-for row_num, item in enumerate(sales, start=2):
-
-    data_ws.append([
-        item["Order_ID"],
-        item["Order_Date"],
-        item["Customer"],
-        item["Product"],
-        item["Category"],
-        item["Region"],
-        item["Sales_Rep"],
-        item["Quantity"],
-        item["Unit_Price"],
-        item["Unit_Cost"],
-        f"=H{row_num}*I{row_num}",
-        f"=H{row_num}*J{row_num}",
-        f"=K{row_num}-L{row_num}",
-        f"=IFERROR(M{row_num}/K{row_num},0)",
-        f"=DATE(YEAR(B{row_num}),MONTH(B{row_num}),1)"
+for row_num in range(2, MAX_DATA_ROWS + 2):
+    item_index = row_num - 2
+    item = sales[item_index] if item_index < len(sales) else None
+    values = [
+        item["Order_ID"], item["Order_Date"], item["Customer"], item["Product"],
+        item["Category"], item["Region"], item["Sales_Rep"], item["Quantity"],
+        item["Unit_Price"], item["Unit_Cost"]
+    ] if item else [None] * 10
+    data_ws.append(values + [
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",H{row_num}*I{row_num})',
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",H{row_num}*J{row_num})',
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",K{row_num}-L{row_num})',
+        f'=IFERROR(IF(COUNTA(A{row_num}:J{row_num})=0,"",M{row_num}/K{row_num}),0)',
+        f'=IF(OR(B{row_num}="",NOT(ISNUMBER(B{row_num}))),"",DATE(YEAR(B{row_num}),MONTH(B{row_num}),1))'
     ])
-
     data_ws.cell(row_num, 2).number_format = "dd-mmm-yyyy"
-
     for col in [9, 10, 11, 12, 13]:
-        data_ws.cell(
-            row_num, col
-        ).number_format = CURRENCY_FORMAT
-
-    data_ws.cell(
-        row_num, 14
-    ).number_format = PERCENT_FORMAT
-
-    data_ws.cell(
-        row_num, 15
-    ).number_format = "mmm-yyyy"
-
+        data_ws.cell(row_num, col).number_format = CURRENCY_FORMAT
+    data_ws.cell(row_num, 14).number_format = PERCENT_FORMAT
+    data_ws.cell(row_num, 15).number_format = "mmm-yyyy"
 
 column_widths = {
     "A": 13,
@@ -345,9 +343,9 @@ lists_ws.append([
 for cell in lists_ws[1]:
     style_header(cell)
 
-product_values = ["All"] + products
-region_values = ["All"] + regions
-rep_values = ["All"] + representatives
+product_values = ["All"] + products + [""] * (MAX_DIMENSION_ITEMS - len(products))
+region_values = ["All"] + regions + [""] * (MAX_DIMENSION_ITEMS - len(regions))
+rep_values = ["All"] + representatives + [""] * (MAX_DIMENSION_ITEMS - len(representatives))
 
 for row, value in enumerate(product_values, start=2):
     lists_ws.cell(row, 1, value)
@@ -364,25 +362,27 @@ for row, value in enumerate(rep_values, start=2):
 wb.defined_names.add(
     DefinedName(
         "ProductList",
-        attr_text=f"'Lists'!$A$2:$A${len(product_values) + 1}"
+        attr_text=f"'Lists'!$A$2:$A${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
 wb.defined_names.add(
     DefinedName(
         "RegionList",
-        attr_text=f"'Lists'!$B$2:$B${len(region_values) + 1}"
+        attr_text=f"'Lists'!$B$2:$B${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
 wb.defined_names.add(
     DefinedName(
         "RepList",
-        attr_text=f"'Lists'!$C$2:$C${len(rep_values) + 1}"
+        attr_text=f"'Lists'!$C$2:$C${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
-lists_ws.sheet_state = "hidden"
+lists_ws.sheet_state = "visible"
+for column in ["A", "B", "C"]:
+    lists_ws.column_dimensions[column].width = 28
 
 
 # =========================================================
@@ -517,9 +517,32 @@ add_dropdown("B6", "RepList")
 end_row = MAX_DATA_ROWS + 1
 
 date_range = f"'Sales Data'!$B$2:$B${end_row}"
+order_range = f"'Sales Data'!$A$2:$A${end_row}"
 product_range = f"'Sales Data'!$D$2:$D${end_row}"
 region_range = f"'Sales Data'!$F$2:$F${end_row}"
 rep_range = f"'Sales Data'!$G$2:$G${end_row}"
+
+
+def distinct_order_formula(extra_pairs=(), extra_conditions=()):
+    criteria_pairs = [
+        (date_range, '">="&Dashboard!$B$4'),
+        (date_range, '"<="&Dashboard!$D$4'),
+        (product_range, 'IF(Dashboard!$F$4="All","*",Dashboard!$F$4)'),
+        (region_range, 'IF(Dashboard!$H$4="All","*",Dashboard!$H$4)'),
+        (rep_range, 'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)'),
+    ]
+    match_conditions = [
+        f"{date_range}>=Dashboard!$B$4",
+        f"{date_range}<=Dashboard!$D$4",
+        f'((Dashboard!$F$4="All")+({product_range}=Dashboard!$F$4)>0)',
+        f'((Dashboard!$H$4="All")+({region_range}=Dashboard!$H$4)>0)',
+        f'((Dashboard!$B$6="All")+({rep_range}=Dashboard!$B$6)>0)',
+        f'{order_range}<>""',
+    ]
+    criteria_pairs.extend(extra_pairs)
+    match_conditions.extend(extra_conditions)
+    return build_distinct_order_formula(order_range, criteria_pairs, match_conditions)
+
 
 quantity_range = f"'Sales Data'!$H$2:$H${end_row}"
 revenue_range = f"'Sales Data'!$K$2:$K${end_row}"
@@ -613,9 +636,7 @@ dashboard["C9"] = (
     f"=SUMIFS({profit_range},{criteria})"
 )
 
-dashboard["E9"] = (
-    f"=COUNTIFS({criteria})"
-)
+dashboard["E9"] = distinct_order_formula()
 
 dashboard["G9"] = (
     f"=SUMIFS({quantity_range},{criteria})"
@@ -628,7 +649,7 @@ dashboard["C13"] = "=IFERROR(A9/E9,0)"
 
 # Top product uses the complete product analysis range.
 
-product_last_row = len(products) + 1
+product_last_row = MAX_DIMENSION_ITEMS + 1
 
 product_revenue_range = (
     f"'Product Analysis'!$B$2:$B${product_last_row}"
@@ -732,7 +753,16 @@ for row, month_date in enumerate(months, start=2):
 
     monthly_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[
+                (date_range, '">="&A' + str(row)),
+                (date_range, '"<"&EDATE(A' + str(row) + ',1)'),
+            ],
+            extra_conditions=[
+                date_range + '>=A' + str(row),
+                date_range + '<EDATE(A' + str(row) + ',1)',
+            ],
+        ),
     )
 
     monthly_ws.cell(
@@ -758,16 +788,18 @@ product_ws.append([
     "Revenue",
     "Profit",
     "Units Sold",
-    "Orders"
+    "Orders",
+    "Chart Rank"
 ])
 
 for cell in product_ws[1]:
     style_header(cell)
 
 
-for row, product in enumerate(products, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    product_ws.cell(row, 1, product)
+    list_row = row + 1
+    product_ws.cell(row, 1, '=IF(Lists!A' + str(list_row) + '="","",Lists!A' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -794,7 +826,16 @@ for row, product in enumerate(products, start=2):
 
     product_ws.cell(
         row, 5,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(product_range, 'A' + str(row))],
+            extra_conditions=[product_range + '=A' + str(row)],
+        ),
+    )
+
+    # Stable unique rank: revenue rank plus row-order tie breaker.
+    product_ws.cell(
+        row, 6,
+        f'=IF(OR(A{row}="",B{row}<=0),"",RANK(B{row},$B$2:$B$51,0)+COUNTIF($B$2:B{row},B{row})-1)',
     )
 
 
@@ -802,6 +843,29 @@ for col in range(1, 6):
     product_ws.column_dimensions[
         get_column_letter(col)
     ].width = 21
+
+product_ws.column_dimensions["F"].hidden = True
+
+# Compact Top 10 helper range keeps the chart readable and uses ordinary cell references.
+setup_sheet(chart_data_ws)
+chart_data_ws.append(["Product", "Revenue"])
+for cell in chart_data_ws[1]:
+    style_header(cell)
+
+for row in range(2, 12):
+    chart_data_ws.cell(
+        row, 1,
+        f'=IFERROR(INDEX(\'Product Analysis\'!$A$2:$A$51,'
+        f'MATCH(ROWS($A$2:A{row}),\'Product Analysis\'!$F$2:$F$51,0)),"")',
+    )
+    chart_data_ws.cell(
+        row, 2,
+        f'=IF(A{row}="","",INDEX(\'Product Analysis\'!$B$2:$B$51,'
+        f'MATCH(ROWS($A$2:A{row}),\'Product Analysis\'!$F$2:$F$51,0)))',
+    )
+chart_data_ws.column_dimensions["A"].width = 24
+chart_data_ws.column_dimensions["B"].width = 18
+chart_data_ws.sheet_state = "visible"
 
 
 # =========================================================
@@ -822,9 +886,10 @@ for cell in region_ws[1]:
     style_header(cell)
 
 
-for row, region in enumerate(regions, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    region_ws.cell(row, 1, region)
+    list_row = row + 1
+    region_ws.cell(row, 1, '=IF(Lists!B' + str(list_row) + '="","",Lists!B' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -846,7 +911,10 @@ for row, region in enumerate(regions, start=2):
 
     region_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(region_range, 'A' + str(row))],
+            extra_conditions=[region_range + '=A' + str(row)],
+        ),
     )
 
     region_ws.cell(
@@ -879,9 +947,10 @@ for cell in rep_ws[1]:
     style_header(cell)
 
 
-for row, rep in enumerate(representatives, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    rep_ws.cell(row, 1, rep)
+    list_row = row + 1
+    rep_ws.cell(row, 1, '=IF(Lists!C' + str(list_row) + '="","",Lists!C' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -903,7 +972,10 @@ for row, rep in enumerate(representatives, start=2):
 
     rep_ws.cell(
         row, 4,
-        f"=COUNTIFS({args})"
+        distinct_order_formula(
+            extra_pairs=[(rep_range, 'A' + str(row))],
+            extra_conditions=[rep_range + '=A' + str(row)],
+        ),
     )
 
     rep_ws.cell(
@@ -918,6 +990,7 @@ for col in range(1, 6):
     ].width = 23
 
 
+
 # =========================================================
 # DASHBOARD CHARTS
 # =========================================================
@@ -930,7 +1003,7 @@ style_section(dashboard["A16"])
 
 dashboard.merge_cells("E16:H16")
 
-dashboard["E16"] = "REVENUE BY PRODUCT"
+dashboard["E16"] = "TOP 10 PRODUCTS BY REVENUE"
 
 style_section(dashboard["E16"])
 
@@ -950,7 +1023,10 @@ if months:
     monthly_chart.x_axis.title = "Month"
 
     monthly_chart.height = 8
-    monthly_chart.width = 15
+    monthly_chart.width = 13.2
+    # Explicit axis positions improve consistency across spreadsheet renderers.
+    monthly_chart.x_axis.axPos = "b"
+    monthly_chart.y_axis.axPos = "l"
 
     monthly_data = Reference(
         monthly_ws,
@@ -971,36 +1047,46 @@ if months:
         monthly_data,
         titles_from_data=True
     )
-
-    
     monthly_chart.set_categories(monthly_categories)
+
+
     dashboard.add_chart(monthly_chart, "A17")
 
 if products:
     product_chart = BarChart()
     product_chart.type = "bar"
     product_chart.style = 11
-    product_chart.title = "Revenue by Product"
-    product_chart.x_axis.title = "Revenue"
-    product_chart.y_axis.title = "Product"
+    product_chart.title = "Top 10 Products by Revenue"
+    # In a horizontal bar chart, OpenPyXL maps x_axis to the category axis
+    # and y_axis to the numeric value axis; keep rendered labels aligned.
+    product_chart.x_axis.title = "Product"
+    product_chart.y_axis.title = "Revenue"
     product_chart.height = 8
-    product_chart.width = 15
+    product_chart.width = 13.2
+    # Keep chart data on a visible helper sheet for mobile spreadsheet apps.
+    product_chart.visible_cells_only = True
+    # A horizontal bar chart uses a left category axis and bottom value axis.
+    product_chart.x_axis.axPos = "l"
+    product_chart.y_axis.axPos = "b"
 
     product_data = Reference(
-        product_ws,
+        chart_data_ws,
         min_col=2,
         min_row=1,
-        max_row=len(products) + 1,
+        max_row=11,
     )
     product_categories = Reference(
-        product_ws,
+        chart_data_ws,
         min_col=1,
         min_row=2,
-        max_row=len(products) + 1,
+        max_row=11,
+    )
+    product_chart.add_data(product_data, titles_from_data=True)
+    # Explicit string reference keeps product labels as text categories.
+    product_chart.series[0].cat = AxDataSource(
+        strRef=StrRef(f="'Chart Data'!$A$2:$A$11")
     )
 
-    product_chart.add_data(product_data, titles_from_data=True)
-    product_chart.set_categories(product_categories)
     dashboard.add_chart(product_chart, "E17")
 
 
@@ -1043,20 +1129,21 @@ instructions = [
     ["Region", "Choose a region or All."],
     ["Sales Representative", "Choose a representative or All."],
     ["KPIs", "Revenue, profit, orders, units, margin and average order value."],
-    ["Charts", "Monthly revenue/profit and revenue by product."],
+    ["Charts", "Monthly revenue/profit and the top 10 products by revenue."],
+    ["Chart Data", "Visible automatic chart-source sheet. Do not edit its formulas; it is kept visible for better mobile-app compatibility."],
     ["Sales Data", "Contains the original sales records and calculated fields."],
     
     [
         "New Data",
-        "Add new records to sample_data/sales.csv, then run this generator again.",
+        "Enter new records in the next blank row on Sales Data (up to 2,000 rows). Calculated columns are pre-filled.",
     ],
     [
-        "Output",
-        "The generated workbook is saved in the output folder.",
+        "New Categories",
+        "Add products, regions or sales representatives in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
     ],
     [
         "Important",
-        "Use the Dashboard filters to update the KPIs and analysis.",
+        "Dashboard filters update KPIs and charts. Monthly Trends covers months in the source CSV; regenerate from an expanded CSV to add new months.",
     ],
 ]
 
@@ -1088,6 +1175,26 @@ for row_num in [9, 10, 13, 14]:
     dashboard.row_dimensions[row_num].height = 25
 
 dashboard.sheet_view.zoomScale = 85
+
+# Extend the worksheet's used-cell range through the chart objects.
+# Some mobile spreadsheet renderers use this range when scrolling.
+for row_num in range(17, 35):
+    for col_num in range(1, 9):
+        cell = dashboard.cell(row=row_num, column=col_num, value="")
+        # A harmless blank-cell style makes the range persist in the XLSX dimension.
+        cell.fill = fill(WHITE)
+
+# Keep the complete dashboard and both charts together when printed or exported.
+dashboard.sheet_properties.pageSetUpPr.fitToPage = True
+dashboard.page_setup.orientation = "landscape"
+dashboard.page_setup.fitToWidth = 1
+dashboard.page_setup.fitToHeight = 1
+dashboard.page_margins.left = 0.25
+dashboard.page_margins.right = 0.25
+dashboard.page_margins.top = 0.35
+dashboard.page_margins.bottom = 0.35
+dashboard.print_area = "A1:H34"
+dashboard.print_options.horizontalCentered = True
 
 # =========================================================
 # WORKBOOK CALCULATION SETTINGS
