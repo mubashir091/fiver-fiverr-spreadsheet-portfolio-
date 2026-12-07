@@ -8,7 +8,8 @@ OUTPUT_DIR = ROOT / "output" / "complete_portfolio"
 FILES = [
     "README.md", "PORTFOLIO.md", "requirements.txt",
     ".github/workflows/generate-files.yml",
-    "scripts/validate_portfolio.py", "scripts/package_portfolio.py",
+    "scripts/validate_portfolio.py", "scripts/recalculate_xlsx.py",
+    "scripts/package_portfolio.py",
     "template/excel_template.py", "template/generate_project.py",
     "template/pdf_template.py", "template/portfolio_showcase.py",
     "template/project_config.json",
