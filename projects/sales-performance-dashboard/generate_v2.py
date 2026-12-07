@@ -6,7 +6,6 @@ from datetime import datetime, date
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.chart import BarChart, Reference
-from openpyxl.chart.data_source import AxDataSource, StrRef
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
@@ -257,6 +256,7 @@ monthly_ws = wb.create_sheet("Monthly Trends")
 product_ws = wb.create_sheet("Product Analysis")
 region_ws = wb.create_sheet("Region Analysis")
 rep_ws = wb.create_sheet("Rep Analysis")
+chart_data_ws = wb.create_sheet("Chart Data")
 instructions_ws = wb.create_sheet("Instructions")
 lists_ws = wb.create_sheet("Lists")
 
@@ -787,7 +787,8 @@ product_ws.append([
     "Revenue",
     "Profit",
     "Units Sold",
-    "Orders"
+    "Orders",
+    "Chart Rank"
 ])
 
 for cell in product_ws[1]:
@@ -830,11 +831,40 @@ for row in range(2, MAX_DIMENSION_ITEMS + 2):
         ),
     )
 
+    # Stable unique rank: revenue rank plus row-order tie breaker.
+    product_ws.cell(
+        row, 6,
+        f'=IF(A{row}="","",RANK(B{row},$B$2:$B$51,0)+COUNTIF($B$2:B{row},B{row})-1)',
+    )
+
 
 for col in range(1, 6):
     product_ws.column_dimensions[
         get_column_letter(col)
     ].width = 21
+
+product_ws.column_dimensions["F"].hidden = True
+
+# Compact Top 10 helper range keeps the chart readable and uses ordinary cell references.
+setup_sheet(chart_data_ws)
+chart_data_ws.append(["Product", "Revenue"])
+for cell in chart_data_ws[1]:
+    style_header(cell)
+
+for row in range(2, 12):
+    chart_data_ws.cell(
+        row, 1,
+        f'=IFERROR(INDEX(\'Product Analysis\'!$A$2:$A$51,'
+        f'MATCH(ROWS($A$2:A{row}),\'Product Analysis\'!$F$2:$F$51,0)),"")',
+    )
+    chart_data_ws.cell(
+        row, 2,
+        f'=IF(A{row}="","",INDEX(\'Product Analysis\'!$B$2:$B$51,'
+        f'MATCH(ROWS($A$2:A{row}),\'Product Analysis\'!$F$2:$F$51,0)))',
+    )
+chart_data_ws.column_dimensions["A"].width = 24
+chart_data_ws.column_dimensions["B"].width = 18
+chart_data_ws.sheet_state = "hidden"
 
 
 # =========================================================
@@ -960,28 +990,6 @@ for col in range(1, 6):
 
 
 
-# Dynamic product chart ranges. COUNTIF counts only populated labels,
-# so blank prepared category slots do not create empty chart bars.
-wb.defined_names.add(
-    DefinedName(
-        "ProductChartCategories",
-        attr_text=(
-            "OFFSET('Product Analysis'!$A$2,0,0,"
-            "MAX(1,COUNTIF('Product Analysis'!$A$2:$A$51,\"?*\")),1)"
-        ),
-    )
-)
-wb.defined_names.add(
-    DefinedName(
-        "ProductChartRevenue",
-        attr_text=(
-            "OFFSET('Product Analysis'!$B$2,0,0,"
-            "MAX(1,COUNTIF('Product Analysis'!$A$2:$A$51,\"?*\")),1)"
-        ),
-    )
-)
-
-
 # =========================================================
 # DASHBOARD CHARTS
 # =========================================================
@@ -994,7 +1002,7 @@ style_section(dashboard["A16"])
 
 dashboard.merge_cells("E16:H16")
 
-dashboard["E16"] = "REVENUE BY PRODUCT"
+dashboard["E16"] = "TOP 10 PRODUCTS BY REVENUE"
 
 style_section(dashboard["E16"])
 
@@ -1044,27 +1052,26 @@ if products:
     product_chart = BarChart()
     product_chart.type = "bar"
     product_chart.style = 11
-    product_chart.title = "Revenue by Product"
+    product_chart.title = "Top 10 Products by Revenue"
     product_chart.x_axis.title = "Revenue"
     product_chart.y_axis.title = "Product"
     product_chart.height = 8
     product_chart.width = 13.2
 
-    # Dynamic named ranges keep the chart focused on populated products while
-    # still expanding automatically when users add products to the Lists sheet.
-    product_chart.add_data(
-        Reference(
-            product_ws,
-            min_col=2,
-            min_row=1,
-            max_row=MAX_DIMENSION_ITEMS + 1,
-        ),
-        titles_from_data=True,
+    product_data = Reference(
+        chart_data_ws,
+        min_col=2,
+        min_row=1,
+        max_row=11,
     )
-    product_chart.series[0].val.numRef.f = "ProductChartRevenue"
-    product_chart.series[0].cat = AxDataSource(
-        strRef=StrRef(f="ProductChartCategories")
+    product_categories = Reference(
+        chart_data_ws,
+        min_col=1,
+        min_row=2,
+        max_row=11,
     )
+    product_chart.add_data(product_data, titles_from_data=True)
+    product_chart.set_categories(product_categories)
 
     dashboard.add_chart(product_chart, "E17")
 
