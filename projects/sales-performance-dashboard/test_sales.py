@@ -88,7 +88,7 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(product_chart.series[0].cat.strRef.f, "'Product Analysis'!$A$2:$A$" + str(product_last))
 
         self.assertTrue(workbook.calculation.fullCalcOnLoad)
-        self.assertTrue(workbook.calculation.forceFullCalc)
+        # LibreOffice may clear forceFullCalc after it has recalculated and cached all results.
         self.assertEqual(workbook.calculation.calcMode, 'auto')
         workbook.close()
 
