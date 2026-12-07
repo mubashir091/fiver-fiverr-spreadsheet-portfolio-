@@ -1115,7 +1115,7 @@ instructions = [
     ["Region", "Choose a region or All."],
     ["Sales Representative", "Choose a representative or All."],
     ["KPIs", "Revenue, profit, orders, units, margin and average order value."],
-    ["Charts", "Monthly revenue/profit and revenue by product."],
+    ["Charts", "Monthly revenue/profit and the top 10 products by revenue."],
     ["Sales Data", "Contains the original sales records and calculated fields."],
     
     [
