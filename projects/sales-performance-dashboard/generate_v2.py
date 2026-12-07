@@ -960,6 +960,28 @@ for col in range(1, 6):
 
 
 
+# Dynamic product chart ranges. COUNTIF counts only populated labels,
+# so blank prepared category slots do not create empty chart bars.
+wb.defined_names.add(
+    DefinedName(
+        "ProductChartCategories",
+        attr_text=(
+            "OFFSET('Product Analysis'!$A$2,0,0,"
+            "MAX(1,COUNTIF('Product Analysis'!$A$2:$A$51,\"?*\")),1)"
+        ),
+    )
+)
+wb.defined_names.add(
+    DefinedName(
+        "ProductChartRevenue",
+        attr_text=(
+            "OFFSET('Product Analysis'!$B$2,0,0,"
+            "MAX(1,COUNTIF('Product Analysis'!$A$2:$A$51,\"?*\")),1)"
+        ),
+    )
+)
+
+
 # =========================================================
 # DASHBOARD CHARTS
 # =========================================================
@@ -992,7 +1014,7 @@ if months:
     monthly_chart.x_axis.title = "Month"
 
     monthly_chart.height = 8
-    monthly_chart.width = 15
+    monthly_chart.width = 13.2
 
     monthly_data = Reference(
         monthly_ws,
@@ -1026,27 +1048,23 @@ if products:
     product_chart.x_axis.title = "Revenue"
     product_chart.y_axis.title = "Product"
     product_chart.height = 8
-    product_chart.width = 15
+    product_chart.width = 13.2
 
-    product_data = Reference(
-        product_ws,
-        min_col=2,
-        min_row=1,
-        max_row=MAX_DIMENSION_ITEMS + 1,
+    # Dynamic named ranges keep the chart focused on populated products while
+    # still expanding automatically when users add products to the Lists sheet.
+    product_chart.add_data(
+        Reference(
+            product_ws,
+            min_col=2,
+            min_row=1,
+            max_row=MAX_DIMENSION_ITEMS + 1,
+        ),
+        titles_from_data=True,
     )
-    product_categories = Reference(
-        product_ws,
-        min_col=1,
-        min_row=2,
-        max_row=len(products) + 1,
-    )
-
-    product_chart.add_data(product_data, titles_from_data=True)
-    product_chart.set_categories(product_categories)
+    product_chart.series[0].val.numRef.f = "ProductChartRevenue"
     product_chart.series[0].cat = AxDataSource(
-        strRef=StrRef(f="'Product Analysis'!$A$2:$A$" + str(MAX_DIMENSION_ITEMS + 1))
+        strRef=StrRef(f="ProductChartCategories")
     )
-
 
     dashboard.add_chart(product_chart, "E17")
 
@@ -1135,6 +1153,18 @@ for row_num in [9, 10, 13, 14]:
     dashboard.row_dimensions[row_num].height = 25
 
 dashboard.sheet_view.zoomScale = 85
+
+# Keep the complete dashboard and both charts together when printed or exported.
+dashboard.sheet_properties.pageSetUpPr.fitToPage = True
+dashboard.page_setup.orientation = "landscape"
+dashboard.page_setup.fitToWidth = 1
+dashboard.page_setup.fitToHeight = 1
+dashboard.page_margins.left = 0.25
+dashboard.page_margins.right = 0.25
+dashboard.page_margins.top = 0.35
+dashboard.page_margins.bottom = 0.35
+dashboard.print_area = "A1:H34"
+dashboard.print_options.horizontalCentered = True
 
 # =========================================================
 # WORKBOOK CALCULATION SETTINGS
