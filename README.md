@@ -65,6 +65,6 @@ All repository sample data is fictional. Never place confidential client data in
 
 ## Project Status
 
-The projects are being improved in stages. Automated tests and validators are being expanded; Excel/WPS visual compatibility must still be checked for each material workbook revision.
+The four current sample projects have passed the latest full automated generation and validation run, including Sales V2 formula recalculation and chart checks, detailed Business Finance validation, separate project artifacts and complete-portfolio ZIP packaging. The generated workbooks have been structurally checked; Sales V2 was also opened, recalculated and rendered with LibreOffice. Microsoft Excel remains the primary target, but a native Excel-app check is still separate from these automated checks. WPS Android chart rendering for Sales V2 is not confirmed.
 
 For project details and current deliverable links, see the [Professional Portfolio](PORTFOLIO.md).
