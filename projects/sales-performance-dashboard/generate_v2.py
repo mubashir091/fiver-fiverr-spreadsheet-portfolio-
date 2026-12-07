@@ -834,7 +834,7 @@ for row in range(2, MAX_DIMENSION_ITEMS + 2):
     # Stable unique rank: revenue rank plus row-order tie breaker.
     product_ws.cell(
         row, 6,
-        f'=IF(A{row}="","",RANK(B{row},$B$2:$B$51,0)+COUNTIF($B$2:B{row},B{row})-1)',
+        f'=IF(OR(A{row}="",B{row}<=0),"",RANK(B{row},$B$2:$B$51,0)+COUNTIF($B$2:B{row},B{row})-1)',
     )
 
 
@@ -1057,6 +1057,8 @@ if products:
     product_chart.y_axis.title = "Product"
     product_chart.height = 8
     product_chart.width = 13.2
+    # Chart data lives on a hidden helper sheet; explicitly include hidden cells.
+    product_chart.visible_cells_only = False
 
     product_data = Reference(
         chart_data_ws,
