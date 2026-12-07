@@ -6,6 +6,7 @@ from datetime import datetime, date
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
 from openpyxl.chart import BarChart, Reference
+from openpyxl.chart.data_source import AxDataSource, StrRef
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule
@@ -1073,7 +1074,10 @@ if products:
         max_row=11,
     )
     product_chart.add_data(product_data, titles_from_data=True)
-    product_chart.set_categories(product_categories)
+    # Explicit string reference keeps product labels as text categories.
+    product_chart.series[0].cat = AxDataSource(
+        strRef=StrRef(f="'Chart Data'!$A$2:$A$11")
+    )
 
     dashboard.add_chart(product_chart, "E17")
 
