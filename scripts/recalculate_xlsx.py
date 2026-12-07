@@ -60,6 +60,8 @@ def verify_chart_definitions(path):
             raise RuntimeError("Product chart category reference is missing after recalculation.")
         if product_chart.series[0].cat.strRef.f != "'Chart Data'!$A$2:$A$11":
             raise RuntimeError("Product chart category cell range was not preserved.")
+        if product_chart.visible_cells_only:
+            raise RuntimeError("Product chart must include its hidden helper-sheet data.")
         if workbook["Chart Data"].sheet_state != "hidden":
             raise RuntimeError("Chart Data helper sheet should remain hidden.")
         if not workbook["Product Analysis"].column_dimensions["F"].hidden:
