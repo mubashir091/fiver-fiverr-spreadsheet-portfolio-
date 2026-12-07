@@ -75,7 +75,7 @@ A multi-sheet small-business finance management workbook designed as a configura
 
 **Project files**
 - [Project README](projects/business-finance-manager/README.md)
-- The latest generated Excel workbook and PDF report are included in the **Business Finance Manager** Actions artifact after running the workflow.
+- The latest generated Excel workbook and PDF report are included in the **business-finance-manager-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
 
 **Important:** This is a management workbook, not a statutory accounting, payroll or tax filing engine. Client-specific rules and professional review are required.
 
