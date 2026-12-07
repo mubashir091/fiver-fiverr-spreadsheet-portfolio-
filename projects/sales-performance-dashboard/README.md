@@ -4,11 +4,11 @@ A set of Excel sales reporting workbooks (V1 and V2) for analysing revenue, prof
 
 ## Project Overview
 
-This project transforms sales records into organized analysis sheets, management KPIs and charts. V1 provides a static sample report; V2 adds formula-driven dashboard filters and prepared input capacity.
+This project transforms sales records into organized analysis sheets, management KPIs and charts. V1 provides a static sample report; V2 adds formula-driven dashboard filters, prepared input capacity and a compact top 10 product chart.
 
 ## V2 Workbook Sheets
 
-1. **Dashboard** – KPIs, monthly revenue/profit chart, product revenue chart, and date/product/region/representative filters.
+1. **Dashboard** – KPIs, monthly revenue/profit chart, Top 10 products-by-revenue chart, and date/product/region/representative filters.
 2. **Sales Data** – Original records plus calculated revenue, total cost, profit, profit margin and month.
 3. **Monthly Trends** – Monthly revenue, profit, distinct orders and units.
 4. **Product Analysis** – Revenue, profit, units and distinct orders by product.
@@ -25,7 +25,7 @@ V1 is a separate earlier workbook and has its own sheet layout.
 - Average order value and top-product KPI.
 - Monthly trend analysis and product/region/representative summaries.
 - Dashboard filters for date, product, region and sales representative.
-- Two dashboard charts: monthly revenue/profit and revenue by product.
+- Two dashboard charts: monthly revenue/profit and the top 10 products by revenue.
 - Distinct-order counting that handles multiple line items belonging to one order.
 - Structured Sales Data table and formula columns prepared for up to 2,000 data rows.
 - Up to 50 products, regions and sales representatives in the editable Lists sheet.
@@ -50,18 +50,20 @@ V2 uses formula-driven distinct-order calculations, so dashboard KPIs and analys
 ## How to Use V2
 
 1. Open the **Dashboard** sheet and select the date range and optional filters.
-2. Review the KPI cards and both charts.
+2. Review the KPI cards, monthly trend and top 10 product chart.
 3. Review the analysis sheets for detailed breakdowns.
 4. Add new sales records in the next blank row of **Sales Data**, up to the prepared 2,000-row capacity.
 5. If a record uses a new product, region or representative, add that exact name to the next blank row in the matching column of **Lists**.
 6. Keep calculated columns K:O intact; they contain prefilled formulas.
 7. To extend the monthly timeline beyond the months in the original CSV, update the source CSV and regenerate V2.
 
-## Dynamic Product Chart
+## Product Chart and New Products
 
-The product chart uses workbook-defined dynamic ranges. The ranges count populated product labels in Product Analysis, so the chart focuses on the products currently listed instead of reserving a visible category for every unused prepared slot. When a new product is added to Lists and used in Sales Data, the analysis formulas and dynamic chart range expand.
+The dashboard product chart shows the **top 10 products by revenue**. The Product Analysis sheet and visible Lists sheet still support up to 50 products. A hidden Chart Data helper sheet ranks those products using ordinary spreadsheet formulas and feeds the chart through a fixed 10-row cell range. This avoids dynamic chart names that did not render consistently in LibreOffice.
 
-The recalculation script uses LibreOffice to calculate worksheet formula results, then restores the authored chart XML and verifies that both chart definitions and the dynamic product references remain present. This avoids losing the product chart's named-range references during recalculation. Automated checks verify the workbook structure and formulas; they do not guarantee identical chart rendering in every spreadsheet application.
+When a new product is added to Lists and used in Sales Data, its analysis values and ranking recalculate. It appears in the dashboard chart when it enters the top 10 by revenue. Products outside the top 10 remain available in Product Analysis and the dashboard product filter.
+
+The recalculation script uses LibreOffice to calculate worksheet formulas, then restores the authored chart and drawing XML so chart references, anchors and sizes are preserved. Automated checks verify chart ranges and helper formulas; they do not guarantee identical rendering in every spreadsheet application.
 
 ## Compatibility and Limitations
 
