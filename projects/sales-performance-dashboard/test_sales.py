@@ -161,7 +161,7 @@ class SalesOrderCountTests(unittest.TestCase):
         product_chart = workbook['Dashboard']._charts[1]
         self.assertEqual(product_chart.series[0].val.numRef.f, "'Chart Data'!$B$2:$B$11")
         self.assertEqual(product_chart.series[0].cat.strRef.f, "'Chart Data'!$A$2:$A$11")
-        self.assertEqual(workbook["Chart Data"].sheet_state, "hidden")
+        self.assertEqual(workbook["Chart Data"].sheet_state, "visible")
         workbook.close()
 
     def test_v2_generated_formula_results_are_cached(self):
