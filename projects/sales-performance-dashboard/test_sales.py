@@ -1,7 +1,10 @@
 import sys
 import unittest
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
-from datetime import date
+from datetime import date, timedelta
 
 import pandas as pd
 from openpyxl import load_workbook
@@ -141,6 +144,92 @@ class SalesOrderCountTests(unittest.TestCase):
                 with self.subTest(sheet=sheet_name, cell=cell_ref):
                     self.assertIsNotNone(workbook[sheet_name][cell_ref].value)
         workbook.close()
+
+
+    def test_v2_new_row_and_new_categories_update_dashboard_and_chart(self):
+        source = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        baseline_book = load_workbook(source, data_only=True, read_only=True)
+        baseline = {
+            cell: baseline_book['Dashboard'][cell].value
+            for cell in ('A9', 'C9', 'E9', 'G9')
+        }
+        baseline_book.close()
+
+        with tempfile.TemporaryDirectory(prefix='sales-v2-dynamic-') as temp_dir:
+            test_file = Path(temp_dir) / source.name
+            shutil.copy2(source, test_file)
+            workbook = load_workbook(test_file, data_only=False)
+            data = workbook['Sales Data']
+            new_row = next(
+                row for row in range(2, 2002)
+                if data.cell(row, 1).value in (None, '')
+            )
+            end_date = workbook['Dashboard']['D4'].value
+            new_date = end_date - timedelta(days=2)
+            new_values = [
+                'QA-NEW-ORDER', new_date, 'QA Test Customer',
+                'QA New Product', 'QA New Category', 'QA New Region',
+                'QA New Rep', 2, 100, 40
+            ]
+            for column, value in enumerate(new_values, start=1):
+                data.cell(new_row, column).value = value
+
+            lists = workbook['Lists']
+            for column, category in [
+                (1, 'QA New Product'),
+                (2, 'QA New Region'),
+                (3, 'QA New Rep'),
+            ]:
+                target_row = next(
+                    row for row in range(2, 53)
+                    if lists.cell(row, column).value in (None, '')
+                )
+                lists.cell(target_row, column).value = category
+            workbook.save(test_file)
+            workbook.close()
+
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT_DIR / 'scripts' / 'recalculate_xlsx.py'),
+                    str(test_file),
+                ],
+                cwd=ROOT_DIR,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=240,
+            )
+
+            result = load_workbook(test_file, data_only=True, read_only=True)
+            dashboard = result['Dashboard']
+            self.assertAlmostEqual(dashboard['A9'].value, baseline['A9'] + 200)
+            self.assertAlmostEqual(dashboard['C9'].value, baseline['C9'] + 120)
+            self.assertEqual(dashboard['E9'].value, baseline['E9'] + 1)
+            self.assertAlmostEqual(dashboard['G9'].value, baseline['G9'] + 2)
+
+            for sheet_name, category, expected in [
+                ('Product Analysis', 'QA New Product', [200, 120, 2, 1]),
+                ('Region Analysis', 'QA New Region', [200, 120, 1, 2]),
+                ('Rep Analysis', 'QA New Rep', [200, 120, 1, 2]),
+            ]:
+                sheet = result[sheet_name]
+                category_row = next(
+                    row for row in range(2, 52)
+                    if sheet.cell(row, 1).value == category
+                )
+                actual = [sheet.cell(category_row, col).value for col in range(2, 6)]
+                self.assertEqual(actual, expected, sheet_name)
+            result.close()
+
+            chart_book = load_workbook(test_file, data_only=False)
+            product_chart = chart_book['Dashboard']._charts[1]
+            category_cache = product_chart.series[0].cat.strRef.strCache
+            self.assertIsNotNone(category_cache)
+            self.assertIn('QA New Product', [point.v for point in category_cache.pt])
+            value_cache = product_chart.series[0].val.numRef.numCache
+            self.assertIn(200.0, [float(point.v) for point in value_cache.pt])
+            chart_book.close()
 
 
 if __name__ == '__main__':
