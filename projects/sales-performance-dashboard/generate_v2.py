@@ -1054,8 +1054,10 @@ if products:
     product_chart.type = "bar"
     product_chart.style = 11
     product_chart.title = "Top 10 Products by Revenue"
-    product_chart.x_axis.title = "Revenue"
-    product_chart.y_axis.title = "Product"
+    # In a horizontal bar chart, OpenPyXL maps x_axis to the category axis
+    # and y_axis to the numeric value axis; keep rendered labels aligned.
+    product_chart.x_axis.title = "Product"
+    product_chart.y_axis.title = "Revenue"
     product_chart.height = 8
     product_chart.width = 13.2
     # Chart data lives on a hidden helper sheet; explicitly include hidden cells.
