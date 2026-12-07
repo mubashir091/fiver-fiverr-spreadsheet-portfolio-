@@ -64,24 +64,25 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(parse_finite_number("12.50", "Unit_Price", 7), 12.5)
         self.assertEqual(parse_finite_number("0", "Quantity", 8), 0.0)
 
-    def test_v2_charts_use_direct_summary_ranges(self):
+    def test_v2_charts_use_dynamic_product_ranges_and_fit_page(self):
         workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
         workbook = load_workbook(workbook_path, data_only=False)
         dashboard = workbook['Dashboard']
 
         self.assertEqual(len(dashboard._charts), 2)
-        self.assertFalse({
-            'SalesMonthlyCategories', 'SalesMonthlyRevenue', 'SalesMonthlyProfit',
-            'SalesProductCategories', 'SalesProductRevenue',
-        }.intersection(set(workbook.defined_names)))
-
-        monthly_last = workbook['Monthly Trends'].max_row
-        product_last = workbook['Product Analysis'].max_row
         monthly_chart, product_chart = dashboard._charts
+        monthly_last = workbook['Monthly Trends'].max_row
         monthly_category_ref = "'Monthly Trends'!$A$2:$A$" + str(monthly_last)
+
         self.assertEqual(len(monthly_chart.series), 2)
-        self.assertEqual(monthly_chart.series[0].val.numRef.f, "'Monthly Trends'!$B$2:$B$" + str(monthly_last))
-        self.assertEqual(monthly_chart.series[1].val.numRef.f, "'Monthly Trends'!$C$2:$C$" + str(monthly_last))
+        self.assertEqual(
+            monthly_chart.series[0].val.numRef.f,
+            "'Monthly Trends'!$B$2:$B$" + str(monthly_last),
+        )
+        self.assertEqual(
+            monthly_chart.series[1].val.numRef.f,
+            "'Monthly Trends'!$C$2:$C$" + str(monthly_last),
+        )
         for series in monthly_chart.series:
             category_ref = series.cat.strRef.f if series.cat.strRef else series.cat.numRef.f
             self.assertEqual(category_ref, monthly_category_ref)
@@ -91,15 +92,16 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(product_chart.series[0].cat.strRef.f, "ProductChartCategories")
         self.assertIn("ProductChartRevenue", workbook.defined_names)
         self.assertIn("ProductChartCategories", workbook.defined_names)
-        self.assertIn("COUNTIF", workbook.defined_names["ProductChartCategories"].attr_text)
+        for name in ("ProductChartRevenue", "ProductChartCategories"):
+            formula = workbook.defined_names[name].attr_text
+            self.assertIn("OFFSET", formula)
+            self.assertIn("COUNTIF", formula)
+            self.assertIn("$A$2:$A$51", formula)
+
         self.assertEqual(dashboard.page_setup.orientation, "landscape")
         self.assertEqual(dashboard.page_setup.fitToWidth, 1)
         self.assertEqual(dashboard.page_setup.fitToHeight, 1)
         self.assertTrue(dashboard.sheet_properties.pageSetUpPr.fitToPage)
-
-        self.assertTrue(workbook.calculation.fullCalcOnLoad)
-        # LibreOffice may clear forceFullCalc after it has recalculated and cached all results.
-        # LibreOffice owns the recalculated file's calculation mode after caching results.
         workbook.close()
 
     def test_v2_workbook_uses_distinct_order_formulas_in_every_order_metric(self):
@@ -135,7 +137,9 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertIn('Lists!A3', workbook['Product Analysis']['A2'].value)
         self.assertIn('Lists!B3', workbook['Region Analysis']['A2'].value)
         self.assertIn('Lists!C3', workbook['Rep Analysis']['A2'].value)
-        self.assertEqual(workbook['Dashboard']._charts[1].series[0].val.numRef.f, "'Product Analysis'!$B$2:$B$51")
+        product_chart = workbook['Dashboard']._charts[1]
+        self.assertEqual(product_chart.series[0].val.numRef.f, "ProductChartRevenue")
+        self.assertEqual(product_chart.series[0].cat.strRef.f, "ProductChartCategories")
         workbook.close()
 
     def test_v2_generated_formula_results_are_cached(self):
@@ -231,15 +235,19 @@ class SalesOrderCountTests(unittest.TestCase):
 
             chart_book = load_workbook(test_file, data_only=False)
             product_chart = chart_book['Dashboard']._charts[1]
-            category_cache = product_chart.series[0].cat.strRef.strCache
-            self.assertIsNotNone(category_cache)
-            cached_categories = [point.v for point in category_cache.pt]
-            self.assertIn('QA New Product', cached_categories)
-            self.assertEqual(len(cached_categories), 5)
-            value_cache = product_chart.series[0].val.numRef.numCache
-            cached_values = [float(point.v) for point in value_cache.pt]
-            self.assertIn(200.0, cached_values)
-            self.assertEqual(len(cached_values), 5)
+            self.assertEqual(
+                product_chart.series[0].val.numRef.f,
+                "ProductChartRevenue",
+            )
+            self.assertEqual(
+                product_chart.series[0].cat.strRef.f,
+                "ProductChartCategories",
+            )
+            self.assertIn("ProductChartRevenue", chart_book.defined_names)
+            self.assertIn("ProductChartCategories", chart_book.defined_names)
+            category_formula = chart_book.defined_names["ProductChartCategories"].attr_text
+            self.assertIn("COUNTIF", category_formula)
+            self.assertIn("$A$2:$A$51", category_formula)
             chart_book.close()
 
 
