@@ -1180,7 +1180,9 @@ dashboard.sheet_view.zoomScale = 85
 # Some mobile spreadsheet renderers use this range when scrolling.
 for row_num in range(17, 35):
     for col_num in range(1, 9):
-        dashboard.cell(row=row_num, column=col_num, value="")
+        cell = dashboard.cell(row=row_num, column=col_num, value="")
+        # A harmless blank-cell style makes the range persist in the XLSX dimension.
+        cell.fill = fill(WHITE)
 
 # Keep the complete dashboard and both charts together when printed or exported.
 dashboard.sheet_properties.pageSetUpPr.fitToPage = True
