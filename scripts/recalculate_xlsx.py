@@ -224,12 +224,13 @@ def main():
             for cell_ref in cells:
                 if check[sheet_name][cell_ref].value is None:
                     missing.append(sheet_name + "!" + cell_ref)
-        check.close()
         if missing:
+            check.close()
             raise RuntimeError("Formula results are still blank: " + ", ".join(missing))
 
         restored = temp_path / workbook_path.name
         restore_visual_parts(converted, original_visual_parts, restored, check)
+        check.close()
         verify_chart_definitions(restored)
 
         # Replace the original only after formula caches and chart references pass.
