@@ -865,7 +865,7 @@ for row in range(2, 12):
     )
 chart_data_ws.column_dimensions["A"].width = 24
 chart_data_ws.column_dimensions["B"].width = 18
-chart_data_ws.sheet_state = "hidden"
+chart_data_ws.sheet_state = "visible"
 
 
 # =========================================================
@@ -1024,6 +1024,9 @@ if months:
 
     monthly_chart.height = 8
     monthly_chart.width = 13.2
+    # Explicit axis positions improve consistency across spreadsheet renderers.
+    monthly_chart.x_axis.axPos = "b"
+    monthly_chart.y_axis.axPos = "l"
 
     monthly_data = Reference(
         monthly_ws,
@@ -1060,8 +1063,11 @@ if products:
     product_chart.y_axis.title = "Revenue"
     product_chart.height = 8
     product_chart.width = 13.2
-    # Chart data lives on a hidden helper sheet; explicitly include hidden cells.
-    product_chart.visible_cells_only = False
+    # Keep chart data on a visible helper sheet for mobile spreadsheet apps.
+    product_chart.visible_cells_only = True
+    # A horizontal bar chart uses a left category axis and bottom value axis.
+    product_chart.x_axis.axPos = "l"
+    product_chart.y_axis.axPos = "b"
 
     product_data = Reference(
         chart_data_ws,
@@ -1124,6 +1130,7 @@ instructions = [
     ["Sales Representative", "Choose a representative or All."],
     ["KPIs", "Revenue, profit, orders, units, margin and average order value."],
     ["Charts", "Monthly revenue/profit and the top 10 products by revenue."],
+    ["Chart Data", "Visible automatic chart-source sheet. Do not edit its formulas; it is kept visible for better mobile-app compatibility."],
     ["Sales Data", "Contains the original sales records and calculated fields."],
     
     [
@@ -1168,6 +1175,12 @@ for row_num in [9, 10, 13, 14]:
     dashboard.row_dimensions[row_num].height = 25
 
 dashboard.sheet_view.zoomScale = 85
+
+# Extend the worksheet's used-cell range through the chart objects.
+# Some mobile spreadsheet renderers use this range when scrolling.
+for row_num in range(17, 35):
+    for col_num in range(1, 9):
+        dashboard.cell(row=row_num, column=col_num, value="")
 
 # Keep the complete dashboard and both charts together when printed or exported.
 dashboard.sheet_properties.pageSetUpPr.fitToPage = True
