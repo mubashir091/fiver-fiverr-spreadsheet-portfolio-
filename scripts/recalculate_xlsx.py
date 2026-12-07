@@ -67,10 +67,14 @@ def verify_chart_definitions(path):
         if not workbook["Product Analysis"].column_dimensions["F"].hidden:
             raise RuntimeError("Product Analysis chart-rank helper column should remain hidden.")
         for chart_number, chart in enumerate(dashboard._charts, start=1):
-            if abs(chart.width - 13.2) > 0.01 or abs(chart.height - 8) > 0.01:
+            # Drawing extents are stored in EMUs; chart.width/height report defaults
+            # when charts are reloaded and do not reflect the saved drawing size.
+            width_cm = chart.anchor.ext.cx / 360000
+            height_cm = chart.anchor.ext.cy / 360000
+            if abs(width_cm - 13.2) > 0.01 or abs(height_cm - 8) > 0.01:
                 raise RuntimeError(
                     f"Dashboard chart {chart_number} dimensions changed: "
-                    f"{chart.width} x {chart.height} cm"
+                    f"{width_cm} x {height_cm} cm"
                 )
     finally:
         workbook.close()
