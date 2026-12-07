@@ -60,7 +60,7 @@ V2 uses formula-driven distinct-order calculations, so dashboard KPIs and analys
 
 ## Product Chart and New Products
 
-The dashboard product chart shows the **top 10 products by revenue**. The Product Analysis sheet and visible Lists sheet still support up to 50 products. A hidden Chart Data helper sheet ranks those products using ordinary spreadsheet formulas and feeds the chart through a fixed 10-row cell range. This avoids dynamic chart names that did not render consistently in LibreOffice.
+The dashboard product chart shows the **top 10 products by revenue**. The Product Analysis sheet and visible Lists sheet still support up to 50 products. The visible Chart Data helper sheet ranks those products using ordinary spreadsheet formulas and feeds the chart through a fixed 10-row cell range. This avoids dynamic chart names that did not render consistently in LibreOffice.
 
 When a new product is added to Lists and used in Sales Data, its analysis values and ranking recalculate. It appears in the dashboard chart when it enters the top 10 by revenue. Products outside the top 10 remain available in Product Analysis and the dashboard product filter.
 
