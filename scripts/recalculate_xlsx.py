@@ -54,21 +54,22 @@ def verify_chart_definitions(path):
             raise RuntimeError("Product chart lost its value series during recalculation.")
         if product_chart.series[0].val.numRef is None:
             raise RuntimeError("Product chart value reference is missing after recalculation.")
-        if product_chart.series[0].val.numRef.f != "ProductChartRevenue":
-            raise RuntimeError("Product chart revenue named-range reference was not preserved.")
+        if product_chart.series[0].val.numRef.f != "'Chart Data'!$B$2:$B$11":
+            raise RuntimeError("Product chart revenue cell range was not preserved.")
         if product_chart.series[0].cat is None or product_chart.series[0].cat.strRef is None:
             raise RuntimeError("Product chart category reference is missing after recalculation.")
-        if product_chart.series[0].cat.strRef.f != "ProductChartCategories":
-            raise RuntimeError("Product chart category named-range reference was not preserved.")
+        if product_chart.series[0].cat.strRef.f != "'Chart Data'!$A$2:$A$11":
+            raise RuntimeError("Product chart category cell range was not preserved.")
+        if workbook["Chart Data"].sheet_state != "hidden":
+            raise RuntimeError("Chart Data helper sheet should remain hidden.")
+        if not workbook["Product Analysis"].column_dimensions["F"].hidden:
+            raise RuntimeError("Product Analysis chart-rank helper column should remain hidden.")
         for chart_number, chart in enumerate(dashboard._charts, start=1):
             if abs(chart.width - 13.2) > 0.01 or abs(chart.height - 8) > 0.01:
                 raise RuntimeError(
                     f"Dashboard chart {chart_number} dimensions changed: "
                     f"{chart.width} x {chart.height} cm"
                 )
-        for name in ("ProductChartRevenue", "ProductChartCategories"):
-            if name not in workbook.defined_names:
-                raise RuntimeError(f"Missing workbook-defined chart range: {name}")
     finally:
         workbook.close()
 
@@ -131,7 +132,7 @@ def main():
 
     print(
         "Recalculated formula caches, preserved chart definitions and drawing sizes, "
-        "and verified dynamic product-chart references: " + str(workbook_path)
+        "and verified compact Top 10 product-chart references: " + str(workbook_path)
     )
 
 
