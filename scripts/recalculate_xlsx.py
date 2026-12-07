@@ -29,11 +29,11 @@ def restore_chart_parts(recalculated_path, original_chart_parts, output_path):
             name for name in source_names
             if name.startswith("xl/charts/") and name.endswith(".xml")
         }
-        if recalculated_chart_names != set(original_chart_parts):
+        missing_chart_parts = set(original_chart_parts) - recalculated_chart_names
+        if missing_chart_parts:
             raise RuntimeError(
-                "Chart parts changed during LibreOffice conversion. "
-                f"Original={sorted(original_chart_parts)}, "
-                f"recalculated={sorted(recalculated_chart_names)}"
+                "LibreOffice removed original chart parts. "
+                f"Missing={sorted(missing_chart_parts)}"
             )
 
         with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as target:
