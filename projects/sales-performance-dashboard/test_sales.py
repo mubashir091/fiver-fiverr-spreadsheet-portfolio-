@@ -100,8 +100,10 @@ class SalesOrderCountTests(unittest.TestCase):
             "'Chart Data'!$A$2:$A$11",
         )
         self.assertEqual(workbook["Chart Data"].sheet_state, "hidden")
+        self.assertFalse(product_chart.visible_cells_only)
         self.assertTrue(workbook["Product Analysis"].column_dimensions["F"].hidden)
         self.assertIn("RANK", workbook["Product Analysis"]["F2"].value)
+        self.assertIn("OR(", workbook["Product Analysis"]["F2"].value)
         self.assertIn("INDEX", workbook["Chart Data"]["A2"].value)
 
         self.assertEqual(dashboard.page_setup.orientation, "landscape")
