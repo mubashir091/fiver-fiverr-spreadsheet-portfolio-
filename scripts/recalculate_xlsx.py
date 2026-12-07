@@ -7,38 +7,35 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 
-def read_chart_parts(path):
+def read_visual_parts(path):
     with zipfile.ZipFile(path, "r") as archive:
         return {
             name: archive.read(name)
             for name in archive.namelist()
-            if name.startswith("xl/charts/") and name.endswith(".xml")
+            if (name.startswith("xl/charts/") or name.startswith("xl/drawings/"))
+            and not name.endswith("/")
         }
 
 
-def restore_chart_parts(recalculated_path, original_chart_parts, output_path):
-    """Restore authored chart XML after LibreOffice recalculates worksheet formulas.
+def restore_visual_parts(recalculated_path, original_visual_parts, output_path):
+    """Restore authored chart and drawing XML after LibreOffice recalculates formulas.
 
-    LibreOffice recalculates formula caches correctly but can rewrite chart series
-    references that use workbook-defined dynamic names. Keep the recalculated
-    worksheet XML and restore only the original chart definitions.
+    LibreOffice recalculates formula caches correctly but can rewrite named chart
+    references and drawing anchors/sizes. Keep recalculated worksheet XML and
+    restore the original chart/drawing package parts.
     """
     with zipfile.ZipFile(recalculated_path, "r") as source:
         source_names = set(source.namelist())
-        recalculated_chart_names = {
-            name for name in source_names
-            if name.startswith("xl/charts/") and name.endswith(".xml")
-        }
-        missing_chart_parts = set(original_chart_parts) - recalculated_chart_names
-        if missing_chart_parts:
+        missing_visual_parts = set(original_visual_parts) - source_names
+        if missing_visual_parts:
             raise RuntimeError(
-                "LibreOffice removed original chart parts. "
-                f"Missing={sorted(missing_chart_parts)}"
+                "LibreOffice removed original chart/drawing parts. "
+                f"Missing={sorted(missing_visual_parts)}"
             )
 
         with zipfile.ZipFile(output_path, "w", compression=zipfile.ZIP_DEFLATED) as target:
             for item in source.infolist():
-                payload = original_chart_parts.get(item.filename)
+                payload = original_visual_parts.get(item.filename)
                 if payload is None:
                     payload = source.read(item.filename)
                 target.writestr(item, payload)
@@ -63,6 +60,12 @@ def verify_chart_definitions(path):
             raise RuntimeError("Product chart category reference is missing after recalculation.")
         if product_chart.series[0].cat.strRef.f != "ProductChartCategories":
             raise RuntimeError("Product chart category named-range reference was not preserved.")
+        for chart_number, chart in enumerate(dashboard._charts, start=1):
+            if abs(chart.width - 13.2) > 0.01 or abs(chart.height - 8) > 0.01:
+                raise RuntimeError(
+                    f"Dashboard chart {chart_number} dimensions changed: "
+                    f"{chart.width} x {chart.height} cm"
+                )
         for name in ("ProductChartRevenue", "ProductChartCategories"):
             if name not in workbook.defined_names:
                 raise RuntimeError(f"Missing workbook-defined chart range: {name}")
@@ -79,8 +82,8 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="xlsx-recalc-") as temp_dir:
         temp_path = Path(temp_dir)
-        original_chart_parts = read_chart_parts(workbook_path)
-        if not original_chart_parts:
+        original_visual_parts = read_visual_parts(workbook_path)
+        if not original_visual_parts:
             raise RuntimeError("The source workbook contains no embedded chart XML.")
 
         output_dir = temp_path / "recalculated"
@@ -120,14 +123,14 @@ def main():
             raise RuntimeError("Formula results are still blank: " + ", ".join(missing))
 
         restored = temp_path / workbook_path.name
-        restore_chart_parts(converted, original_chart_parts, restored)
+        restore_visual_parts(converted, original_visual_parts, restored)
         verify_chart_definitions(restored)
 
         # Replace the original only after formula caches and chart references pass.
         workbook_path.write_bytes(restored.read_bytes())
 
     print(
-        "Recalculated formula caches, preserved both chart definitions, "
+        "Recalculated formula caches, preserved chart definitions and drawing sizes, "
         "and verified dynamic product-chart references: " + str(workbook_path)
     )
 
