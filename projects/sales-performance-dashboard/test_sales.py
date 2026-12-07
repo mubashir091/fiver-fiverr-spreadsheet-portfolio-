@@ -87,8 +87,15 @@ class SalesOrderCountTests(unittest.TestCase):
             self.assertEqual(category_ref, monthly_category_ref)
 
         self.assertEqual(len(product_chart.series), 1)
-        self.assertEqual(product_chart.series[0].val.numRef.f, "'Product Analysis'!$B$2:$B$" + str(product_last))
-        self.assertEqual(product_chart.series[0].cat.strRef.f, "'Product Analysis'!$A$2:$A$" + str(product_last))
+        self.assertEqual(product_chart.series[0].val.numRef.f, "ProductChartRevenue")
+        self.assertEqual(product_chart.series[0].cat.strRef.f, "ProductChartCategories")
+        self.assertIn("ProductChartRevenue", workbook.defined_names)
+        self.assertIn("ProductChartCategories", workbook.defined_names)
+        self.assertIn("COUNTIF", workbook.defined_names["ProductChartCategories"].attr_text)
+        self.assertEqual(dashboard.page_setup.orientation, "landscape")
+        self.assertEqual(dashboard.page_setup.fitToWidth, 1)
+        self.assertEqual(dashboard.page_setup.fitToHeight, 1)
+        self.assertTrue(dashboard.sheet_properties.pageSetUpPr.fitToPage)
 
         self.assertTrue(workbook.calculation.fullCalcOnLoad)
         # LibreOffice may clear forceFullCalc after it has recalculated and cached all results.
@@ -226,9 +233,13 @@ class SalesOrderCountTests(unittest.TestCase):
             product_chart = chart_book['Dashboard']._charts[1]
             category_cache = product_chart.series[0].cat.strRef.strCache
             self.assertIsNotNone(category_cache)
-            self.assertIn('QA New Product', [point.v for point in category_cache.pt])
+            cached_categories = [point.v for point in category_cache.pt]
+            self.assertIn('QA New Product', cached_categories)
+            self.assertEqual(len(cached_categories), 5)
             value_cache = product_chart.series[0].val.numRef.numCache
-            self.assertIn(200.0, [float(point.v) for point in value_cache.pt])
+            cached_values = [float(point.v) for point in value_cache.pt]
+            self.assertIn(200.0, cached_values)
+            self.assertEqual(len(cached_values), 5)
             chart_book.close()
 
 
