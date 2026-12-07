@@ -21,9 +21,16 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest run for a branch; repeated PR updates should not
+# waste time completing obsolete full-portfolio builds.
+concurrency:
+  group: portfolio-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
