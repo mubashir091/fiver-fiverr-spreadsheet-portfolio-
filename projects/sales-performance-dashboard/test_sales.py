@@ -89,8 +89,8 @@ class SalesOrderCountTests(unittest.TestCase):
 
         self.assertEqual(len(product_chart.series), 1)
         for chart in (monthly_chart, product_chart):
-            self.assertAlmostEqual(chart.width, 13.2, places=2)
-            self.assertAlmostEqual(chart.height, 8, places=2)
+            self.assertAlmostEqual(chart.anchor.ext.cx / 360000, 13.2, places=2)
+            self.assertAlmostEqual(chart.anchor.ext.cy / 360000, 8, places=2)
         self.assertEqual(
             product_chart.series[0].val.numRef.f,
             "'Chart Data'!$B$2:$B$11",
