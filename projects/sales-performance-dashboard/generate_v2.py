@@ -30,6 +30,7 @@ OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_FILE = OUTPUT_DIR / "sales_performance_dashboard_v2.xlsx"
 
 MAX_DATA_ROWS = 2000
+MAX_DIMENSION_ITEMS = 50
 
 NAVY = "17365D"
 BLUE = "4472C4"
@@ -279,41 +280,26 @@ data_ws.append(headers)
 for cell in data_ws[1]:
     style_header(cell)
 
-for row_num, item in enumerate(sales, start=2):
-
-    data_ws.append([
-        item["Order_ID"],
-        item["Order_Date"],
-        item["Customer"],
-        item["Product"],
-        item["Category"],
-        item["Region"],
-        item["Sales_Rep"],
-        item["Quantity"],
-        item["Unit_Price"],
-        item["Unit_Cost"],
-        f"=H{row_num}*I{row_num}",
-        f"=H{row_num}*J{row_num}",
-        f"=K{row_num}-L{row_num}",
-        f"=IFERROR(M{row_num}/K{row_num},0)",
-        f"=DATE(YEAR(B{row_num}),MONTH(B{row_num}),1)"
+for row_num in range(2, MAX_DATA_ROWS + 2):
+    item_index = row_num - 2
+    item = sales[item_index] if item_index < len(sales) else None
+    values = [
+        item["Order_ID"], item["Order_Date"], item["Customer"], item["Product"],
+        item["Category"], item["Region"], item["Sales_Rep"], item["Quantity"],
+        item["Unit_Price"], item["Unit_Cost"]
+    ] if item else [None] * 10
+    data_ws.append(values + [
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",H{row_num}*I{row_num})',
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",H{row_num}*J{row_num})',
+        f'=IF(COUNTA(A{row_num}:J{row_num})=0,"",K{row_num}-L{row_num})',
+        f'=IFERROR(IF(COUNTA(A{row_num}:J{row_num})=0,"",M{row_num}/K{row_num}),0)',
+        f'=IF(OR(B{row_num}="",NOT(ISNUMBER(B{row_num}))),"",DATE(YEAR(B{row_num}),MONTH(B{row_num}),1))'
     ])
-
     data_ws.cell(row_num, 2).number_format = "dd-mmm-yyyy"
-
     for col in [9, 10, 11, 12, 13]:
-        data_ws.cell(
-            row_num, col
-        ).number_format = CURRENCY_FORMAT
-
-    data_ws.cell(
-        row_num, 14
-    ).number_format = PERCENT_FORMAT
-
-    data_ws.cell(
-        row_num, 15
-    ).number_format = "mmm-yyyy"
-
+        data_ws.cell(row_num, col).number_format = CURRENCY_FORMAT
+    data_ws.cell(row_num, 14).number_format = PERCENT_FORMAT
+    data_ws.cell(row_num, 15).number_format = "mmm-yyyy"
 
 column_widths = {
     "A": 13,
@@ -356,9 +342,9 @@ lists_ws.append([
 for cell in lists_ws[1]:
     style_header(cell)
 
-product_values = ["All"] + products
-region_values = ["All"] + regions
-rep_values = ["All"] + representatives
+product_values = ["All"] + products + [""] * (MAX_DIMENSION_ITEMS - len(products))
+region_values = ["All"] + regions + [""] * (MAX_DIMENSION_ITEMS - len(regions))
+rep_values = ["All"] + representatives + [""] * (MAX_DIMENSION_ITEMS - len(representatives))
 
 for row, value in enumerate(product_values, start=2):
     lists_ws.cell(row, 1, value)
@@ -375,25 +361,27 @@ for row, value in enumerate(rep_values, start=2):
 wb.defined_names.add(
     DefinedName(
         "ProductList",
-        attr_text=f"'Lists'!$A$2:$A${len(product_values) + 1}"
+        attr_text=f"'Lists'!$A$2:$A${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
 wb.defined_names.add(
     DefinedName(
         "RegionList",
-        attr_text=f"'Lists'!$B$2:$B${len(region_values) + 1}"
+        attr_text=f"'Lists'!$B$2:$B${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
 wb.defined_names.add(
     DefinedName(
         "RepList",
-        attr_text=f"'Lists'!$C$2:$C${len(rep_values) + 1}"
+        attr_text=f"'Lists'!$C$2:$C${MAX_DIMENSION_ITEMS + 2}"
     )
 )
 
-lists_ws.sheet_state = "hidden"
+lists_ws.sheet_state = "visible"
+for column in ["A", "B", "C"]:
+    lists_ws.column_dimensions[column].width = 28
 
 
 # =========================================================
@@ -660,7 +648,7 @@ dashboard["C13"] = "=IFERROR(A9/E9,0)"
 
 # Top product uses the complete product analysis range.
 
-product_last_row = len(products) + 1
+product_last_row = MAX_DIMENSION_ITEMS + 1
 
 product_revenue_range = (
     f"'Product Analysis'!$B$2:$B${product_last_row}"
@@ -806,9 +794,10 @@ for cell in product_ws[1]:
     style_header(cell)
 
 
-for row, product in enumerate(products, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    product_ws.cell(row, 1, product)
+    list_row = row + 1
+    product_ws.cell(row, 1, '=IF(Lists!A' + str(list_row) + '="","",Lists!A' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -866,9 +855,10 @@ for cell in region_ws[1]:
     style_header(cell)
 
 
-for row, region in enumerate(regions, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    region_ws.cell(row, 1, region)
+    list_row = row + 1
+    region_ws.cell(row, 1, '=IF(Lists!B' + str(list_row) + '="","",Lists!B' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -926,9 +916,10 @@ for cell in rep_ws[1]:
     style_header(cell)
 
 
-for row, rep in enumerate(representatives, start=2):
+for row in range(2, MAX_DIMENSION_ITEMS + 2):
 
-    rep_ws.cell(row, 1, rep)
+    list_row = row + 1
+    rep_ws.cell(row, 1, '=IF(Lists!C' + str(list_row) + '="","",Lists!C' + str(list_row) + ')')
 
     args_list = filter_criteria()
 
@@ -1041,7 +1032,7 @@ if products:
         product_ws,
         min_col=2,
         min_row=1,
-        max_row=len(products) + 1,
+        max_row=MAX_DIMENSION_ITEMS + 1,
     )
     product_categories = Reference(
         product_ws,
@@ -1053,7 +1044,7 @@ if products:
     product_chart.add_data(product_data, titles_from_data=True)
     product_chart.set_categories(product_categories)
     product_chart.series[0].cat = AxDataSource(
-        strRef=StrRef(f="'Product Analysis'!$A$2:$A$" + str(len(products) + 1))
+        strRef=StrRef(f="'Product Analysis'!$A$2:$A$" + str(MAX_DIMENSION_ITEMS + 1))
     )
 
 
@@ -1104,15 +1095,15 @@ instructions = [
     
     [
         "New Data",
-        "Add new records to sample_data/sales.csv, then run this generator again.",
+        "Enter new records in the next blank row on Sales Data (up to 2,000 rows). Calculated columns are pre-filled.",
     ],
     [
-        "Output",
-        "The generated workbook is saved in the output folder.",
+        "New Categories",
+        "Add products, regions or sales representatives in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
     ],
     [
         "Important",
-        "Use the Dashboard filters to update the KPIs and analysis.",
+        "Dashboard filters update KPIs and charts. Monthly Trends covers months in the source CSV; regenerate from an expanded CSV to add new months.",
     ],
 ]
 
