@@ -91,15 +91,18 @@ class SalesOrderCountTests(unittest.TestCase):
         for chart in (monthly_chart, product_chart):
             self.assertAlmostEqual(chart.width, 13.2, places=2)
             self.assertAlmostEqual(chart.height, 8, places=2)
-        self.assertEqual(product_chart.series[0].val.numRef.f, "ProductChartRevenue")
-        self.assertEqual(product_chart.series[0].cat.strRef.f, "ProductChartCategories")
-        self.assertIn("ProductChartRevenue", workbook.defined_names)
-        self.assertIn("ProductChartCategories", workbook.defined_names)
-        for name in ("ProductChartRevenue", "ProductChartCategories"):
-            formula = workbook.defined_names[name].attr_text
-            self.assertIn("OFFSET", formula)
-            self.assertIn("COUNTIF", formula)
-            self.assertIn("$A$2:$A$51", formula)
+        self.assertEqual(
+            product_chart.series[0].val.numRef.f,
+            "'Chart Data'!$B$2:$B$11",
+        )
+        self.assertEqual(
+            product_chart.series[0].cat.strRef.f,
+            "'Chart Data'!$A$2:$A$11",
+        )
+        self.assertEqual(workbook["Chart Data"].sheet_state, "hidden")
+        self.assertTrue(workbook["Product Analysis"].column_dimensions["F"].hidden)
+        self.assertIn("RANK", workbook["Product Analysis"]["F2"].value)
+        self.assertIn("INDEX", workbook["Chart Data"]["A2"].value)
 
         self.assertEqual(dashboard.page_setup.orientation, "landscape")
         self.assertEqual(dashboard.page_setup.fitToWidth, 1)
@@ -141,8 +144,9 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertIn('Lists!B3', workbook['Region Analysis']['A2'].value)
         self.assertIn('Lists!C3', workbook['Rep Analysis']['A2'].value)
         product_chart = workbook['Dashboard']._charts[1]
-        self.assertEqual(product_chart.series[0].val.numRef.f, "ProductChartRevenue")
-        self.assertEqual(product_chart.series[0].cat.strRef.f, "ProductChartCategories")
+        self.assertEqual(product_chart.series[0].val.numRef.f, "'Chart Data'!$B$2:$B$11")
+        self.assertEqual(product_chart.series[0].cat.strRef.f, "'Chart Data'!$A$2:$A$11")
+        self.assertEqual(workbook["Chart Data"].sheet_state, "hidden")
         workbook.close()
 
     def test_v2_generated_formula_results_are_cached(self):
@@ -234,23 +238,29 @@ class SalesOrderCountTests(unittest.TestCase):
                 )
                 actual = [sheet.cell(category_row, col).value for col in range(2, 6)]
                 self.assertEqual(actual, expected, sheet_name)
+            chart_products = [
+                result["Chart Data"].cell(row, 1).value
+                for row in range(2, 12)
+            ]
+            self.assertIn("QA New Product", chart_products)
+            qa_chart_row = chart_products.index("QA New Product") + 2
+            self.assertAlmostEqual(
+                result["Chart Data"].cell(qa_chart_row, 2).value,
+                200.0,
+            )
             result.close()
 
             chart_book = load_workbook(test_file, data_only=False)
             product_chart = chart_book['Dashboard']._charts[1]
             self.assertEqual(
                 product_chart.series[0].val.numRef.f,
-                "ProductChartRevenue",
+                "'Chart Data'!$B$2:$B$11",
             )
             self.assertEqual(
                 product_chart.series[0].cat.strRef.f,
-                "ProductChartCategories",
+                "'Chart Data'!$A$2:$A$11",
             )
-            self.assertIn("ProductChartRevenue", chart_book.defined_names)
-            self.assertIn("ProductChartCategories", chart_book.defined_names)
-            category_formula = chart_book.defined_names["ProductChartCategories"].attr_text
-            self.assertIn("COUNTIF", category_formula)
-            self.assertIn("$A$2:$A$51", category_formula)
+            self.assertEqual(chart_book["Chart Data"].sheet_state, "hidden")
             chart_book.close()
 
 
