@@ -110,5 +110,37 @@ class SalesOrderCountTests(unittest.TestCase):
         workbook.close()
 
 
+    def test_v2_has_prepared_rows_and_editable_category_slots(self):
+        workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        workbook = load_workbook(workbook_path, data_only=False)
+        data = workbook['Sales Data']
+        self.assertEqual(data['K2001'].value, '=IF(COUNTA(A2001:J2001)=0,"",H2001*I2001)')
+        self.assertEqual(data['L2001'].value, '=IF(COUNTA(A2001:J2001)=0,"",H2001*J2001)')
+        self.assertEqual(data.tables['SalesTable'].ref, 'A1:O2001')
+        self.assertEqual(workbook['Lists'].sheet_state, 'visible')
+        self.assertEqual(workbook['Product Analysis'].max_row, 51)
+        self.assertEqual(workbook['Region Analysis'].max_row, 51)
+        self.assertEqual(workbook['Rep Analysis'].max_row, 51)
+        self.assertIn('Lists!A3', workbook['Product Analysis']['A2'].value)
+        self.assertIn('Lists!B3', workbook['Region Analysis']['A2'].value)
+        self.assertIn('Lists!C3', workbook['Rep Analysis']['A2'].value)
+        self.assertEqual(workbook['Dashboard']._charts[1].series[0].val.numRef.f, "'Product Analysis'!$B$2:$B$51")
+        workbook.close()
+
+    def test_v2_generated_formula_results_are_cached(self):
+        workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        workbook = load_workbook(workbook_path, data_only=True, read_only=True)
+        required = {
+            'Dashboard': ['A9', 'C9', 'E9', 'G9', 'A13', 'C13', 'E13'],
+            'Monthly Trends': ['B2', 'C2'],
+            'Product Analysis': ['B2', 'C2'],
+        }
+        for sheet_name, cells in required.items():
+            for cell_ref in cells:
+                with self.subTest(sheet=sheet_name, cell=cell_ref):
+                    self.assertIsNotNone(workbook[sheet_name][cell_ref].value)
+        workbook.close()
+
+
 if __name__ == '__main__':
     unittest.main()
