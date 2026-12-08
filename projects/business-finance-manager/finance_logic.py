@@ -26,7 +26,7 @@ def summarize_transactions(rows, year, start_date=None, end_date=None, category=
     return totals,monthly
 
 def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, category="All"):
-    """Sum sale COGS by month; category filters can include COGS only for All or Sales."""
+    """Calculate monthly sale COGS from chronological weighted-average inventory movements."""
     if isinstance(start_date, datetime): start_date=start_date.date()
     if isinstance(end_date, datetime): end_date=end_date.date()
     if start_date is not None and not isinstance(start_date,date):
@@ -38,18 +38,33 @@ def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, categor
     monthly=defaultdict(float)
     if category not in ("All","Sales",None,""):
         return 0.0,monthly
-    total=0.0
+    state={}
     for row in rows:
-        if not row or len(row)<8: continue
-        dt,sku,item,movement,qty,unit_cost,purchase_value,cogs,*rest=row
-        if not isinstance(dt,(date,datetime)) or isinstance(cogs,bool) or not isinstance(cogs,(int,float)) or cogs<0:
+        if not row or len(row)<6: continue
+        dt,sku,item,movement,qty,unit_cost,*rest=row
+        if not isinstance(dt,(date,datetime)) or sku is None or not str(sku).strip():
             continue
-        if movement!="Sale" or dt.year!=int(year): continue
+        if movement not in ("Purchase","Sale") or isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0:
+            continue
         current=dt.date() if isinstance(dt,datetime) else dt
-        if start_date and current<start_date: continue
-        if end_date and current>end_date: continue
-        total+=float(cogs); monthly[dt.month]+=float(cogs)
-    return total,monthly
+        if current.year!=int(year): continue
+        if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0):
+            continue
+        sku_state=state.setdefault(str(sku),{"qty":0.0,"value":0.0})
+        if movement=="Purchase":
+            valued_qty=max(0.0,float(qty)+min(0.0,sku_state["qty"]))
+            sku_state["value"]+=valued_qty*float(unit_cost)
+            sku_state["qty"]+=float(qty)
+        else:
+            available=max(0.0,sku_state["qty"])
+            sold=min(float(qty),available)
+            average=sku_state["value"]/sku_state["qty"] if sku_state["qty"]>0 else 0.0
+            cogs=sold*average
+            sku_state["qty"]-=float(qty)
+            sku_state["value"]=max(0.0,sku_state["value"]-cogs)
+            if (start_date is None or current>=start_date) and (end_date is None or current<=end_date):
+                monthly[current.month]+=cogs
+    return sum(monthly.values()),monthly
 
 def validate_inventory(rows):
     """Return actionable inventory input issues without counting invalid movements."""
