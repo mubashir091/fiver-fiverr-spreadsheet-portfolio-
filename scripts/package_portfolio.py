@@ -37,7 +37,7 @@ FILES = [
     "projects/sales-performance-dashboard/sales_performance_dashboard.pdf",
     "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx",
     "projects/business-finance-manager/README.md",
-    "projects/business-finance-manager/generate.py",
+    "projects/business-finance-manager/generate.py",\n    "projects/business-finance-manager/apply_input_safeguards.py",
     "projects/business-finance-manager/finance_logic.py",
     "projects/business-finance-manager/export_report.py",
     "projects/business-finance-manager/test_finance_logic.py",
