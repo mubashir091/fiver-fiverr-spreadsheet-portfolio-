@@ -84,11 +84,19 @@ for r in [["Setting", "Value", "Description"], ["Reporting Year", YEAR, "Change 
 header(ws, 2, 3)
 ws["E2"] = "Editable Transaction Categories"
 ws["F2"] = "Dashboard Filter Options"
+ws["G2"] = "COGS Sales Category"
+ws["H2"] = "Inventory Purchase Category"
 for i, category in enumerate(CATEGORIES, 3):
     ws.cell(i, 5, category)
     ws.cell(i + 1, 6, f"=E{i}")
 ws["F3"] = "All"
-header(ws, 2, 6)
+ws["G3"] = "Sales"
+ws["H3"] = "Inventory"
+header(ws, 2, 8)
+category_setting_validation = DataValidation(type="list", formula1="=FinanceCategories", allow_blank=False)
+ws.add_data_validation(category_setting_validation)
+category_setting_validation.add("G3")
+category_setting_validation.add("H3")
 wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3:$E$12"))
 wb.defined_names.add(DefinedName("FinanceDashboardCategories", attr_text="'Settings'!$F$3:$F$13"))
 ws["B5"].number_format = "0.0%"
@@ -111,7 +119,7 @@ opening_cash_validation = DataValidation(
 )
 ws.add_data_validation(opening_cash_validation)
 opening_cash_validation.add("B6")
-widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30})
+widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30,"G":25,"H":29})
 
 # CHART OF ACCOUNTS
 ws = sheets["Chart of Accounts"]
@@ -393,11 +401,11 @@ for m in range(1,13):
     ws.append([
         f"=DATE(Settings!$B$3,{m},1)",
         f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
-        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
+        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
         f'=SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&A{r},Inventory!$A$5:$A$207,"<"&EDATE(A{r},1))',
-        f"=B{r}-C{r}-D{r}",
-        f"=IFERROR(E{r}/B{r},0)",
-        f"=IFERROR((C{r}+D{r})/B{r},0)"
+        f'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",B{r}-C{r}-D{r})',
+        f'=IF(ISNUMBER(E{r}),IFERROR(E{r}/B{r},0),"REVIEW INPUTS")',
+        f'=IF(ISNUMBER(E{r}),IFERROR((C{r}+D{r})/B{r},0),"REVIEW INPUTS")'
     ])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in (2,3,4,5):ws.cell(r,c).number_format=CUR_FMT
@@ -431,7 +439,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$E$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<="&$D$4),0)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<="&$D$4),0)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
@@ -448,8 +456,8 @@ for m in range(1,13):
     r=m+35
     ws.cell(r,1,f"=DATE(YEAR($B$4),{m},1)")
     ws.cell(r,2,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
-    ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
-    ws.cell(r,4,f'=IF(OR($F$4="All",$F$4=Settings!$E$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<="&MIN($D$4,EOMONTH(A{r},0))),0)')
+    ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
+    ws.cell(r,4,f'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<="&MIN($D$4,EOMONTH(A{r},0))),0)')
     ws.cell(r,1).number_format="mmm"
     for col in (2,3,4): ws.cell(r,col).number_format=CUR_FMT
 for col,width in (("A",18),("B",18),("C",18)):
@@ -460,7 +468,7 @@ chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
 chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
-ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the first editable Settings category (the sales category); category-specific results for other categories are shown before COGS. Inventory purchase transactions are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
+ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
 widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
 
@@ -475,8 +483,8 @@ guide=[
 ("Bank reconciliation","Enter bank statement lines and add the matching Journal Ref. Matched/unmatched status is a manual reference-based matching aid, not an automatic bank-feed integration."),
 ("Payroll","Enter employee pay periods, gross pay and the applicable deduction rate. Deductions and net pay calculate automatically. Employer Cost is a simple editable placeholder, not a full statutory payroll engine."),
 ("Tax","Enter taxable base, eligible input tax and payments. Default rate is linked to Settings. This is a configurable estimate only; tax rules vary by jurisdiction and transaction type."),
-("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and the Dashboard for All/Sales views. Record inventory purchases in the Transactions sheet using category Inventory so they are excluded from operating expenses and not double-counted; the inventory register recognizes cost as COGS when units are sold. Avoid negative stock; returns and write-offs need additional controls."),
-("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Net result includes inventory COGS for All/Sales filters; other category-only results are before COGS. Inventory purchase transactions are excluded from operating expenses to avoid double-counting; inventory cost is recognized when stock is sold. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
+("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and the Dashboard for All/Sales views. Record inventory purchases in the Transactions sheet using the Inventory Purchase Category configured in Settings so they are excluded from operating expenses and not double-counted; the inventory register recognizes cost as COGS when units are sold. Avoid negative stock; returns and write-offs need additional controls."),
+("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Net result includes inventory COGS for All/Sales filters; other category-only results are before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; inventory cost is recognized when stock is sold. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
 ("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use."),
 ]
 r=3
@@ -509,10 +517,10 @@ def build_pdf(path):
         if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)) and dt.year == yr:
             if typ=="Income":
                 inc+=amount;bymonth[dt.month][0]+=amount
-            elif typ=="Expense" and cat!="Inventory":
+            elif typ=="Expense" and cat!=str(settings["H3"].value or "Inventory"):
                 exp+=amount;bymonth[dt.month][1]+=amount
     inventory_rows=[row[:6] for row in book["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)]
-    cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr)
+    cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr,sales_category=str(settings["G3"].value or "Sales"))
     for month,amount in cogs_monthly.items(): bymonth[month][2]=amount
     ar=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     ap=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Payables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
