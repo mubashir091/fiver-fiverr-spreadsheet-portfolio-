@@ -110,6 +110,9 @@ From the repository root:
     python projects/business-finance-manager/apply_input_safeguards.py
     python -m unittest discover -s projects/business-finance-manager -p 'test_*.py' -v
     python projects/business-finance-manager/validate_workbook.py
+    python projects/business-finance-manager/validate_formulas.py
+
+The formula-recalculation check requires LibreOffice. It tests temporary workbook copies and does not modify the generated client workbook.
 
 After making changes to the workbook and saving it:
 
@@ -124,7 +127,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks weighted-average results, stock-deficit recovery, invalid purchase costs and missing SKUs. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
