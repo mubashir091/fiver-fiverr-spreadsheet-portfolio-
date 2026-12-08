@@ -63,7 +63,7 @@ V2 FEATURES
 - Enter movements in date order. Running quantity, moving weighted-average cost and sale COGS are calculated independently per SKU.
 - Missing SKUs, invalid dates, invalid movement types, non-positive quantities and invalid purchase costs are flagged; invalid movements are excluded from stock and valuation formulas.
 - Overselling is flagged and can produce negative running stock. Sale COGS is limited to the quantity available at that point. A later purchase first clears the negative-stock deficit; only the remaining quantity receives inventory value.
-- The gross Purchase Value column is kept separate from Value Added to Stock. The Dashboard inventory KPI uses the value added after clearing any earlier deficit, less sale COGS, so deficit-covering units are not overstated as remaining stock.
+- The gross Purchase Value column is kept separate from Value Added to Stock. The Dashboard inventory KPI uses the value added after clearing any earlier deficit, less sale COGS, so deficit-covering units are not overstated as remaining stock. If any inventory validation warning exists, the Dashboard and PDF display "REVIEW INPUTS" instead of presenting the inventory total as reliable.
 - Out-of-order movements are flagged but are not automatically sorted. Correct the row order before relying on weighted-average costs. Returns, write-offs and stock adjustments require a separately agreed workflow.
 
 10. Transaction register, budget and financial statements
@@ -124,7 +124,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
