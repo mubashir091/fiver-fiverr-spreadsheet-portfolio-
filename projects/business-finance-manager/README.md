@@ -73,7 +73,7 @@ V2 FEATURES
 - Cash transaction register with input dropdowns.
 - Monthly planned-versus-actual budget.
 - Monthly Profit & Loss with separate operating expenses and Inventory COGS, net profit and ratios. Inventory purchase cash transactions should be categorized as Inventory in the Transactions sheet; they are excluded from operating expenses so the cost is recognized once, when stock is sold.
-- Monthly Cash Flow with opening, inflow, outflow and closing cash.
+- Monthly Cash Flow with opening, inflow, outflow and closing cash. Cash Flow includes the full cash amount of Inventory purchases; Profit & Loss excludes those purchases from operating expenses and recognizes their cost through COGS when sold.
 - The cash transaction register is a management summary input; do not duplicate the same event in cash transactions and journal-based reports without a defined posting workflow. For Inventory, record the purchase cash movement with category Inventory and the stock movement in the Inventory sheet; do not categorize the same stock purchase as Rent, Supplies or another operating expense. COGS is recognized from Inventory sale rows.
 
 11. PDF report
