@@ -63,6 +63,7 @@ V2 FEATURES
 - Enter movements in date order. Running quantity, moving weighted-average cost and sale COGS are calculated independently per SKU.
 - Missing SKUs, invalid dates, invalid movement types, non-positive quantities and invalid purchase costs are flagged; invalid movements are excluded from stock and valuation formulas.
 - Overselling is flagged and can produce negative running stock. Sale COGS is limited to the quantity available at that point. A later purchase first clears the negative-stock deficit; only the remaining quantity receives inventory value.
+- The gross Purchase Value column is kept separate from Value Added to Stock. The Dashboard inventory KPI uses the value added after clearing any earlier deficit, less sale COGS, so deficit-covering units are not overstated as remaining stock.
 - Out-of-order movements are flagged but are not automatically sorted. Correct the row order before relying on weighted-average costs. Returns, write-offs and stock adjustments require a separately agreed workflow.
 
 10. Transaction register, budget and financial statements
