@@ -55,7 +55,7 @@ V2 FEATURES
 8. Tax worksheet
 - Taxable base, configurable rate, output tax, eligible input tax, estimated net tax and payments.
 - Default rate links to Settings.
-- Tax treatment varies by jurisdiction, business type, transaction and exemptions. The worksheet is an estimate, not a tax filing or compliance calculation.
+- Tax treatment varies by jurisdiction, business type, transaction and exemptions. Tax rates and entered tax/payment amounts are validated; the PDF resolves the default Settings-linked rate when calculating the report. The worksheet is an estimate, not a tax filing or compliance calculation.
 
 9. Inventory valuation
 - Purchase and sale movements by SKU.
