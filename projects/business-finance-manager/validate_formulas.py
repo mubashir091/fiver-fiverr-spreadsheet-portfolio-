@@ -136,6 +136,21 @@ def main():
             ],
         ),
         (
+            "purchase_after_sale",
+            [
+                (date(2026, 1, 1), "A", "Widget", "Purchase", 10, 2),
+                (date(2026, 1, 2), "A", "Widget", "Sale", 2, 0),
+                (date(2026, 1, 3), "A", "Widget", "Purchase", 10, 4),
+            ],
+            [
+                ("Inventory", "H6", 4.0),
+                ("Inventory", "I7", 18.0),
+                ("Inventory", "J7", 3.1111111111),
+                ("Inventory", "L7", 40.0),
+                ("Dashboard", "J10", 56.0),
+            ],
+        ),
+        (
             "invalid_purchase_cost",
             [
                 (date(2026, 1, 1), "A", "Widget", "Purchase", 5, -2),
