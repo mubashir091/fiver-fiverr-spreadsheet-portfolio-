@@ -236,6 +236,8 @@ def run_inventory_cogs_scenario(temp_root):
             ("Dashboard", "G7", 1270.0),
             ("Dashboard", "D36", 20.0),
             ("Dashboard", "D37", 10.0),
+            ("Cash Flow", "D3", 250.0),
+            ("Cash Flow", "F3", 5750.0),
         ]
         for sheet_name, cell_ref, expected in checks:
             actual = wb[sheet_name][cell_ref].value
