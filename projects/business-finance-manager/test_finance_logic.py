@@ -2,7 +2,8 @@ import unittest
 from datetime import date, datetime
 from finance_logic import (
     summarize_transactions, value_inventory, validate_currency_code,
-    validate_inventory, validate_transaction_rows, validate_payment_rows
+    validate_inventory, validate_transaction_rows, validate_payment_rows,
+    calculate_tax_balance
 )
 
 class FinanceLogicTests(unittest.TestCase):
@@ -133,6 +134,20 @@ class FinanceLogicTests(unittest.TestCase):
         rows=[(datetime(2026,5,1),"Income","Services","inside",60),(datetime(2026,5,31),"Expense","Rent","inside",15),(datetime(2026,6,1),"Income","Services","outside",90)]
         totals,_=summarize_transactions(rows,2026,datetime(2026,5,1),datetime(2026,5,31),"All")
         self.assertEqual(totals,{"income":60.0,"expenses":15.0})
+    def test_tax_balance_resolves_settings_linked_rate(self):
+        rows = [
+            (date(2026, 1, 1), 1000, "=Settings!$B$5", 100, 50, 75, 25, 25),
+            (date(2026, 2, 1), 500, 0.20, 100, 20, 80, 30, 50),
+        ]
+        self.assertAlmostEqual(calculate_tax_balance(rows, 0.10), 175.0)
+
+    def test_tax_balance_ignores_invalid_rate_and_negative_deductions(self):
+        rows = [
+            (date(2026, 1, 1), 1000, "=Settings!$B$5", 100, -50, 75, -25, 25),
+            (date(2026, 2, 1), 500, "not-a-rate", 100, 20, 80, 30, 50),
+        ]
+        self.assertAlmostEqual(calculate_tax_balance(rows, 0.10), 100.0)
+
     def test_currency_code_is_normalized_and_validated(self):
         self.assertEqual(validate_currency_code("pkr"),"PKR")
         self.assertEqual(validate_currency_code("USD"),"USD")
