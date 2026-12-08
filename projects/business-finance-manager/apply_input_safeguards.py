@@ -187,6 +187,28 @@ for name in ("Receivables", "Payables"):
         ),
     )
 
+tax = wb["Tax"]
+tax_rate = DataValidation(
+    type="decimal", operator="between", formula1="0", formula2="1",
+    allow_blank=False,
+)
+tax_rate.showErrorMessage = True
+tax_rate.errorTitle = "Invalid tax rate"
+tax_rate.error = "Enter a tax rate between 0% and 100%."
+tax.add_data_validation(tax_rate)
+tax_rate.add("C5:C16")
+
+for column, label in (("B", "taxable base"), ("E", "eligible input tax"), ("G", "tax payment")):
+    amount_rule = DataValidation(
+        type="decimal", operator="greaterThanOrEqual", formula1="0",
+        allow_blank=False,
+    )
+    amount_rule.showErrorMessage = True
+    amount_rule.errorTitle = "Invalid tax amount"
+    amount_rule.error = f"Enter a zero-or-greater {label} amount."
+    tax.add_data_validation(amount_rule)
+    amount_rule.add(f"{column}5:{column}16")
+
 for sheet_name, date_range, title_text, error_text in (
     ("Journal", "A5:A504", "Invalid journal date", "Enter a valid journal date."),
     ("Bank Statement", "A3:A202", "Invalid statement date", "Enter a valid bank statement date."),
