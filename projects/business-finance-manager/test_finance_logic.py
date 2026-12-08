@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, datetime
 from finance_logic import (
-    summarize_transactions, value_inventory, validate_currency_code,
+    summarize_transactions, summarize_inventory_cogs, value_inventory, validate_currency_code,
     validate_inventory, validate_transaction_rows, validate_payment_rows,
     calculate_tax_balance
 )
@@ -13,6 +13,28 @@ class FinanceLogicTests(unittest.TestCase):
     def test_inclusive_date_and_category_filter(self):
         rows=[(date(2026,2,1),"Income","Sales","a",40),(date(2026,2,28),"Expense","Rent","b",10),(date(2026,3,1),"Income","Sales","c",90)]
         self.assertEqual(summarize_transactions(rows,2026,date(2026,2,1),date(2026,2,28),"Sales")[0],{"income":40.0,"expenses":0.0})
+    def test_inventory_cogs_is_summarized_by_date_and_category(self):
+        rows=[
+            (date(2026,1,1),"A","Widget","Sale",2,0,0,20),
+            (date(2026,2,1),"B","Cable","Sale",3,0,0,15),
+            (date(2027,1,1),"C","Other","Sale",1,0,0,9),
+        ]
+        total,monthly=summarize_inventory_cogs(rows,2026,date(2026,1,1),date(2026,12,31),"All")
+        self.assertEqual(total,35.0)
+        self.assertEqual(monthly[1],20.0)
+        self.assertEqual(monthly[2],15.0)
+        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Sales")[0],35.0)
+        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Rent")[0],0.0)
+
+    def test_inventory_purchase_cash_expense_is_not_double_counted(self):
+        rows=[
+            (date(2026,1,1),"Expense","Inventory","Stock purchase",500),
+            (date(2026,1,2),"Expense","Rent","Office rent",100),
+        ]
+        totals,monthly=summarize_transactions(rows,2026)
+        self.assertEqual(totals["expenses"],100.0)
+        self.assertEqual(monthly[1][1],100.0)
+
     def test_multiple_skus_have_independent_costs(self):
         rows=[(date(2026,1,1),"A","A","Purchase",10,2),(date(2026,1,1),"B","B","Purchase",10,10),(date(2026,1,2),"A","A","Sale",5,0),(date(2026,1,3),"A","A","Purchase",5,4),(date(2026,1,4),"B","B","Sale",2,0)]
         x=value_inventory(rows)
