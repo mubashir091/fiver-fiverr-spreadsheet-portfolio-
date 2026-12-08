@@ -146,6 +146,39 @@ for name in ("Receivables", "Payables"):
     paid.error = "Amount paid must be zero or greater and cannot exceed the original amount."
     sh.add_data_validation(paid)
     paid.add("G3:G204")
+
+    issue_date = DataValidation(
+        type="date", operator="between", formula1="DATE(2000,1,1)",
+        formula2="DATE(2100,12,31)", allow_blank=True,
+    )
+    issue_date.showErrorMessage = True
+    issue_date.errorTitle = "Invalid issue date"
+    issue_date.error = "Enter a valid issue date between 1-Jan-2000 and 31-Dec-2100."
+    sh.add_data_validation(issue_date)
+    issue_date.add("C3:C204")
+
+    due_date = DataValidation(
+        type="custom",
+        formula1='=OR(D3="",AND(ISNUMBER(D3),D3>=DATE(2000,1,1),D3<=DATE(2100,12,31),OR(C3="",AND(ISNUMBER(C3),D3>=C3))))',
+        allow_blank=True,
+    )
+    due_date.showErrorMessage = True
+    due_date.errorTitle = "Invalid due date"
+    due_date.error = "Enter a valid due date on or after the issue date."
+    sh.add_data_validation(due_date)
+    due_date.add("D3:D204")
+
+    last_payment_date = DataValidation(
+        type="custom",
+        formula1='=OR(AND(OR(G3="",G3=0),J3=""),AND(ISNUMBER(G3),G3>0,ISNUMBER(J3),J3>=DATE(2000,1,1),J3<=DATE(2100,12,31),OR(C3="",AND(ISNUMBER(C3),J3>=C3))))',
+        allow_blank=True,
+    )
+    last_payment_date.showErrorMessage = True
+    last_payment_date.errorTitle = "Invalid last payment date"
+    last_payment_date.error = "A payment date is required when an amount is paid and must not precede the issue date."
+    sh.add_data_validation(last_payment_date)
+    last_payment_date.add("J3:J204")
+
     sh.conditional_formatting.add(
         "G3:G204",
         FormulaRule(
@@ -153,6 +186,22 @@ for name in ("Receivables", "Payables"):
             fill=PatternFill("solid", fgColor="FCE4D6"),
         ),
     )
+
+for sheet_name, date_range, title_text, error_text in (
+    ("Journal", "A5:A504", "Invalid journal date", "Enter a valid journal date."),
+    ("Bank Statement", "A3:A202", "Invalid statement date", "Enter a valid bank statement date."),
+    ("Payroll", "A3:A204", "Invalid pay date", "Enter a valid payroll date."),
+):
+    sh = wb[sheet_name]
+    date_rule = DataValidation(
+        type="date", operator="between", formula1="DATE(2000,1,1)",
+        formula2="DATE(2100,12,31)", allow_blank=True,
+    )
+    date_rule.showErrorMessage = True
+    date_rule.errorTitle = title_text
+    date_rule.error = error_text + " Allowed range: 1-Jan-2000 to 31-Dec-2100."
+    sh.add_data_validation(date_rule)
+    date_rule.add(date_range)
 
 tx = wb["Transactions"]
 tx_date = DataValidation(
