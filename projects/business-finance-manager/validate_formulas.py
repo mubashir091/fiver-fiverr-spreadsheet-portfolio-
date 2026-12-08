@@ -28,6 +28,74 @@ def set_inventory_scenario(path, movements):
     wb.close()
 
 
+def set_payment_scenario(path):
+    wb = load_workbook(path)
+    for sheet_name, prefix in (("Receivables", "INV"), ("Payables", "BILL")):
+        ws = wb[sheet_name]
+        for row in range(3, 205):
+            for col in list(range(1, 8)) + [10]:
+                ws.cell(row, col).value = None
+        scenarios = [
+            (f"{prefix}-VALID", "Client", date(2026, 1, 1), date(2026, 12, 31), "Valid open", 100, 0, None),
+            (f"{prefix}-NODUE", "Client", date(2026, 1, 1), None, "Missing due date", 200, 0, None),
+            (None, "Client", date(2026, 1, 1), date(2026, 12, 31), "Missing reference", 300, 0, None),
+            (f"{prefix}-OVER", "Client", date(2026, 1, 1), date(2026, 12, 31), "Overpayment", 100, 120, date(2026, 1, 5)),
+            (f"{prefix}-NOPAYDATE", "Client", date(2026, 1, 1), date(2026, 12, 31), "Missing payment date", 100, 20, None),
+            (f"{prefix}-PART", "Client", date(2026, 1, 1), date(2026, 12, 31), "Valid partial", 50, 10, date(2026, 1, 3)),
+        ]
+        for row_number, values in enumerate(scenarios, start=3):
+            for col, value in enumerate(values[:7], start=1):
+                ws.cell(row_number, col).value = value
+            ws.cell(row_number, 10).value = values[7]
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(path)
+    wb.close()
+
+
+def run_payment_scenario(temp_root):
+    scenario_dir = temp_root / "receivables_payables"
+    scenario_dir.mkdir()
+    input_path = scenario_dir / SOURCE.name
+    shutil.copy2(SOURCE, input_path)
+    set_payment_scenario(input_path)
+    recalculated = recalculate_with_libreoffice(
+        input_path, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        expected = [
+            (100.0, "Open"),
+            (200.0, "MISSING DUE DATE"),
+            (300.0, "MISSING REFERENCE"),
+            (-20.0, "OVERPAID"),
+            (80.0, "MISSING PAYMENT DATE"),
+            (40.0, "Partially Paid"),
+        ]
+        for sheet_name in ("Receivables", "Payables"):
+            ws = wb[sheet_name]
+            for row_number, (balance, status) in enumerate(expected, start=3):
+                actual_balance = ws.cell(row_number, 8).value
+                actual_status = ws.cell(row_number, 9).value
+                if actual_balance is None or abs(float(actual_balance) - balance) > 0.0001:
+                    raise AssertionError(
+                        f"{sheet_name} row {row_number}: expected balance {balance}, got {actual_balance!r}"
+                    )
+                if actual_status != status:
+                    raise AssertionError(
+                        f"{sheet_name} row {row_number}: expected status {status!r}, got {actual_status!r}"
+                    )
+        for cell_ref in ("J7", "A10"):
+            actual = wb["Dashboard"][cell_ref].value
+            if actual is None or abs(float(actual) - 420.0) > 0.0001:
+                raise AssertionError(
+                    f"Dashboard!{cell_ref}: expected valid outstanding balance 420.0, got {actual!r}"
+                )
+    finally:
+        wb.close()
+
+
 def recalculate_with_libreoffice(source_path, output_dir, profile_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [
@@ -226,8 +294,9 @@ def main():
         temp_root = Path(directory)
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
+        run_payment_scenario(temp_root)
 
-    print("Finance formula checks passed: weighted average, purchase after sale, overselling recovery, invalid purchase cost, missing SKU, invalid date, invalid movement, invalid quantity and repeated out-of-order rows.")
+    print("Finance formula checks passed: inventory costing and validation scenarios, plus Receivables/Payables balances, missing dates/references, overpayments and partial payments.")
 
 
 if __name__ == "__main__":
