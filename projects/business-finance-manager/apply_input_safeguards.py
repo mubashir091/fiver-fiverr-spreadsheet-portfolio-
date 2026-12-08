@@ -161,7 +161,7 @@ tx.add_data_validation(tx_amount)
 tx_amount.add("E3:E1004")
 
 dash = wb["Dashboard"]
-dash["J10"] = "=SUM(Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)"
+dash["J10"] = '=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",SUM(Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207))'
 
 instructions = wb["Instructions"]
 for row in instructions.iter_rows():
