@@ -119,7 +119,7 @@ def set_journal_bank_scenario(path):
             journal.cell(row_number, col).value = value
 
     bank = wb["Bank Statement"]
-    for row in range(3, 7):
+    for row in range(3, 8):
         for col in range(1, 7):
             bank.cell(row, col).value = None
     bank_rows = [
@@ -127,6 +127,7 @@ def set_journal_bank_scenario(path):
         (date(2026, 4, 2), None, "Missing bank reference", 100, 0, "J001"),
         (date(2026, 4, 3), "STMT-003", "Unmatched line", 100, 0, None),
         (date(2026, 4, 4), "STMT-004", "Matched by reference", 100, 0, "J001"),
+        (date(2026, 4, 5), "STMT-005", "Unknown journal reference", 100, 0, "J999"),
     ]
     for row_number, values in enumerate(bank_rows, start=3):
         for col, value in enumerate(values, start=1):
@@ -154,7 +155,7 @@ def run_journal_bank_scenario(temp_root):
             actual = wb["Journal"].cell(row_number, 8).value
             if actual != expected:
                 raise AssertionError(f"Journal H{row_number}: expected {expected!r}, got {actual!r}")
-        for row_number, expected in ((3, "CHECK AMOUNT"), (4, "MISSING BANK REF"), (5, "UNMATCHED"), (6, "MATCHED")):
+        for row_number, expected in ((3, "CHECK AMOUNT"), (4, "MISSING BANK REF"), (5, "UNMATCHED"), (6, "MATCHED"), (7, "JOURNAL REF NOT FOUND")):
             actual = wb["Bank Statement"].cell(row_number, 7).value
             if actual != expected:
                 raise AssertionError(f"Bank Statement G{row_number}: expected {expected!r}, got {actual!r}")
