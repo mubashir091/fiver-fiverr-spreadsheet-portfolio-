@@ -149,6 +149,33 @@ ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fi
 widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
 
 # AR / AP
+def payment_balance_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:G{row})=0,"",'
+        f'IF(AND(ISNUMBER(F{row}),F{row}>0,'
+        f'OR(G{row}="",AND(ISNUMBER(G{row}),G{row}>=0))),'
+        f'F{row}-IF(G{row}="",0,G{row}),""))'
+    )
+
+
+def payment_status_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:G{row},J{row})=0,"",'
+        f'IF(LEN(TRIM(A{row}&""))=0,"MISSING REFERENCE",'
+        f'IF(NOT(ISNUMBER(C{row})),"MISSING ISSUE DATE",'
+        f'IF(NOT(ISNUMBER(D{row})),"MISSING DUE DATE",'
+        f'IF(D{row}<C{row},"DUE DATE BEFORE ISSUE",'
+        f'IF(OR(NOT(ISNUMBER(F{row})),F{row}<=0),"INVALID AMOUNT",'
+        f'IF(AND(G{row}<>"",OR(NOT(ISNUMBER(G{row})),G{row}<0)),"INVALID PAYMENT",'
+        f'IF(AND(ISNUMBER(G{row}),G{row}>F{row}),"OVERPAID",'
+        f'IF(AND(J{row}<>"",NOT(ISNUMBER(J{row}))),"INVALID PAYMENT DATE",'
+        f'IF(AND(ISNUMBER(G{row}),G{row}>0,NOT(ISNUMBER(J{row}))),"MISSING PAYMENT DATE",'
+        f'IF(AND(ISNUMBER(J{row}),J{row}<C{row}),"PAYMENT DATE BEFORE ISSUE",'
+        f'IF(H{row}<=0,"Paid",IF(TODAY()>D{row},"Overdue",'
+        f'IF(G{row}>0,"Partially Paid","Open"))))))))))))))'
+    )
+
+
 for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Customer","AR"),("Payables","ACCOUNTS PAYABLE","Supplier","AP")]:
     ws = sheets[sheet_name]
     title(ws,"A1:J1",label)
@@ -158,16 +185,17 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
         (code+"-001","Sample "+party.lower(),date(YEAR,2,1),date(YEAR,2,15),"Demonstration invoice/bill",1500,500,date(YEAR,2,10)),
         (code+"-002","Example "+party.lower(),date(YEAR,3,1),date(YEAR,3,20),"Demonstration invoice/bill",900,0,None)]
     for r, x in enumerate(sample,3):
-        ws.append(list(x[:7])+[f"=F{r}-G{r}",f'=IF(H{r}<=0,"Paid",IF(TODAY()>D{r},"Overdue",IF(G{r}>0,"Partially Paid","Open")))',x[7]])
+        ws.append(list(x[:7])+[payment_balance_formula(r),payment_status_formula(r),x[7]])
     for r in range(5,205):
-        ws.cell(r,8,f'=IF(A{r}="","",F{r}-G{r})')
-        ws.cell(r,9,f'=IF(A{r}="","",IF(H{r}<=0,"Paid",IF(TODAY()>D{r},"Overdue",IF(G{r}>0,"Partially Paid","Open"))))')
+        ws.cell(r,8,payment_balance_formula(r))
+        ws.cell(r,9,payment_status_formula(r))
     for r in range(3,205):
         for c in (3,4,10): ws.cell(r,c).number_format=DATE_FMT
         for c in (6,7,8): ws.cell(r,c).number_format=CUR_FMT
     table(ws, sheet_name+"Table", "A2:J204")
     ws.conditional_formatting.add("I3:I204",FormulaRule(formula=['$I3="Overdue"'],fill=PatternFill("solid",fgColor="FCE4D6")))
-    widths(ws,{"A":18,"B":25,"C":16,"D":16,"E":32,"F":18,"G":18,"H":18,"I":20,"J":18})
+    ws.conditional_formatting.add("I3:I204",FormulaRule(formula=['OR($I3="OVERPAID",$I3="MISSING DUE DATE",$I3="MISSING ISSUE DATE",$I3="MISSING PAYMENT DATE",$I3="MISSING REFERENCE")'],fill=PatternFill("solid",fgColor="FCE4D6")))
+    widths(ws,{"A":18,"B":25,"C":16,"D":16,"E":32,"F":18,"G":18,"H":18,"I":24,"J":18})
 
 # BANK STATEMENT & MATCHING
 ws=sheets["Bank Statement"]
@@ -325,7 +353,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUMPRODUCT((LEN(TRIM(Receivables!$A$3:$A$204))>0)*(ISNUMBER(Receivables!$F$3:$F$204))*(Receivables!$F$3:$F$204>0)*(Receivables!$G$3:$G$204>=0)*(Receivables!$G$3:$G$204<=Receivables!$F$3:$F$204)*Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUMPRODUCT((LEN(TRIM(Payables!$A$3:$A$204))>0)*(ISNUMBER(Payables!$F$3:$F$204))*(Payables!$F$3:$F$204>0)*(Payables!$G$3:$G$204>=0)*(Payables!$G$3:$G$204<=Payables!$F$3:$F$204)*Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
