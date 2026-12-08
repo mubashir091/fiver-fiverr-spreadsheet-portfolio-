@@ -40,6 +40,15 @@ class FinanceLogicTests(unittest.TestCase):
         self.assertEqual(totals["expenses"],100.0)
         self.assertEqual(monthly[1][1],100.0)
 
+    def test_custom_inventory_purchase_category_is_not_double_counted(self):
+        rows=[
+            (date(2026,1,1),"Expense","Stock Purchases","Stock purchase",500),
+            (date(2026,1,2),"Expense","Rent","Office rent",100),
+        ]
+        totals,monthly=summarize_transactions(rows,2026,inventory_category="Stock Purchases")
+        self.assertEqual(totals["expenses"],100.0)
+        self.assertEqual(monthly[1][1],100.0)
+
     def test_multiple_skus_have_independent_costs(self):
         rows=[(date(2026,1,1),"A","A","Purchase",10,2),(date(2026,1,1),"B","B","Purchase",10,10),(date(2026,1,2),"A","A","Sale",5,0),(date(2026,1,3),"A","A","Purchase",5,4),(date(2026,1,4),"B","B","Sale",2,0)]
         x=value_inventory(rows)
