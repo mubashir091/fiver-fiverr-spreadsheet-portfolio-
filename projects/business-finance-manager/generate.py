@@ -330,7 +330,7 @@ ws["A2"]="Enter purchases and sales as positive quantities. Weighted average uni
 ws.merge_cells("A2:L2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
-inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,15),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,1,18),"SKU-002","Cable","Sale",10,0)]
+inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,2,2),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-002","Cable","Sale",10,0)]
 for x in inv: ws.append(list(x))
 for r in range(5,208):
     if r==5:
