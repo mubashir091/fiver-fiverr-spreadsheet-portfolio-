@@ -21,13 +21,15 @@ assert wb["Settings"]["B5"].number_format=="0.0%","Default tax rate should displ
 assert any("B5" in str(dv.sqref) for dv in wb["Settings"].data_validations.dataValidation),"Default tax rate input validation is missing"
 assert any("E5:E207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory quantity validation is missing"
 assert any("F5:F207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory unit-cost validation is missing"
+assert any("A5:A207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory date validation is missing"
 assert wb["Inventory"]["K4"].value=="Validation Status","Inventory warning column missing"
 assert "OVERSOLD" in wb["Inventory"]["K6"].value,"Inventory overselling warning formula missing"
 assert wb["Inventory"].tables["InventoryTable"].ref=="A4:K207","Inventory table should include warning column"
 assert any("A3:A1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction date validation missing"
 assert any("E3:E1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction amount validation missing"
 for sheet_name in ("Receivables","Payables"):
-    assert any("G3:G204" in str(dv.sqref) and dv.type=="custom" for dv in wb[sheet_name].data_validations.dataValidation),f"{sheet_name} overpayment validation missing"
+    paid_rules=[dv for dv in wb[sheet_name].data_validations.dataValidation if "G3:G204" in str(dv.sqref)]
+    assert len(paid_rules)==1 and paid_rules[0].type=="custom",f"{sheet_name} should have one combined paid-amount validation rule"
 assert any("B4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation) and any("D4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard date-range validation missing"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
@@ -40,6 +42,7 @@ assert len(wb["Dashboard"]._charts) >= 1,"Dashboard monthly income/expenses char
 assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "INDEX" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
+assert "MAX(0" in wb["Inventory"]["G7"].value and "MAX(0" in wb["Inventory"]["J7"].value,"Inventory purchase valuation must clear prior stock deficits before valuing new stock"
 assert "$B$5:$B$5" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
 assert len(wb["Journal"].tables)>0 and len(wb["Transactions"].tables)>0,"Expected tables missing"
 totals={}
