@@ -24,7 +24,10 @@ assert any("F5:F207" in str(dv.sqref) for dv in wb["Inventory"].data_validations
 assert any("A5:A207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory date validation is missing"
 assert wb["Inventory"]["K4"].value=="Validation Status","Inventory warning column missing"
 assert "OVERSOLD" in wb["Inventory"]["K6"].value,"Inventory overselling warning formula missing"
-assert wb["Inventory"].tables["InventoryTable"].ref=="A4:K207","Inventory table should include warning column"
+assert wb["Inventory"].tables["InventoryTable"].ref=="A4:L207","Inventory table should include warning and stock-value columns"
+assert wb["Inventory"]["L4"].value=="Value Added to Stock","Inventory stock-value helper column missing"
+assert "MAX(0,E6+MIN(0," in wb["Inventory"]["L6"].value and "F6" in wb["Inventory"]["L6"].value,"Stock value added must clear prior negative stock before valuing remaining units"
+assert "Inventory!$L$5:$L$207" in wb["Dashboard"]["J10"].value and "Inventory!$H$5:$H$207" in wb["Dashboard"]["J10"].value,"Dashboard inventory value must use net stock value added minus sale COGS"
 assert any("A3:A1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction date validation missing"
 assert any("E3:E1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction amount validation missing"
 for sheet_name in ("Receivables","Payables"):
