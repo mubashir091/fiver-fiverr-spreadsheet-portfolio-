@@ -248,6 +248,23 @@ def run_inventory_cogs_scenario(temp_root):
     finally:
         wb.close()
 
+    sales_dir = temp_root / "inventory_cogs_sales_category"
+    sales_dir.mkdir()
+    sales_input = sales_dir / SOURCE.name
+    shutil.copy2(SOURCE, sales_input)
+    set_inventory_cogs_scenario(sales_input, "Sales")
+    sales_recalc = recalculate_with_libreoffice(
+        sales_input, sales_dir / "recalculated", sales_dir / "lo-profile"
+    )
+    wb = load_workbook(sales_recalc, data_only=True, read_only=True)
+    try:
+        if abs(float(wb["Dashboard"]["A13"].value)-30.0)>0.0001:
+            raise AssertionError("Sales category should include Inventory COGS.")
+        if abs(float(wb["Dashboard"]["G7"].value)-1470.0)>0.0001:
+            raise AssertionError("Sales category net result should deduct Inventory COGS.")
+    finally:
+        wb.close()
+
     category_dir = temp_root / "inventory_cogs_category"
     category_dir.mkdir()
     category_input = category_dir / SOURCE.name
@@ -331,6 +348,8 @@ def run_scenario(temp_root, name, movements, checks):
                 )
             if dashboard["J10"].value != "REVIEW INPUTS":
                 raise AssertionError("Dashboard must flag the inventory total while overselling is unresolved.")
+            if dashboard["G7"].value != "REVIEW INPUTS":
+                raise AssertionError("Dashboard net result must be flagged while Inventory validation issues remain.")
     finally:
         wb.close()
 
