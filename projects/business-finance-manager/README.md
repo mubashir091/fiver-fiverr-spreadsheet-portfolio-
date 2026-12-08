@@ -119,7 +119,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas and balanced sample journal entries. test_finance_logic.py tests year/date/category filters and multi-SKU weighted-average calculations.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling, invalid stock inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
@@ -171,4 +171,4 @@ REPORT FILTER SCOPE
 
 The Dashboard date range and category filter apply to transaction income, expenses, net result and the monthly chart. Receivables, payables, payroll, tax and inventory KPIs are workbook-wide totals or balances from all entered rows; they are not filtered by the Dashboard selection. The PDF report labels this distinction explicitly.
 
-The Settings sheet validates the three-character currency code and displays the default tax rate as a percentage. Inventory movement quantity and unit cost cells include non-negative input controls.
+The Settings sheet validates the three-character currency code and displays the default tax rate as a percentage. Inventory movement quantity and unit cost cells include input controls. The workbook also validates transaction dates and positive amounts, invoice/bill amounts and payments, and Dashboard date-range order. Formula-based input warnings are helpful safeguards, but users should review the PDF validation report before relying on figures.
