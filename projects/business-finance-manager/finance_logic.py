@@ -92,7 +92,7 @@ def validate_payment_rows(rows, label="invoice"):
         ref=row[0] if len(row)>0 else None
         original=row[5] if len(row)>5 else None
         paid=row[6] if len(row)>6 else None
-        if not ref: issues.append({"row":index,"issue":f"Missing {label} reference"})
+        if ref is None or not str(ref).strip(): issues.append({"row":index,"issue":f"Missing {label} reference"})
         if isinstance(original,bool) or not isinstance(original,(int,float)) or original<=0:
             issues.append({"row":index,"issue":"Original amount must be greater than zero"}); continue
         if paid in (None,""): paid=0
