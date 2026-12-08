@@ -34,13 +34,13 @@ V2 FEATURES
 
 4. Accounts receivable
 - Customer, invoice number, issue date, due date and description.
-- Original invoice amount and amount paid.
-- Calculated outstanding balance and payment status.
+- Original invoice amount, amount paid and last payment date.
+- Calculated outstanding balance and payment status, including warnings for missing dates, invalid amounts and overpayments.
 
 5. Accounts payable
 - Supplier, bill number, issue date, due date and description.
-- Original bill amount and amount paid.
-- Calculated outstanding balance and payment status.
+- Original bill amount, amount paid and last payment date.
+- Calculated outstanding balance and payment status, including warnings for missing dates, invalid amounts and overpayments.
 
 6. Bank statement and reconciliation
 - Statement date, bank reference, description, money in/out and matching Journal Ref.
@@ -127,7 +127,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks weighted-average results, stock-deficit recovery, invalid purchase costs, missing SKUs, invalid dates/movement types/quantities and out-of-order rows. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases plus AR/AP balances, missing dates/references, overpayments and partial payments. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
