@@ -65,7 +65,7 @@ def value_inventory(rows):
         if movement=="Purchase":
             # A purchase first clears any prior negative-stock deficit.
             # Only units remaining after that deficit carry inventory value.
-            valued_qty=max(0.0, float(qty)+s["qty"])
+            valued_qty=max(0.0, float(qty)+min(0.0,s["qty"]))
             s["value"]+=valued_qty*float(unit_cost); s["qty"]+=float(qty)
         else:
             available=max(0.0,s["qty"]); sold=min(float(qty),available)
