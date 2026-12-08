@@ -26,6 +26,8 @@ assert "OVERSOLD" in wb["Inventory"]["K6"].value,"Inventory overselling warning 
 assert wb["Inventory"].tables["InventoryTable"].ref=="A4:K207","Inventory table should include warning column"
 assert any("A3:A1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction date validation missing"
 assert any("E3:E1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction amount validation missing"
+for sheet_name in ("Receivables","Payables"):
+    assert any("G3:G204" in str(dv.sqref) and dv.type=="custom" for dv in wb[sheet_name].data_validations.dataValidation),f"{sheet_name} overpayment validation missing"
 assert any("B4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation) and any("D4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard date-range validation missing"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
