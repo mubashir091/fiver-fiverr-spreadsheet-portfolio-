@@ -25,6 +25,10 @@ assert any("A5:A207" in str(dv.sqref) for dv in wb["Inventory"].data_validations
 assert wb["Inventory"]["K4"].value=="Validation Status","Inventory warning column missing"
 assert "OVERSOLD" in wb["Inventory"]["K6"].value,"Inventory overselling warning formula missing"
 assert wb["Inventory"].tables["InventoryTable"].ref=="A4:L207","Inventory table should include warning and stock-value columns"
+inventory_columns = wb["Inventory"].tables["InventoryTable"].tableColumns
+assert len(inventory_columns)==12,"Inventory table metadata must define all 12 columns"
+assert [column.name for column in inventory_columns]==[wb["Inventory"].cell(4,col).value for col in range(1,13)],"Inventory table column names must match worksheet headers"
+assert wb["Inventory"].tables["InventoryTable"].autoFilter.ref=="A4:L207","Inventory table filters must cover all 12 columns"
 assert wb["Inventory"]["L4"].value=="Value Added to Stock","Inventory stock-value helper column missing"
 assert "A1:L1" in {str(rng) for rng in wb["Inventory"].merged_cells.ranges} and "A2:L2" in {str(rng) for rng in wb["Inventory"].merged_cells.ranges},"Inventory title and instruction areas must span the extended table"
 assert "MAX(0,E6+MIN(0," in wb["Inventory"]["L6"].value and "F6" in wb["Inventory"]["L6"].value,"Stock value added must clear prior negative stock before valuing remaining units"
