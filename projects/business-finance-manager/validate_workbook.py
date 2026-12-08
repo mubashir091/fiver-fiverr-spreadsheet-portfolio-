@@ -81,7 +81,7 @@ assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
 assert wb["Dashboard"]["G7"].value=="=A7-D7-A13","Dashboard filtered net result must subtract Inventory COGS"
 assert "SUMIFS" in wb["Dashboard"]["A13"].value and "Inventory!$H$5:$H$207" in wb["Dashboard"]["A13"].value,"Dashboard Inventory COGS KPI formula missing"
-assert "OR($F$4=\\"All\\",$F$4=\\"Sales\\")" in wb["Dashboard"]["A13"].value,"Dashboard COGS should apply only to All/Sales category views"
+assert 'OR($F$4="All",$F$4="Sales")' in wb["Dashboard"]["A13"].value,"Dashboard COGS should apply only to All/Sales category views"
 assert len(wb["Dashboard"]._charts) >= 1 and len(wb["Dashboard"]._charts[0].ser)==3,"Dashboard chart must show income, operating expenses and Inventory COGS"
 assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
 assert "Inventory!$H$5:$H$207" in wb["Dashboard"]["D36"].value,"Dashboard monthly chart must include date-filtered Inventory COGS"
