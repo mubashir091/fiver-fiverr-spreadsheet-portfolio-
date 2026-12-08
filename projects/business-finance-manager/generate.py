@@ -408,7 +408,7 @@ title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
 for m in range(1,13):
     r=m+2
-    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f"='Profit & Loss'!C{r}",f"=C{r}-D{r}",f"=B{r}+E{r}"])
+    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f"=B{r}+E{r}"])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in range(2,7):ws.cell(r,c).number_format=CUR_FMT
 table(ws,"CashFlowTable","A2:F14")
