@@ -85,6 +85,10 @@ class FinanceLogicTests(unittest.TestCase):
     def test_overpayment_is_flagged(self):
         rows=[("INV-1","Client",date(2026,1,1),date(2026,1,5),"Work",100,120)]
         self.assertTrue(any("Overpayment" in x["issue"] for x in validate_payment_rows(rows)))
+
+    def test_whitespace_invoice_reference_is_flagged(self):
+        rows=[("   ","Client",date(2026,1,1),date(2026,1,5),"Work",100,0)]
+        self.assertTrue(any("Missing invoice reference" in x["issue"] for x in validate_payment_rows(rows)))
     def test_alternate_reporting_year_and_datetime_rows(self):
         rows=[(date(2027,1,1),"Income","Sales","client A",125),(datetime(2027,2,1),"Expense","Rent","client A",25),(date(2026,12,31),"Income","Sales","prior year",500)]
         totals,monthly=summarize_transactions(rows,2027)
