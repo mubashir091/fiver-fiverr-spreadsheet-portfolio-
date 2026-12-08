@@ -30,6 +30,8 @@ class FinanceLogicTests(unittest.TestCase):
         self.assertEqual(monthly[3],8.0)
         self.assertEqual(summarize_inventory_cogs(rows,2026,category="Sales")[0],43.0)
         self.assertEqual(summarize_inventory_cogs(rows,2026,category="Rent")[0],0.0)
+        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Product Revenue",sales_category="Product Revenue")[0],43.0)
+        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Sales",sales_category="Product Revenue")[0],0.0)
 
     def test_inventory_purchase_cash_expense_is_not_double_counted(self):
         rows=[
