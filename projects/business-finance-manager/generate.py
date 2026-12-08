@@ -92,12 +92,24 @@ wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3
 wb.defined_names.add(DefinedName("FinanceDashboardCategories", attr_text="'Settings'!$F$3:$F$13"))
 ws["B5"].number_format = "0.0%"
 ws["B6"].number_format = CUR_FMT
-currency_validation = DataValidation(type="textLength", operator="equal", formula1="3", allow_blank=False)
+reporting_year_validation = DataValidation(type="whole", operator="between", formula1="2000", formula2="2100", allow_blank=False)
+ws.add_data_validation(reporting_year_validation)
+reporting_year_validation.add("B3")
+currency_validation = DataValidation(
+    type="custom",
+    formula1="=AND(LEN(B4)=3,CODE(UPPER(LEFT(B4,1)))>=65,CODE(UPPER(LEFT(B4,1)))<=90,CODE(UPPER(MID(B4,2,1)))>=65,CODE(UPPER(MID(B4,2,1)))<=90,CODE(UPPER(RIGHT(B4,1)))>=65,CODE(UPPER(RIGHT(B4,1)))<=90)",
+    allow_blank=False,
+)
 ws.add_data_validation(currency_validation)
 currency_validation.add("B4")
 tax_rate_validation = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=False)
 ws.add_data_validation(tax_rate_validation)
 tax_rate_validation.add("B5")
+opening_cash_validation = DataValidation(
+    type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=False,
+)
+ws.add_data_validation(opening_cash_validation)
+opening_cash_validation.add("B6")
 widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30})
 
 # CHART OF ACCOUNTS
@@ -159,6 +171,25 @@ for i in range(5,505):
     ws.cell(i,1).number_format = DATE_FMT
     for c in (5,6): ws.cell(i,c).number_format = CUR_FMT
 table(ws,"JournalTable","A4:H504")
+ws.merge_cells("A3:H3")
+ws["A3"] = "Journal totals appear below the entry table: Debit, Credit, Difference and overall status."
+ws["A3"].font = Font(italic=True, color=GREY)
+ws["A3"].alignment = Alignment(wrap_text=True, vertical="center")
+ws.row_dimensions[3].height = 26
+ws.merge_cells("A505:D505")
+ws["A505"] = "JOURNAL TOTALS"
+ws["E505"] = "=SUM(E5:E504)"
+ws["F505"] = "=SUM(F5:F504)"
+ws["G505"] = "=E505-F505"
+ws["H505"] = '=IF(ABS(G505)<0.01,"BALANCED","CHECK TOTALS")'
+for c in range(1, 9):
+    cell = ws.cell(505, c)
+    cell.fill = PatternFill("solid", fgColor=NAVY)
+    cell.font = Font(bold=True, color=WHITE)
+    cell.alignment = Alignment(horizontal="center", vertical="center")
+for c in (5, 6, 7):
+    ws.cell(505, c).number_format = CUR_FMT
+ws.row_dimensions[505].height = 24
 dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:$B$14\")", allow_blank=True)
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
@@ -424,7 +455,7 @@ title(ws,"A1:F1","USER GUIDE, DEFINITIONS & CONTROL NOTES")
 guide=[
 ("Getting started","Enter the client business name, reporting year, currency code, default tax rate and opening cash on Settings. Replace the sample records with the client's own data before operational use."),
 ("Client setup and data replacement","Use the editable transaction-category list on Settings to configure the client's categories. Paste/import data into the existing input tables, preserve column headings and dates, and stay within the documented row capacities. Save a clean copy for each client."),
-("Accounting ledger","Journal uses double-entry lines. Each journal reference must have total debits equal to total credits. Entry Check flags imbalances. Keep each transaction balanced."),
+("Accounting ledger","Journal uses double-entry lines. Each journal reference must have total debits equal to total credits. Entry Check flags imbalances. Total Debit, Total Credit, Difference and overall status are displayed beneath the prepared entry table. Keep each transaction balanced."),
 ("Receivables / payables","Enter invoices or bills, original amounts, payments and due dates. Balance and status calculate automatically. Update Amount Paid when payments are received or made."),
 ("Bank reconciliation","Enter bank statement lines and add the matching Journal Ref. Matched/unmatched status is a manual reference-based matching aid, not an automatic bank-feed integration."),
 ("Payroll","Enter employee pay periods, gross pay and the applicable deduction rate. Deductions and net pay calculate automatically. Employer Cost is a simple editable placeholder, not a full statutory payroll engine."),
