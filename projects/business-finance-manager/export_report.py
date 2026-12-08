@@ -39,13 +39,14 @@ for row in wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True):
 inventory_rows=list(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True))
 inventory_issues=validate_inventory(inventory_rows)
 inventory=value_inventory(inventory_rows); inventory_value=sum(x["value"] for x in inventory.values())
+inventory_value_display = money(inventory_value) if not inventory_issues else "REVIEW INPUTS"
 transaction_issues=validate_transaction_rows(wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True))
 payment_issues=validate_payment_rows(wb["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True),"invoice")+validate_payment_rows(wb["Payables"].iter_rows(min_row=3,max_row=204,values_only=True),"bill")
 validation_issues=[("Inventory",x) for x in inventory_issues]+[("Transactions",x) for x in transaction_issues]+[("Receivables/Payables",x) for x in payment_issues]
 styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name="MainTitle",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
 doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=13*mm,leftMargin=13*mm,topMargin=13*mm,bottomMargin=13*mm); money=lambda n:f"{currency} {n:,.2f}"
 story=[Paragraph(f"{business_name} | Finance Report",styles["MainTitle"]),Paragraph(f"Reporting year: {year} | Currency: {escape(currency)} | Period: {start_date:%d %b %Y} to {end_date:%d %b %Y} | Category: {display_category}",styles["Normal"]),Spacer(1,6*mm)]
-k=Table([["Income","Expenses","Net Result","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(income-expenses),money(ar),money(ap),money(net_pay),money(tax_balance),money(inventory_value)]],colWidths=[32*mm]*8)
+k=Table([["Income","Expenses","Net Result","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(income-expenses),money(ar),money(ap),money(net_pay),money(tax_balance),inventory_value_display]],colWidths=[32*mm]*8)
 k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),8),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),7)]))
 story += [k,Spacer(1,4*mm),Paragraph("Income and expenses use the selected Dashboard date range and category. Receivables, payables, payroll, tax and inventory figures are workbook-wide totals from all entered rows; they are not filtered by that selection.",styles["Normal"]),Spacer(1,4*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
 rows=[["Month","Income","Expenses","Net Result"]]
