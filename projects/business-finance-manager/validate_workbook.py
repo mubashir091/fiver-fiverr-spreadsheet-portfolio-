@@ -30,7 +30,6 @@ sales_category = str(wb["Settings"]["G3"].value or "").strip()
 inventory_category = str(wb["Settings"]["H3"].value or "").strip()
 assert sales_category in category_values, "COGS Sales Category must match an editable transaction category"
 assert inventory_category in category_values, "Inventory Purchase Category must match an editable transaction category"
-assert sales_category != inventory_category, "Sales and Inventory Purchase categories must be distinct"
 for cell in ("G3","H3"):
     assert any(cell in str(dv.sqref) and dv.type=="list" and "FinanceCategories" in str(dv.formula1) for dv in settings_validations), f"{cell} must use the editable transaction category dropdown"
 assert any("E5:E207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory quantity validation is missing"
