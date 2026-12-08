@@ -210,11 +210,13 @@ def main():
         (
             "out_of_order",
             [
-                (date(2026, 1, 2), "A", "Widget", "Purchase", 5, 2),
+                (date(2026, 2, 1), "A", "Widget", "Purchase", 5, 2),
                 (date(2026, 1, 1), "A", "Widget", "Purchase", 5, 4),
+                (date(2026, 1, 15), "A", "Widget", "Purchase", 5, 3),
             ],
             [
                 ("Inventory", "K6", "OUT OF ORDER"),
+                ("Inventory", "K7", "OUT OF ORDER"),
                 ("Dashboard", "J10", "REVIEW INPUTS"),
             ],
         ),
