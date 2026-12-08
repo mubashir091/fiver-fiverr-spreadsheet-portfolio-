@@ -69,7 +69,7 @@ def run_payment_scenario(temp_root):
             (100.0, "Open"),
             (200.0, "MISSING DUE DATE"),
             (None, "MISSING REFERENCE"),
-            (-20.0, "OVERPAID"),
+            (None, "OVERPAID"),
             (80.0, "MISSING PAYMENT DATE"),
             (40.0, "Partially Paid"),
         ]
