@@ -92,7 +92,7 @@ jobs:
           if-no-files-found: error
 
       - name: Install LibreOffice for spreadsheet recalculation
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         run: |
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
@@ -129,7 +129,13 @@ jobs:
 
       - name: Generate Business Finance Manager
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
-        run: python projects/business-finance-manager/generate.py
+        run: |
+          python projects/business-finance-manager/generate.py
+          python projects/business-finance-manager/apply_input_safeguards.py
+
+      - name: Validate Business Finance formulas with LibreOffice
+        if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: python projects/business-finance-manager/validate_formulas.py
 
       - name: Export Business Finance Manager PDF
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'

@@ -16,6 +16,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table as PDFTable, TableStyle
+from finance_logic import summarize_inventory_cogs
 
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "output"
@@ -83,22 +84,42 @@ for r in [["Setting", "Value", "Description"], ["Reporting Year", YEAR, "Change 
 header(ws, 2, 3)
 ws["E2"] = "Editable Transaction Categories"
 ws["F2"] = "Dashboard Filter Options"
+ws["G2"] = "COGS Sales Category"
+ws["H2"] = "Inventory Purchase Category"
 for i, category in enumerate(CATEGORIES, 3):
     ws.cell(i, 5, category)
     ws.cell(i + 1, 6, f"=E{i}")
 ws["F3"] = "All"
-header(ws, 2, 6)
+ws["G3"] = "Sales"
+ws["H3"] = "Inventory"
+header(ws, 2, 8)
+category_setting_validation = DataValidation(type="list", formula1="=FinanceCategories", allow_blank=False)
+ws.add_data_validation(category_setting_validation)
+category_setting_validation.add("G3")
+category_setting_validation.add("H3")
 wb.defined_names.add(DefinedName("FinanceCategories", attr_text="'Settings'!$E$3:$E$12"))
 wb.defined_names.add(DefinedName("FinanceDashboardCategories", attr_text="'Settings'!$F$3:$F$13"))
 ws["B5"].number_format = "0.0%"
 ws["B6"].number_format = CUR_FMT
-currency_validation = DataValidation(type="textLength", operator="equal", formula1="3", allow_blank=False)
+reporting_year_validation = DataValidation(type="whole", operator="between", formula1="2000", formula2="2100", allow_blank=False)
+ws.add_data_validation(reporting_year_validation)
+reporting_year_validation.add("B3")
+currency_validation = DataValidation(
+    type="custom",
+    formula1="=AND(LEN(B4)=3,CODE(UPPER(LEFT(B4,1)))>=65,CODE(UPPER(LEFT(B4,1)))<=90,CODE(UPPER(MID(B4,2,1)))>=65,CODE(UPPER(MID(B4,2,1)))<=90,CODE(UPPER(RIGHT(B4,1)))>=65,CODE(UPPER(RIGHT(B4,1)))<=90)",
+    allow_blank=False,
+)
 ws.add_data_validation(currency_validation)
 currency_validation.add("B4")
 tax_rate_validation = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=False)
 ws.add_data_validation(tax_rate_validation)
 tax_rate_validation.add("B5")
-widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30})
+opening_cash_validation = DataValidation(
+    type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=False,
+)
+ws.add_data_validation(opening_cash_validation)
+opening_cash_validation.add("B6")
+widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30,"G":25,"H":29})
 
 # CHART OF ACCOUNTS
 ws = sheets["Chart of Accounts"]
@@ -115,6 +136,22 @@ table(ws, "AccountsTable", "A2:D14")
 widths(ws, {"A":18,"B":30,"C":20,"D":20})
 
 # JOURNAL: each business event is entered as balanced debit/credit lines.
+def journal_entry_check_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:F{row})=0,"",'
+        f'IF(OR(LEN(TRIM(B{row}&""))=0,NOT(ISNUMBER(A{row})),'
+        f'LEN(TRIM(D{row}&""))=0,'
+        f'AND(E{row}<>"",NOT(ISNUMBER(E{row}))),'
+        f'AND(F{row}<>"",NOT(ISNUMBER(F{row}))),'
+        f'AND(ISNUMBER(E{row}),E{row}<0),'
+        f'AND(ISNUMBER(F{row}),F{row}<0),'
+        f'AND(IFERROR(E{row},0)>0,IFERROR(F{row},0)>0),'
+        f'AND(IFERROR(E{row},0)<=0,IFERROR(F{row},0)<=0)),'
+        f'"CHECK",IF(ABS(SUMIF($B$5:$B$504,B{row},$E$5:$E$504)-'
+        f'SUMIF($B$5:$B$504,B{row},$F$5:$F$504))<0.01,"BALANCED","CHECK")))'
+    )
+
+
 ws = sheets["Journal"]
 title(ws, "A1:H1", "GENERAL JOURNAL | DOUBLE-ENTRY LEDGER")
 ws["A2"] = "Enter one line per account. Each journal reference must have equal total debits and credits."
@@ -135,20 +172,67 @@ journal = [
 (date(YEAR,2,4),"J006","Rent paid","Rent Expense",1800,0),
 (date(YEAR,2,4),"J006","Rent paid","Bank",0,1800)]
 for i, rec in enumerate(journal, 5):
-    ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',f'=IF(B{i}="","",IF(ABS(SUMIF($B$5:$B$504,B{i},$E$5:$E$504)-SUMIF($B$5:$B$504,B{i},$F$5:$F$504))<0.01,"BALANCED","CHECK"))'])
+    ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',journal_entry_check_formula(i)])
 for i in range(5,505):
     if i > 4+len(journal):
         ws.cell(i,7, f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))')
-        ws.cell(i,8, f'=IF(B{i}="","",IF(ABS(SUMIF($B$5:$B$504,B{i},$E$5:$E$504)-SUMIF($B$5:$B$504,B{i},$F$5:$F$504))<0.01,"BALANCED","CHECK"))')
+        ws.cell(i,8, journal_entry_check_formula(i))
     ws.cell(i,1).number_format = DATE_FMT
     for c in (5,6): ws.cell(i,c).number_format = CUR_FMT
 table(ws,"JournalTable","A4:H504")
+ws.merge_cells("A3:H3")
+ws["A3"] = "Journal totals appear below the entry table: Debit, Credit, Difference and overall status."
+ws["A3"].font = Font(italic=True, color=GREY)
+ws["A3"].alignment = Alignment(wrap_text=True, vertical="center")
+ws.row_dimensions[3].height = 26
+ws.merge_cells("A505:D505")
+ws["A505"] = "JOURNAL TOTALS"
+ws["E505"] = "=SUM(E5:E504)"
+ws["F505"] = "=SUM(F5:F504)"
+ws["G505"] = "=E505-F505"
+ws["H505"] = '=IF(ABS(G505)<0.01,"BALANCED","CHECK TOTALS")'
+for c in range(1, 9):
+    cell = ws.cell(505, c)
+    cell.fill = PatternFill("solid", fgColor=NAVY)
+    cell.font = Font(bold=True, color=WHITE)
+    cell.alignment = Alignment(horizontal="center", vertical="center")
+for c in (5, 6, 7):
+    ws.cell(505, c).number_format = CUR_FMT
+ws.row_dimensions[505].height = 24
 dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:$B$14\")", allow_blank=True)
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
 widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
 
 # AR / AP
+def payment_balance_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:G{row})=0,"",'
+        f'IF(OR(LEN(TRIM(A{row}&""))=0,NOT(ISNUMBER(F{row})),F{row}<=0,'
+        f'AND(G{row}<>"",OR(NOT(ISNUMBER(G{row})),G{row}<0)),'
+        f'AND(ISNUMBER(G{row}),G{row}>F{row})),"",'
+        f'F{row}-IF(G{row}="",0,G{row})))'
+    )
+
+
+def payment_status_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:G{row},J{row})=0,"",'
+        f'IF(LEN(TRIM(A{row}&""))=0,"MISSING REFERENCE",'
+        f'IF(NOT(ISNUMBER(C{row})),"MISSING ISSUE DATE",'
+        f'IF(NOT(ISNUMBER(D{row})),"MISSING DUE DATE",'
+        f'IF(D{row}<C{row},"DUE DATE BEFORE ISSUE",'
+        f'IF(OR(NOT(ISNUMBER(F{row})),F{row}<=0),"INVALID AMOUNT",'
+        f'IF(AND(G{row}<>"",OR(NOT(ISNUMBER(G{row})),G{row}<0)),"INVALID PAYMENT",'
+        f'IF(AND(ISNUMBER(G{row}),G{row}>F{row}),"OVERPAID",'
+        f'IF(AND(J{row}<>"",NOT(ISNUMBER(J{row}))),"INVALID PAYMENT DATE",'
+        f'IF(AND(ISNUMBER(G{row}),G{row}>0,NOT(ISNUMBER(J{row}))),"MISSING PAYMENT DATE",'
+        f'IF(AND(ISNUMBER(J{row}),J{row}<C{row}),"PAYMENT DATE BEFORE ISSUE",'
+        f'IF(H{row}<=0,"Paid",IF(TODAY()>D{row},"Overdue",'
+        f'IF(G{row}>0,"Partially Paid","Open"))))))))))))))'
+    )
+
+
 for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Customer","AR"),("Payables","ACCOUNTS PAYABLE","Supplier","AP")]:
     ws = sheets[sheet_name]
     title(ws,"A1:J1",label)
@@ -158,24 +242,40 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
         (code+"-001","Sample "+party.lower(),date(YEAR,2,1),date(YEAR,2,15),"Demonstration invoice/bill",1500,500,date(YEAR,2,10)),
         (code+"-002","Example "+party.lower(),date(YEAR,3,1),date(YEAR,3,20),"Demonstration invoice/bill",900,0,None)]
     for r, x in enumerate(sample,3):
-        ws.append(list(x[:7])+[f"=F{r}-G{r}",f'=IF(H{r}<=0,"Paid",IF(TODAY()>D{r},"Overdue",IF(G{r}>0,"Partially Paid","Open")))',x[7]])
+        ws.append(list(x[:7])+[payment_balance_formula(r),payment_status_formula(r),x[7]])
     for r in range(5,205):
-        ws.cell(r,8,f'=IF(A{r}="","",F{r}-G{r})')
-        ws.cell(r,9,f'=IF(A{r}="","",IF(H{r}<=0,"Paid",IF(TODAY()>D{r},"Overdue",IF(G{r}>0,"Partially Paid","Open"))))')
+        ws.cell(r,8,payment_balance_formula(r))
+        ws.cell(r,9,payment_status_formula(r))
     for r in range(3,205):
         for c in (3,4,10): ws.cell(r,c).number_format=DATE_FMT
         for c in (6,7,8): ws.cell(r,c).number_format=CUR_FMT
     table(ws, sheet_name+"Table", "A2:J204")
     ws.conditional_formatting.add("I3:I204",FormulaRule(formula=['$I3="Overdue"'],fill=PatternFill("solid",fgColor="FCE4D6")))
-    widths(ws,{"A":18,"B":25,"C":16,"D":16,"E":32,"F":18,"G":18,"H":18,"I":20,"J":18})
+    ws.conditional_formatting.add("I3:I204",FormulaRule(formula=['OR($I3="OVERPAID",$I3="MISSING DUE DATE",$I3="MISSING ISSUE DATE",$I3="MISSING PAYMENT DATE",$I3="MISSING REFERENCE")'],fill=PatternFill("solid",fgColor="FCE4D6")))
+    widths(ws,{"A":18,"B":25,"C":16,"D":16,"E":32,"F":18,"G":18,"H":18,"I":24,"J":18})
 
 # BANK STATEMENT & MATCHING
+def bank_match_status_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:F{row})=0,"",'
+        f'IF(NOT(ISNUMBER(A{row})),"INVALID DATE",'
+        f'IF(LEN(TRIM(B{row}&""))=0,"MISSING BANK REF",'
+        f'IF(OR(AND(D{row}<>"",NOT(ISNUMBER(D{row}))),'
+        f'AND(E{row}<>"",NOT(ISNUMBER(E{row}))),'
+        f'AND(ISNUMBER(D{row}),D{row}<0),AND(ISNUMBER(E{row}),E{row}<0),'
+        f'AND(ISNUMBER(D{row}),ISNUMBER(E{row}),D{row}>0,E{row}>0),'
+        f'AND(OR(D{row}="",D{row}=0),OR(E{row}="",E{row}=0))),'
+        f'"CHECK AMOUNT",IF(F{row}="","UNMATCHED",'
+        f'IF(COUNTIF(Journal!$B$5:$B$504,F{row})>0,"MATCHED","JOURNAL REF NOT FOUND"))))))'
+    )
+
+
 ws=sheets["Bank Statement"]
 title(ws,"A1:G1","BANK STATEMENT & RECONCILIATION")
 ws.append(["Statement Date","Bank Reference","Description","Money In","Money Out","Matched Journal Ref","Match Status"])
 header(ws,2,7)
 for r in range(3,203):
-    ws.cell(r,7,f'=IF(B{r}="","",IF(F{r}="","UNMATCHED","MATCHED"))')
+    ws.cell(r,7,bank_match_status_formula(r))
     ws.cell(r,1).number_format=DATE_FMT
     for c in (4,5): ws.cell(r,c).number_format=CUR_FMT
 table(ws,"BankStatementTable","A2:G202")
@@ -184,6 +284,7 @@ ws["I3"]="Import or enter statement lines, then enter the matching Journal Ref. 
 ws["I3"].alignment=Alignment(wrap_text=True,vertical="top")
 ws.column_dimensions["I"].width=65
 ws.conditional_formatting.add("G3:G202",FormulaRule(formula=['$G3="UNMATCHED"'],fill=PatternFill("solid",fgColor="FFF2CC")))
+ws.conditional_formatting.add("G3:G202",FormulaRule(formula=['$G3="JOURNAL REF NOT FOUND"'],fill=PatternFill("solid",fgColor="FCE4D6")))
 widths(ws,{"A":17,"B":20,"C":34,"D":17,"E":17,"F":22,"G":20})
 
 # PAYROLL
@@ -232,12 +333,12 @@ widths(ws,{"A":18,"B":23,"C":16,"D":18,"E":20,"F":20,"G":18,"H":20})
 
 # INVENTORY - moving weighted average demonstration
 ws=sheets["Inventory"]
-title(ws,"A1:J1","INVENTORY & WEIGHTED-AVERAGE VALUATION")
+title(ws,"A1:L1","INVENTORY & WEIGHTED-AVERAGE VALUATION")
 ws["A2"]="Enter purchases and sales as positive quantities. Weighted average unit cost is recalculated by row; enter transactions in date order."
-ws.merge_cells("A2:J2")
+ws.merge_cells("A2:L2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
-inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,15),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,1,18),"SKU-002","Cable","Sale",10,0)]
+inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,2,2),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-002","Cable","Sale",10,0)]
 for x in inv: ws.append(list(x))
 for r in range(5,208):
     if r==5:
@@ -293,21 +394,34 @@ widths(ws,{"A":17,"B":20,"C":20,"D":20,"E":18,"F":20,"G":15})
 
 # PROFIT & LOSS, CASH FLOW
 ws=sheets["Profit & Loss"]
-title(ws,"A1:F1","PROFIT & LOSS")
-ws.append(["Month","Income","Expenses","Net Profit","Profit Margin","Expense Ratio"]);header(ws,2,6)
+title(ws,"A1:G1","PROFIT & LOSS")
+ws.append(["Month","Income","Operating Expenses","Inventory COGS","Net Profit","Profit Margin","Expense Ratio"]);header(ws,2,7)
 for m in range(1,13):
     r=m+2
-    ws.append([f"=DATE(Settings!$B$3,{m},1)",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=B{r}-C{r}",f"=IFERROR(D{r}/B{r},0)",f"=IFERROR(C{r}/B{r},0)"])
+    ws.append([
+        f"=DATE(Settings!$B$3,{m},1)",
+        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
+        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
+        f'=SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&A{r},Inventory!$A$5:$A$207,"<"&EDATE(A{r},1))',
+        f'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",B{r}-C{r}-D{r})',
+        f'=IF(ISNUMBER(E{r}),IFERROR(E{r}/B{r},0),"REVIEW INPUTS")',
+        f'=IF(ISNUMBER(E{r}),IFERROR((C{r}+D{r})/B{r},0),"REVIEW INPUTS")'
+    ])
     ws.cell(r,1).number_format="mmm yyyy"
-    for c in (2,3,4):ws.cell(r,c).number_format=CUR_FMT
-    for c in (5,6):ws.cell(r,c).number_format="0.0%"
-table(ws,"PLTable","A2:F14")
+    for c in (2,3,4,5):ws.cell(r,c).number_format=CUR_FMT
+    for c in (6,7):ws.cell(r,c).number_format="0.0%"
+table(ws,"PLTable","A2:G14")
+ws.merge_cells("A16:G16")
+ws["A16"]="Inventory purchase cash transactions matching Settings > Inventory Purchase Category are excluded from operating expenses; COGS is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist."
+ws["A16"].font=Font(italic=True,color=GREY)
+ws["A16"].alignment=Alignment(wrap_text=True,vertical="center")
+ws.row_dimensions[16].height=34
 ws=sheets["Cash Flow"]
 title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
 for m in range(1,13):
     r=m+2
-    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f"='Profit & Loss'!C{r}",f"=C{r}-D{r}",f"=B{r}+E{r}"])
+    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f"=B{r}+E{r}"])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in range(2,7):ws.cell(r,c).number_format=CUR_FMT
 table(ws,"CashFlowTable","A2:F14")
@@ -325,7 +439,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<"&($D$4+1)),0)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
@@ -333,29 +447,30 @@ for labelcell,label,formula in cards:
     ws.merge_cells(start_row=r+1,start_column=c,end_row=r+1,end_column=c+1)
     ws.cell(r+1,c,formula).font=Font(size=15,bold=True,color=NAVY);ws.cell(r+1,c).fill=PatternFill("solid",fgColor=PALE);ws.cell(r+1,c).number_format=CUR_FMT
 # Keep chart source data visible: Excel and WPS may omit hidden source columns from charts.
-ws["A35"]="Month";ws["B35"]="Income";ws["C35"]="Expenses"
-for c in range(1,4):
+ws["A35"]="Month";ws["B35"]="Income";ws["C35"]="Operating Expenses";ws["D35"]="Inventory COGS"
+for c in range(1,5):
     ws.cell(35,c).font=Font(bold=True,color=WHITE)
     ws.cell(35,c).fill=PatternFill("solid",fgColor=BLUE)
     ws.cell(35,c).alignment=Alignment(horizontal="center")
 for m in range(1,13):
     r=m+35
     ws.cell(r,1,f"=DATE(YEAR($B$4),{m},1)")
-    for col,kind in ((2,"Income"),(3,"Expense")):
-        ws.cell(r,col,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"{kind}",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
+    ws.cell(r,2,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1))')
+    ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1))')
+    ws.cell(r,4,f'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1)),0)')
     ws.cell(r,1).number_format="mmm"
-    ws.cell(r,2).number_format=CUR_FMT
-    ws.cell(r,3).number_format=CUR_FMT
+    for col in (2,3,4): ws.cell(r,col).number_format=CUR_FMT
 for col,width in (("A",18),("B",18),("C",18)):
     ws.column_dimensions[col].width=width
 ws["A34"]="MONTHLY CHART DATA | Auto-calculated from dashboard filters"
 ws["A34"].font=Font(bold=True,color=TEAL,size=11)
 chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.title="Amount";chart.x_axis.title="Month"
-chart.add_data(Reference(ws,min_col=2,max_col=3,min_row=35,max_row=47),titles_from_data=True)
+chart.title="Filtered Income, Operating Expenses & Inventory COGS"
+chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
 chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
-ws["A31"]="Editable date range and category selections update KPI cards and monthly charts. Native Excel slicers are not included."
+ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
-widths(ws,{"A":18,"B":16,"C":17,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
+widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
 
 # INSTRUCTIONS
 ws=sheets["Instructions"]
@@ -363,13 +478,13 @@ title(ws,"A1:F1","USER GUIDE, DEFINITIONS & CONTROL NOTES")
 guide=[
 ("Getting started","Enter the client business name, reporting year, currency code, default tax rate and opening cash on Settings. Replace the sample records with the client's own data before operational use."),
 ("Client setup and data replacement","Use the editable transaction-category list on Settings to configure the client's categories. Paste/import data into the existing input tables, preserve column headings and dates, and stay within the documented row capacities. Save a clean copy for each client."),
-("Accounting ledger","Journal uses double-entry lines. Each journal reference must have total debits equal to total credits. Entry Check flags imbalances. Keep each transaction balanced."),
+("Accounting ledger","Journal uses double-entry lines. Each journal reference must have total debits equal to total credits. Entry Check flags imbalances. Total Debit, Total Credit, Difference and overall status are displayed beneath the prepared entry table. Keep each transaction balanced."),
 ("Receivables / payables","Enter invoices or bills, original amounts, payments and due dates. Balance and status calculate automatically. Update Amount Paid when payments are received or made."),
 ("Bank reconciliation","Enter bank statement lines and add the matching Journal Ref. Matched/unmatched status is a manual reference-based matching aid, not an automatic bank-feed integration."),
 ("Payroll","Enter employee pay periods, gross pay and the applicable deduction rate. Deductions and net pay calculate automatically. Employer Cost is a simple editable placeholder, not a full statutory payroll engine."),
 ("Tax","Enter taxable base, eligible input tax and payments. Default rate is linked to Settings. This is a configurable estimate only; tax rules vary by jurisdiction and transaction type."),
-("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Avoid negative stock; returns and write-offs need additional controls."),
-("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Formula dropdowns and table filters are used; native slicers are not included. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
+("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and the Dashboard for All or the configured COGS Sales Category. Record inventory purchases in the Transactions sheet using the Inventory Purchase Category configured in Settings so they are excluded from operating expenses and not double-counted; the inventory register recognizes cost as COGS when units are sold. Avoid negative stock; returns and write-offs need additional controls."),
+("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Net result includes inventory COGS for All or the configured COGS Sales Category; other category-only results are before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; inventory cost is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
 ("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use."),
 ]
 r=3
@@ -396,12 +511,17 @@ def build_pdf(path):
     curr=str(settings["B4"].value)
     transactions=book["Transactions"]
     inc=exp=0.0
-    bymonth=defaultdict(lambda:[0.0,0.0])
+    bymonth=defaultdict(lambda:[0.0,0.0,0.0])
     for row in transactions.iter_rows(min_row=3,max_row=1004,values_only=True):
         dt,typ,cat,desc,amount,*rest=row
         if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)) and dt.year == yr:
-            if typ=="Income":inc+=amount;bymonth[dt.month][0]+=amount
-            elif typ=="Expense":exp+=amount;bymonth[dt.month][1]+=amount
+            if typ=="Income":
+                inc+=amount;bymonth[dt.month][0]+=amount
+            elif typ=="Expense" and cat!=str(settings["H3"].value or "Inventory"):
+                exp+=amount;bymonth[dt.month][1]+=amount
+    inventory_rows=[row[:6] for row in book["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)]
+    cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr,sales_category=str(settings["G3"].value or "Sales"))
+    for month,amount in cogs_monthly.items(): bymonth[month][2]=amount
     ar=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     ap=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Payables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     money=lambda n:f"{curr} {n:,.2f}"
@@ -410,13 +530,13 @@ def build_pdf(path):
     doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=14*mm,leftMargin=14*mm,topMargin=14*mm,bottomMargin=14*mm)
     business_name = escape(str(settings["B7"].value or "Business"))
     story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
-    k=PDFTable([["Income","Expenses","Net Result","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(inc-exp),money(ar),money(ap)]],colWidths=[48*mm]*5)
+    k=PDFTable([["Income","Operating Expenses","Inventory COGS","Net Profit","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(cogs_total),money(inc-exp-cogs_total),money(ar),money(ap)]],colWidths=[39*mm]*6)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
-    story += [k,Spacer(1,7*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
-    rows=[["Month","Income","Expenses","Net"]]
+    story += [k,Spacer(1,4*mm),Paragraph(f"Inventory purchases categorized as {escape(str(settings['H3'].value or 'Inventory'))} are excluded from operating expenses. Their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
+    rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
     for m in range(1,13):
-        a,b=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(a-b)])
-    t=PDFTable(rows,repeatRows=1,colWidths=[35*mm,50*mm,50*mm,50*mm])
+        a,b,cogs=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(cogs),money(a-b-cogs)])
+    t=PDFTable(rows,repeatRows=1,colWidths=[30*mm,45*mm,45*mm,45*mm,45*mm])
     t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4472C4")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),0.4,colors.grey),("ALIGN",(1,1),(-1,-1),"RIGHT"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F2F4F7")]),("PADDING",(0,0),(-1,-1),5)]))
     story += [t,Spacer(1,5*mm),Paragraph("This report is regenerated from the workbook's current input rows when export_report.py is run. Formula cells are not recalculated by Python; open and recalculate the workbook in Excel before exporting if you need formula-dependent outputs. This is a management report, not a statutory filing.",styles["Italic"])]
     doc.build(story)
