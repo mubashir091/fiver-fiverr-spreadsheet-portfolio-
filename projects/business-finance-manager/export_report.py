@@ -24,8 +24,9 @@ def outstanding(sheet):
   ref,original,paid=row[0],row[5],row[6]
   if ref is None or not str(ref).strip(): continue
   if not isinstance(original,(int,float)) or isinstance(original,bool) or original<=0: continue
-  valid_paid=float(paid) if isinstance(paid,(int,float)) and not isinstance(paid,bool) and paid>=0 else 0.0
-  total+=max(0.0,float(original)-valid_paid)
+  if paid in (None,""): paid=0
+  if isinstance(paid,bool) or not isinstance(paid,(int,float)) or paid<0 or paid>original: continue
+  total+=float(original)-float(paid)
  return total
 ar,ap=outstanding("Receivables"),outstanding("Payables")
 gross=deductions=0.0
