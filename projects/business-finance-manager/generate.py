@@ -412,7 +412,7 @@ for m in range(1,13):
     for c in (6,7):ws.cell(r,c).number_format="0.0%"
 table(ws,"PLTable","A2:G14")
 ws.merge_cells("A16:G16")
-ws["A16"]="Inventory purchase cash transactions categorized as Inventory are excluded from operating expenses; COGS is recognized when stock is sold. Review Inventory validation warnings before relying on net profit."
+ws["A16"]="Inventory purchase cash transactions matching Settings > Inventory Purchase Category are excluded from operating expenses; COGS is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist."
 ws["A16"].font=Font(italic=True,color=GREY)
 ws["A16"].alignment=Alignment(wrap_text=True,vertical="center")
 ws.row_dimensions[16].height=34
@@ -483,8 +483,8 @@ guide=[
 ("Bank reconciliation","Enter bank statement lines and add the matching Journal Ref. Matched/unmatched status is a manual reference-based matching aid, not an automatic bank-feed integration."),
 ("Payroll","Enter employee pay periods, gross pay and the applicable deduction rate. Deductions and net pay calculate automatically. Employer Cost is a simple editable placeholder, not a full statutory payroll engine."),
 ("Tax","Enter taxable base, eligible input tax and payments. Default rate is linked to Settings. This is a configurable estimate only; tax rules vary by jurisdiction and transaction type."),
-("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and the Dashboard for All/Sales views. Record inventory purchases in the Transactions sheet using the Inventory Purchase Category configured in Settings so they are excluded from operating expenses and not double-counted; the inventory register recognizes cost as COGS when units are sold. Avoid negative stock; returns and write-offs need additional controls."),
-("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Net result includes inventory COGS for All/Sales filters; other category-only results are before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; inventory cost is recognized when stock is sold. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
+("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and the Dashboard for All or the configured COGS Sales Category. Record inventory purchases in the Transactions sheet using the Inventory Purchase Category configured in Settings so they are excluded from operating expenses and not double-counted; the inventory register recognizes cost as COGS when units are sold. Avoid negative stock; returns and write-offs need additional controls."),
+("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. Net result includes inventory COGS for All or the configured COGS Sales Category; other category-only results are before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; inventory cost is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
 ("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use."),
 ]
 r=3
@@ -532,7 +532,7 @@ def build_pdf(path):
     story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
     k=PDFTable([["Income","Operating Expenses","Inventory COGS","Net Profit","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(cogs_total),money(inc-exp-cogs_total),money(ar),money(ap)]],colWidths=[39*mm]*6)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
-    story += [k,Spacer(1,4*mm),Paragraph("Inventory purchases categorized as Inventory are excluded from operating expenses. Their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
+    story += [k,Spacer(1,4*mm),Paragraph(f"Inventory purchases categorized as {escape(str(settings['H3'].value or 'Inventory'))} are excluded from operating expenses. Their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
     rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
     for m in range(1,13):
         a,b,cogs=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(cogs),money(a-b-cogs)])
