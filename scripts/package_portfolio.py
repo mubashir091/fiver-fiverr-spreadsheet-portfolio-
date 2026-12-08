@@ -43,6 +43,7 @@ FILES = [
     "projects/business-finance-manager/export_report.py",
     "projects/business-finance-manager/test_finance_logic.py",
     "projects/business-finance-manager/validate_workbook.py",
+    "projects/business-finance-manager/validate_formulas.py",
     "projects/business-finance-manager/output/business_finance_manager.xlsx",
     "projects/business-finance-manager/output/business_finance_report.pdf",
 ]
