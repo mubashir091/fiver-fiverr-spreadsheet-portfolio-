@@ -175,8 +175,12 @@ def run_journal_bank_scenario(temp_root):
         wb.close()
 
 
-def set_inventory_cogs_scenario(path, category="All"):
+def set_inventory_cogs_scenario(path, category="All", sales_category="Sales", inventory_category="Inventory"):
     wb = load_workbook(path)
+    wb["Settings"]["G3"] = sales_category
+    wb["Settings"]["H3"] = inventory_category
+    wb["Settings"]["E3"] = sales_category
+    wb["Settings"]["E10"] = inventory_category
     inv = wb["Inventory"]
     for row in range(5, 208):
         for col in range(1, 7):
@@ -195,10 +199,10 @@ def set_inventory_cogs_scenario(path, category="All"):
         for col in range(1, 8):
             tx.cell(row, col).value = None
     transactions = [
-        (date(2026, 1, 1), "Income", "Sales", "January sales", 1000, "Bank", "T001"),
+        (date(2026, 1, 1), "Income", sales_category, "January sales", 1000, "Bank", "T001"),
         (date(2026, 1, 2), "Expense", "Rent", "January rent", 200, "Bank", "T002"),
-        (date(2026, 1, 3), "Expense", "Inventory", "Stock purchase cash movement", 50, "Bank", "T003"),
-        (date(2026, 2, 1), "Income", "Sales", "February sales", 500, "Bank", "T004"),
+        (date(2026, 1, 3), "Expense", inventory_category, "Stock purchase cash movement", 50, "Bank", "T003"),
+        (date(2026, 2, 1), "Income", sales_category, "February sales", 500, "Bank", "T004"),
     ]
     for row_number, transaction in enumerate(transactions, start=3):
         for col, value in enumerate(transaction, start=1):
@@ -252,7 +256,7 @@ def run_inventory_cogs_scenario(temp_root):
     sales_dir.mkdir()
     sales_input = sales_dir / SOURCE.name
     shutil.copy2(SOURCE, sales_input)
-    set_inventory_cogs_scenario(sales_input, "Sales")
+    set_inventory_cogs_scenario(sales_input, "Products", "Products", "Stock Purchases")
     sales_recalc = recalculate_with_libreoffice(
         sales_input, sales_dir / "recalculated", sales_dir / "lo-profile"
     )
@@ -261,7 +265,28 @@ def run_inventory_cogs_scenario(temp_root):
         if abs(float(wb["Dashboard"]["A13"].value)-30.0)>0.0001:
             raise AssertionError("Sales category should include Inventory COGS.")
         if abs(float(wb["Dashboard"]["G7"].value)-1470.0)>0.0001:
-            raise AssertionError("Sales category net result should deduct Inventory COGS.")
+            raise AssertionError("Configured sales category net result should deduct Inventory COGS.")
+        if abs(float(wb["Dashboard"]["D7"].value))>0.0001:
+            raise AssertionError("The custom sales category view should not include the separate stock-purchase expense category.")
+    finally:
+        wb.close()
+
+    purchase_category_dir = temp_root / "inventory_purchase_category"
+    purchase_category_dir.mkdir()
+    purchase_category_input = purchase_category_dir / SOURCE.name
+    shutil.copy2(SOURCE, purchase_category_input)
+    set_inventory_cogs_scenario(purchase_category_input, "All", "Products", "Stock Purchases")
+    purchase_category_recalc = recalculate_with_libreoffice(
+        purchase_category_input, purchase_category_dir / "recalculated", purchase_category_dir / "lo-profile"
+    )
+    wb = load_workbook(purchase_category_recalc, data_only=True, read_only=True)
+    try:
+        if abs(float(wb["Dashboard"]["D7"].value)-200.0)>0.0001:
+            raise AssertionError("Configured stock-purchase category must be excluded from operating expenses.")
+        if abs(float(wb["Profit & Loss"]["C3"].value)-200.0)>0.0001:
+            raise AssertionError("P&L must exclude the configured stock-purchase category.")
+        if abs(float(wb["Cash Flow"]["D3"].value)-250.0)>0.0001:
+            raise AssertionError("Cash Flow must still include the configured stock-purchase payment.")
     finally:
         wb.close()
 
@@ -350,6 +375,8 @@ def run_scenario(temp_root, name, movements, checks):
                 raise AssertionError("Dashboard must flag the inventory total while overselling is unresolved.")
             if dashboard["G7"].value != "REVIEW INPUTS":
                 raise AssertionError("Dashboard net result must be flagged while Inventory validation issues remain.")
+            if wb["Profit & Loss"]["E3"].value != "REVIEW INPUTS":
+                raise AssertionError("P&L net profit must be flagged while Inventory validation issues remain.")
     finally:
         wb.close()
 
