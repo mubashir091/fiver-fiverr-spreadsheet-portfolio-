@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 import shutil
 import subprocess
@@ -306,6 +306,55 @@ def run_inventory_cogs_scenario(temp_root):
             raise AssertionError("COGS should not be allocated to a non-Sales category view.")
         if abs(float(wb["Dashboard"]["G7"].value)+200.0)>0.0001:
             raise AssertionError("Non-Sales category result should show selected category result before COGS.")
+    finally:
+        wb.close()
+
+    time_dir = temp_root / "dashboard_end_date_time"
+    time_dir.mkdir()
+    time_input = time_dir / SOURCE.name
+    shutil.copy2(SOURCE, time_input)
+    set_inventory_cogs_scenario(time_input, "All")
+    wb = load_workbook(time_input)
+    wb["Dashboard"]["B4"] = date(2026, 12, 31)
+    wb["Dashboard"]["D4"] = date(2026, 12, 31)
+    tx = wb["Transactions"]
+    tx["A7"] = datetime(2026, 12, 31, 14, 30)
+    tx["B7"] = "Income"
+    tx["C7"] = "Sales"
+    tx["D7"] = "Last-day sales with time"
+    tx["E7"] = 75
+    inv = wb["Inventory"]
+    inv["A9"] = datetime(2026, 12, 31, 14, 30)
+    inv["B9"] = "A"
+    inv["C9"] = "Widget"
+    inv["D9"] = "Sale"
+    inv["E9"] = 1
+    inv["F9"] = 0
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(time_input)
+    wb.close()
+    time_recalc = recalculate_with_libreoffice(
+        time_input, time_dir / "recalculated", time_dir / "lo-profile"
+    )
+    wb = load_workbook(time_recalc, data_only=True, read_only=True)
+    try:
+        for sheet_name, cell_ref, expected in (
+            ("Dashboard", "A7", 75.0),
+            ("Dashboard", "A13", 5.0),
+            ("Dashboard", "G7", 70.0),
+            ("Dashboard", "B47", 75.0),
+            ("Dashboard", "D47", 5.0),
+            ("Profit & Loss", "B14", 75.0),
+            ("Profit & Loss", "D14", 5.0),
+            ("Profit & Loss", "E14", 70.0),
+        ):
+            actual = wb[sheet_name][cell_ref].value
+            if actual is None or abs(float(actual)-expected)>0.0001:
+                raise AssertionError(
+                    f"Dashboard end-date time scenario: {sheet_name}!{cell_ref} expected {expected}, got {actual!r}"
+                )
     finally:
         wb.close()
 
