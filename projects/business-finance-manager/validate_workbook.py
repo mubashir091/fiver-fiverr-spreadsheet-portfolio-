@@ -42,7 +42,7 @@ assert len(wb["Dashboard"]._charts) >= 1,"Dashboard monthly income/expenses char
 assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "INDEX" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
-assert "MAX(0" in wb["Inventory"]["G7"].value and "MAX(0" in wb["Inventory"]["J7"].value,"Inventory purchase valuation must clear prior stock deficits before valuing new stock"
+assert "E7*F7" in wb["Inventory"]["G7"].value and "<0" in wb["Inventory"]["J7"].value and "F7" in wb["Inventory"]["J7"].value,"Inventory purchase value must remain gross while average cost clears prior stock deficits correctly"
 assert "$B$5:$B$5" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
 assert len(wb["Journal"].tables)>0 and len(wb["Transactions"].tables)>0,"Expected tables missing"
 totals={}
