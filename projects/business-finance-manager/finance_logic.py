@@ -24,7 +24,7 @@ def validate_inventory(rows):
     """Return actionable inventory input issues without silently hiding stock deficits."""
     issues=[]; last_date={}; stock=defaultdict(float)
     for index,row in enumerate(rows, start=5):
-        if not row or len(row)<6: continue
+        if not row or len(row)<6 or not any(v not in (None,"") for v in row[:6]): continue
         dt,sku,item,movement,qty,unit_cost,*rest=row
         if not sku and not any(v not in (None,"") for v in row): continue
         if not sku:
@@ -50,7 +50,7 @@ def validate_inventory(rows):
 def value_inventory(rows):
     state={}
     for row in rows:
-        if not row or len(row)<6: continue
+        if not row or len(row)<6 or not any(v not in (None,"") for v in row[:6]): continue
         dt,sku,item,movement,qty,unit_cost,*rest=row
         if not sku or isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0: continue
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0): continue
@@ -66,7 +66,7 @@ def value_inventory(rows):
 def validate_transaction_rows(rows):
     issues=[]
     for index,row in enumerate(rows,start=3):
-        if not row or not any(v not in (None,"") for v in row): continue
+        if not row or not any(v not in (None,"") for v in row[:7]): continue
         dt,kind,category,description,amount,*rest=(list(row)+[None]*7)[:7]
         if not isinstance(dt,(date,datetime)): issues.append({"row":index,"issue":"Missing or invalid date"})
         if kind not in ("Income","Expense"): issues.append({"row":index,"issue":"Type must be Income or Expense"})
