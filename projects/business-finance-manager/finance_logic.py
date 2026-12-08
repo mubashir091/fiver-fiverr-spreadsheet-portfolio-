@@ -25,7 +25,7 @@ def summarize_transactions(rows, year, start_date=None, end_date=None, category=
             totals["expenses"]+=float(amount); monthly[dt.month][1]+=float(amount)
     return totals,monthly
 
-def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, category="All"):
+def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, category="All", sales_category="Sales"):
     """Calculate monthly sale COGS from chronological weighted-average inventory movements."""
     if isinstance(start_date, datetime): start_date=start_date.date()
     if isinstance(end_date, datetime): end_date=end_date.date()
@@ -36,7 +36,7 @@ def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, categor
     if start_date and end_date and start_date>end_date:
         raise ValueError("Dashboard start date must be on or before the end date.")
     monthly=defaultdict(float)
-    if category not in ("All","Sales",None,""):
+    if category not in ("All",sales_category,None,""):
         return 0.0,monthly
     state={}
     for row in rows:
