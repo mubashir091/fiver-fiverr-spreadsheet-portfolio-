@@ -48,7 +48,7 @@ assert "ISNUMBER(A6)" in wb["Inventory"]["G6"].value and "ISNUMBER(F6)" in wb["I
 assert "ISNUMBER(A6)" in wb["Inventory"]["H6"].value and "ISNUMBER(E6)" in wb["Inventory"]["H6"].value and "MIN(E6" in wb["Inventory"]["H6"].value,"Sale COGS must ignore invalid rows and cost only available stock"
 assert "ISNUMBER(A6)" in wb["Inventory"]["I6"].value and "E6>0" in wb["Inventory"]["I6"].value,"Running stock must ignore invalid movement rows"
 assert "ISNUMBER(F6)" in wb["Inventory"]["J6"].value,"Average cost must ignore purchases with invalid unit costs"
-assert "$B$5:$B$5" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
+assert "$B$5:INDEX($B:$B,ROW()-1)" in wb["Inventory"]["I6"].value and "SUMIFS" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
 assert len(wb["Journal"].tables)>0 and len(wb["Transactions"].tables)>0,"Expected tables missing"
 totals={}
 for row in wb["Journal"].iter_rows(min_row=5,max_row=16,values_only=True):
