@@ -28,7 +28,7 @@ V2 FEATURES
 3. Double-entry accounting ledger
 - Chart of Accounts with account codes, types and normal balances.
 - General Journal with debit and credit columns.
-- Entry Check formula flags a journal reference where total debits do not equal total credits.
+- Entry Check flags missing journal references, dates or accounts; invalid/negative amounts; lines with both debit and credit or neither; and journal references whose total debits do not equal total credits.
 - Sample journal entries demonstrate balanced posting.
 - Users must enter both sides of each journal transaction and preserve the journal reference.
 
@@ -44,6 +44,7 @@ V2 FEATURES
 
 6. Bank statement and reconciliation
 - Statement date, bank reference, description, money in/out and matching Journal Ref.
+- Match Status flags missing references, invalid dates and invalid Money In/Out combinations. Matching remains manual by Journal Ref; it does not automatically compare statement amounts or dates.
 - Match Status highlights whether a reference has been supplied.
 - This is a manual reference-based reconciliation aid. It does not connect to banks, import live feeds or independently prove that amounts and dates match.
 
@@ -127,7 +128,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases plus AR/AP balances, missing dates/references, overpayments and partial payments. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown and row-level debit/credit checks, bank statement amount/reference checks, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation, tax estimates and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases, AR/AP balances and edge cases, journal debit/credit rules and bank statement amount/reference rules. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
