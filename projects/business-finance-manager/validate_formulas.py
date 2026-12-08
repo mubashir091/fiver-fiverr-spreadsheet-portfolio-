@@ -68,7 +68,7 @@ def run_payment_scenario(temp_root):
         expected = [
             (100.0, "Open"),
             (200.0, "MISSING DUE DATE"),
-            (300.0, "MISSING REFERENCE"),
+            (None, "MISSING REFERENCE"),
             (-20.0, "OVERPAID"),
             (80.0, "MISSING PAYMENT DATE"),
             (40.0, "Partially Paid"),
@@ -78,7 +78,12 @@ def run_payment_scenario(temp_root):
             for row_number, (balance, status) in enumerate(expected, start=3):
                 actual_balance = ws.cell(row_number, 8).value
                 actual_status = ws.cell(row_number, 9).value
-                if actual_balance is None or abs(float(actual_balance) - balance) > 0.0001:
+                if balance is None:
+                    if actual_balance not in (None, ""):
+                        raise AssertionError(
+                            f"{sheet_name} row {row_number}: expected blank balance for invalid reference, got {actual_balance!r}"
+                        )
+                elif actual_balance is None or abs(float(actual_balance) - balance) > 0.0001:
                     raise AssertionError(
                         f"{sheet_name} row {row_number}: expected balance {balance}, got {actual_balance!r}"
                     )
