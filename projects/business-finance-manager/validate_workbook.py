@@ -49,6 +49,13 @@ assert wb["Dashboard"]["J7"].value=="=SUM(Receivables!$H$3:$H$204)", "Receivable
 assert wb["Dashboard"]["A10"].value=="=SUM(Payables!$H$3:$H$204)", "Payables KPI must total only validated balance cells"
 for sheet_name, cell_range in (("Journal","A5:A504"),("Bank Statement","A3:A202"),("Payroll","A3:A204")):
     assert any(cell_range in str(dv.sqref) for dv in wb[sheet_name].data_validations.dataValidation), f"{sheet_name} date validation is missing"
+for cell_range in ("E5:E504", "F5:F504"):
+    assert any(cell_range in str(dv.sqref) for dv in wb["Journal"].data_validations.dataValidation), f"Journal amount validation missing for {cell_range}"
+assert "COUNTA(A5:F5)" in wb["Journal"]["H5"].value and "IFERROR" in wb["Journal"]["H5"].value, "Journal row-level debit/credit checks are missing"
+for cell_range in ("D3:D202", "E3:E202"):
+    assert any(cell_range in str(dv.sqref) for dv in wb["Bank Statement"].data_validations.dataValidation), f"Bank statement amount validation missing for {cell_range}"
+assert "CHECK AMOUNT" in wb["Bank Statement"]["G3"].value and "MISSING BANK REF" in wb["Bank Statement"]["G3"].value, "Bank statement amount/reference checks are missing"
+assert any("E3:E204" in str(dv.sqref) for dv in wb["Payroll"].data_validations.dataValidation), "Payroll gross pay validation is missing"
 assert any("C5:C16" in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), "Tax rate validation is missing"
 for cell_range in ("B5:B16", "E5:E16", "G5:G16"):
     assert any(cell_range in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), f"Tax amount validation is missing for {cell_range}"
