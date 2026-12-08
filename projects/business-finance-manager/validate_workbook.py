@@ -45,8 +45,8 @@ for sheet_name in ("Receivables","Payables"):
         assert len(date_rules)==1, f"{sheet_name} {column} date validation is missing"
     assert "MISSING DUE DATE" in sheet["I3"].value and "OVERPAID" in sheet["I3"].value, f"{sheet_name} status formula must flag missing due dates and overpayments"
     assert "MISSING PAYMENT DATE" in sheet["I3"].value, f"{sheet_name} status formula must require a date for recorded payments"
-assert "SUMPRODUCT" in wb["Dashboard"]["J7"].value, "Receivables KPI must include only referenced, valid balances"
-assert "SUMPRODUCT" in wb["Dashboard"]["A10"].value, "Payables KPI must include only referenced, valid balances"
+assert wb["Dashboard"]["J7"].value=="=SUM(Receivables!$H$3:$H$204)", "Receivables KPI must total only validated balance cells"
+assert wb["Dashboard"]["A10"].value=="=SUM(Payables!$H$3:$H$204)", "Payables KPI must total only validated balance cells"
 for sheet_name, cell_range in (("Journal","A5:A504"),("Bank Statement","A3:A202"),("Payroll","A3:A204")):
     assert any(cell_range in str(dv.sqref) for dv in wb[sheet_name].data_validations.dataValidation), f"{sheet_name} date validation is missing"
 assert any("B4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation) and any("D4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard date-range validation missing"
