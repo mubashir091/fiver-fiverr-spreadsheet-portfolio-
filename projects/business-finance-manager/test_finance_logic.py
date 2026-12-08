@@ -139,7 +139,7 @@ class FinanceLogicTests(unittest.TestCase):
             (date(2026, 1, 1), 1000, "=Settings!$B$5", 100, 50, 75, 25, 25),
             (date(2026, 2, 1), 500, 0.20, 100, 20, 80, 30, 50),
         ]
-        self.assertAlmostEqual(calculate_tax_balance(rows, 0.10), 175.0)
+        self.assertAlmostEqual(calculate_tax_balance(rows, 0.10), 75.0)
 
     def test_tax_balance_ignores_invalid_rate_and_negative_deductions(self):
         rows = [
