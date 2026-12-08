@@ -26,6 +26,13 @@ assert any("B6" in str(dv.sqref) and dv.type=="decimal" for dv in settings_valid
 assert wb["Settings"]["F3"].value=="All","Dashboard category filter must include All"
 category_values = [str(wb["Settings"].cell(r,5).value or "").strip() for r in range(3,13)]
 assert len(category_values)==10 and all(category_values) and len(set(category_values))==10,"Editable transaction categories must be populated and unique"
+sales_category = str(wb["Settings"]["G3"].value or "").strip()
+inventory_category = str(wb["Settings"]["H3"].value or "").strip()
+assert sales_category in category_values, "COGS Sales Category must match an editable transaction category"
+assert inventory_category in category_values, "Inventory Purchase Category must match an editable transaction category"
+assert sales_category != inventory_category, "Sales and Inventory Purchase categories must be distinct"
+for cell in ("G3","H3"):
+    assert any(cell in str(dv.sqref) and dv.type=="list" and "FinanceCategories" in str(dv.formula1) for dv in settings_validations), f"{cell} must use the editable transaction category dropdown"
 assert any("E5:E207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory quantity validation is missing"
 assert any("F5:F207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory unit-cost validation is missing"
 assert any("A5:A207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory date validation is missing"
@@ -81,15 +88,17 @@ assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
 assert "A7-D7-A13" in wb["Dashboard"]["G7"].value and "REVIEW INPUTS" in wb["Dashboard"]["G7"].value,"Dashboard filtered net result must subtract COGS and warn on invalid Inventory inputs"
 assert "SUMIFS" in wb["Dashboard"]["A13"].value and "Inventory!$H$5:$H$207" in wb["Dashboard"]["A13"].value,"Dashboard Inventory COGS KPI formula missing"
-assert 'OR($F$4="All",$F$4=Settings!$E$3)' in wb["Dashboard"]["A13"].value,"Dashboard COGS should follow the editable first Settings category as its sales category"
+assert "Settings!$H$3" in wb["Dashboard"]["D7"].value,"Dashboard operating expenses must exclude the configured Inventory Purchase Category"
+assert 'OR($F$4="All",$F$4=Settings!$G$3)' in wb["Dashboard"]["A13"].value,"Dashboard COGS should follow the explicit COGS Sales Category setting"
 assert len(wb["Dashboard"]._charts) >= 1 and len(wb["Dashboard"]._charts[0].ser)==3,"Dashboard chart must show income, operating expenses and Inventory COGS"
 assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
-assert "Inventory!$H$5:$H$207" in wb["Dashboard"]["D36"].value and "Settings!$E$3" in wb["Dashboard"]["D36"].value,"Dashboard monthly chart must include date-filtered COGS for the editable sales category"
+assert "Inventory!$H$5:$H$207" in wb["Dashboard"]["D36"].value and "Settings!$G$3" in wb["Dashboard"]["D36"].value,"Dashboard monthly chart must include date-filtered COGS for the explicit sales category"
 pl=wb["Profit & Loss"]
 assert [pl.cell(2,col).value for col in range(1,8)]==["Month","Income","Operating Expenses","Inventory COGS","Net Profit","Profit Margin","Expense Ratio"],"P&L columns must separate operating expenses and Inventory COGS"
 assert pl.tables["PLTable"].ref=="A2:G14","P&L table must include all seven columns"
 assert "Inventory!$H$5:$H$207" in pl["D3"].value,"Monthly P&L must calculate Inventory COGS by sale date"
-assert pl["E3"].value=="=B3-C3-D3","Monthly net profit must deduct operating expenses and Inventory COGS"
+assert "Settings!$H$3" in pl["C3"].value,"Monthly P&L must exclude the configured Inventory Purchase Category from operating expenses"
+assert "B3-C3-D3" in pl["E3"].value and "REVIEW INPUTS" in pl["E3"].value,"Monthly net profit must deduct COGS and flag unresolved Inventory warnings"
 assert "C3+D3" in pl["G3"].value,"Expense ratio must include operating expenses plus Inventory COGS"
 assert "SUMIFS(Transactions!$E$3:$E$1004" in wb["Cash Flow"]["D3"].value and '"Expense"' in wb["Cash Flow"]["D3"].value,"Cash Flow must retain all cash expense transactions, including inventory purchases"
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
