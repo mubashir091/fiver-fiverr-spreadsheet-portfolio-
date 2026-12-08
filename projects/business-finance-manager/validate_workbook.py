@@ -91,6 +91,7 @@ assert pl.tables["PLTable"].ref=="A2:G14","P&L table must include all seven colu
 assert "Inventory!$H$5:$H$207" in pl["D3"].value,"Monthly P&L must calculate Inventory COGS by sale date"
 assert pl["E3"].value=="=B3-C3-D3","Monthly net profit must deduct operating expenses and Inventory COGS"
 assert "C3+D3" in pl["G3"].value,"Expense ratio must include operating expenses plus Inventory COGS"
+assert "SUMIFS(Transactions!$E$3:$E$1004" in wb["Cash Flow"]["D3"].value and '"Expense"' in wb["Cash Flow"]["D3"].value,"Cash Flow must retain all cash expense transactions, including inventory purchases"
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "INDEX" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
 assert "E7*F7" in wb["Inventory"]["G7"].value and "<0" in wb["Inventory"]["J7"].value and "F7" in wb["Inventory"]["J7"].value,"Inventory purchase value must remain gross while average cost clears prior stock deficits correctly"
