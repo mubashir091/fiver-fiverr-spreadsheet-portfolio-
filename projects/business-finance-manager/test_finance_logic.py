@@ -25,6 +25,21 @@ class FinanceLogicTests(unittest.TestCase):
         rows=[(date(2026,1,1),"A","A","Purchase",4,5),(date(2026,1,2),"A","A","Sale",7,0)]
         self.assertEqual(value_inventory(rows)["A"]["qty"],-3)
         self.assertTrue(any("Overselling" in x["issue"] for x in validate_inventory(rows)))
+    def test_purchase_after_oversell_values_only_stock_above_zero(self):
+        rows=[
+            (date(2026,1,1),"A","A","Purchase",4,5),
+            (date(2026,1,2),"A","A","Sale",7,0),
+            (date(2026,1,3),"A","A","Purchase",5,10),
+        ]
+        result=value_inventory(rows)["A"]
+        self.assertEqual(result["qty"],2)
+        self.assertEqual(result["value"],20)
+        self.assertEqual(result["cogs"],20)
+
+    def test_formula_only_blank_ar_ap_rows_are_ignored(self):
+        blank_row=(None,None,None,None,None,None,None,"=IF(A5=\"\",\"\",F5-G5)","=IF(A5=\"\",\"\",\"Open\")",None)
+        self.assertEqual(validate_payment_rows([blank_row]),[])
+
     def test_invalid_inventory_cost_and_quantity(self):
         rows=[(date(2026,1,1),"A","A","Purchase",3,-2),(date(2026,1,2),"B","B","Sale",0,0)]
         issues=validate_inventory(rows)
