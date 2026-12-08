@@ -7,7 +7,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from finance_logic import summarize_transactions, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows
+from finance_logic import summarize_transactions, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows, calculate_tax_balance
 BASE=Path(__file__).resolve().parent
 BOOK=BASE/"output"/"business_finance_manager.xlsx"; PDF=BASE/"output"/"business_finance_report.pdf"
 if not BOOK.exists(): raise FileNotFoundError(f"Workbook not found: {BOOK}. Run generate.py first.")
@@ -33,10 +33,11 @@ gross=deductions=0.0
 for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
  g,rate=row[4],row[5]
  if isinstance(g,(int,float)): gross+=g; deductions+=g*(rate if isinstance(rate,(int,float)) else 0)
-net_pay=gross-deductions; tax_balance=0.0
-for row in wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True):
- base,rate,input_tax,paid=row[1],row[2],row[4],row[6]
- if isinstance(base,(int,float)): tax_balance+=base*(rate if isinstance(rate,(int,float)) else 0)-(input_tax if isinstance(input_tax,(int,float)) else 0)-(paid if isinstance(paid,(int,float)) else 0)
+net_pay=gross-deductions
+tax_balance=calculate_tax_balance(
+ wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True),
+ wb["Settings"]["B5"].value,
+)
 inventory_rows=list(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True))
 inventory_issues=validate_inventory(inventory_rows)
 inventory=value_inventory(inventory_rows); inventory_value=sum(x["value"] for x in inventory.values())
