@@ -175,6 +175,97 @@ def run_journal_bank_scenario(temp_root):
         wb.close()
 
 
+def set_inventory_cogs_scenario(path, category="All"):
+    wb = load_workbook(path)
+    inv = wb["Inventory"]
+    for row in range(5, 208):
+        for col in range(1, 7):
+            inv.cell(row, col).value = None
+    movements = [
+        (date(2026, 1, 1), "A", "Widget", "Purchase", 10, 5),
+        (date(2026, 1, 10), "A", "Widget", "Sale", 4, 0),
+        (date(2026, 2, 1), "B", "Cable", "Purchase", 10, 2),
+        (date(2026, 2, 15), "B", "Cable", "Sale", 5, 0),
+    ]
+    for row_number, movement in enumerate(movements, start=5):
+        for col, value in enumerate(movement, start=1):
+            inv.cell(row_number, col).value = value
+    tx = wb["Transactions"]
+    for row in range(3, 1005):
+        for col in range(1, 8):
+            tx.cell(row, col).value = None
+    transactions = [
+        (date(2026, 1, 1), "Income", "Sales", "January sales", 1000, "Bank", "T001"),
+        (date(2026, 1, 2), "Expense", "Rent", "January rent", 200, "Bank", "T002"),
+        (date(2026, 1, 3), "Expense", "Inventory", "Stock purchase cash movement", 50, "Bank", "T003"),
+        (date(2026, 2, 1), "Income", "Sales", "February sales", 500, "Bank", "T004"),
+    ]
+    for row_number, transaction in enumerate(transactions, start=3):
+        for col, value in enumerate(transaction, start=1):
+            tx.cell(row_number, col).value = value
+    wb["Dashboard"]["B4"] = date(2026, 1, 1)
+    wb["Dashboard"]["D4"] = date(2026, 12, 31)
+    wb["Dashboard"]["F4"] = category
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(path)
+    wb.close()
+
+
+def run_inventory_cogs_scenario(temp_root):
+    scenario_dir = temp_root / "inventory_cogs"
+    scenario_dir.mkdir()
+    input_path = scenario_dir / SOURCE.name
+    shutil.copy2(SOURCE, input_path)
+    set_inventory_cogs_scenario(input_path, "All")
+    recalculated = recalculate_with_libreoffice(
+        input_path, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        checks = [
+            ("Profit & Loss", "C3", 200.0),
+            ("Profit & Loss", "D3", 20.0),
+            ("Profit & Loss", "E3", 780.0),
+            ("Profit & Loss", "D4", 10.0),
+            ("Profit & Loss", "E4", 490.0),
+            ("Dashboard", "A7", 1500.0),
+            ("Dashboard", "D7", 200.0),
+            ("Dashboard", "A13", 30.0),
+            ("Dashboard", "G7", 1270.0),
+            ("Dashboard", "D36", 20.0),
+            ("Dashboard", "D37", 10.0),
+        ]
+        for sheet_name, cell_ref, expected in checks:
+            actual = wb[sheet_name][cell_ref].value
+            if actual is None or abs(float(actual)-expected)>0.0001:
+                raise AssertionError(
+                    f"Inventory COGS scenario: {sheet_name}!{cell_ref} expected {expected}, got {actual!r}"
+                )
+    finally:
+        wb.close()
+
+    category_dir = temp_root / "inventory_cogs_category"
+    category_dir.mkdir()
+    category_input = category_dir / SOURCE.name
+    shutil.copy2(SOURCE, category_input)
+    set_inventory_cogs_scenario(category_input, "Rent")
+    category_recalc = recalculate_with_libreoffice(
+        category_input, category_dir / "recalculated", category_dir / "lo-profile"
+    )
+    wb = load_workbook(category_recalc, data_only=True, read_only=True)
+    try:
+        if abs(float(wb["Dashboard"]["D7"].value)-200.0)>0.0001:
+            raise AssertionError("Category filter should retain the selected operating expense.")
+        if abs(float(wb["Dashboard"]["A13"].value or 0))>0.0001:
+            raise AssertionError("COGS should not be allocated to a non-Sales category view.")
+        if abs(float(wb["Dashboard"]["G7"].value)+200.0)>0.0001:
+            raise AssertionError("Non-Sales category result should show selected category result before COGS.")
+    finally:
+        wb.close()
+
+
 def recalculate_with_libreoffice(source_path, output_dir, profile_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [
@@ -375,8 +466,9 @@ def main():
             run_scenario(temp_root, name, movements, checks)
         run_payment_scenario(temp_root)
         run_journal_bank_scenario(temp_root)
+        run_inventory_cogs_scenario(temp_root)
 
-    print("Finance formula checks passed: inventory costing, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
+    print("Finance formula checks passed: inventory costing and COGS integration, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
 
 
 if __name__ == "__main__":
