@@ -7,7 +7,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from finance_logic import summarize_transactions, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows, calculate_tax_balance
+from finance_logic import summarize_transactions, summarize_inventory_cogs, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows, calculate_tax_balance
 BASE=Path(__file__).resolve().parent
 BOOK=BASE/"output"/"business_finance_manager.xlsx"; PDF=BASE/"output"/"business_finance_report.pdf"
 if not BOOK.exists(): raise FileNotFoundError(f"Workbook not found: {BOOK}. Run generate.py first.")
@@ -16,8 +16,11 @@ business_name=str(wb["Settings"]["B7"].value or "Business")
 start_date=wb["Dashboard"]["B4"].value or date(year,1,1); end_date=wb["Dashboard"]["D4"].value or date(year,12,31)
 category=str(wb["Dashboard"]["F4"].value or "All")
 totals,monthly=summarize_transactions(wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True),year,start_date,end_date,category)
+inventory_rows=list(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True))
+cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,year,start_date,end_date,category)
 business_name=escape(business_name); display_category=escape(category)
 income,expenses=totals["income"],totals["expenses"]
+net_result=income-expenses-cogs_total
 def outstanding(sheet):
  total=0.0
  for row in wb[sheet].iter_rows(min_row=3,max_row=204,values_only=True):
@@ -38,7 +41,6 @@ tax_balance=calculate_tax_balance(
  wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True),
  wb["Settings"]["B5"].value,
 )
-inventory_rows=list(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True))
 inventory_issues=validate_inventory(inventory_rows)
 inventory=value_inventory(inventory_rows); inventory_value=sum(x["value"] for x in inventory.values())
 inventory_value_display = f"{currency} {inventory_value:,.2f}" if not inventory_issues else "REVIEW INPUTS"
@@ -48,14 +50,15 @@ validation_issues=[("Inventory",x) for x in inventory_issues]+[("Transactions",x
 styles=getSampleStyleSheet(); styles.add(ParagraphStyle(name="MainTitle",parent=styles["Title"],textColor=colors.HexColor("#17365D"),fontSize=19,alignment=0))
 doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=13*mm,leftMargin=13*mm,topMargin=13*mm,bottomMargin=13*mm); money=lambda n:f"{currency} {n:,.2f}"
 story=[Paragraph(f"{business_name} | Finance Report",styles["MainTitle"]),Paragraph(f"Reporting year: {year} | Currency: {escape(currency)} | Period: {start_date:%d %b %Y} to {end_date:%d %b %Y} | Category: {display_category}",styles["Normal"]),Spacer(1,6*mm)]
-k=Table([["Income","Expenses","Net Result","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(income-expenses),money(ar),money(ap),money(net_pay),money(tax_balance),inventory_value_display]],colWidths=[32*mm]*8)
+k=Table([["Income","Operating Expenses","Inventory COGS","Net Result","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(cogs_total),money(net_result),money(ar),money(ap),money(net_pay),money(tax_balance),inventory_value_display]],colWidths=[28*mm]*9)
 k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),8),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),7)]))
-story += [k,Spacer(1,4*mm),Paragraph("Income and expenses use the selected Dashboard date range and category. Receivables, payables, payroll, tax and inventory figures are workbook-wide totals from all entered rows; they are not filtered by that selection.",styles["Normal"]),Spacer(1,4*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
-rows=[["Month","Income","Expenses","Net Result"]]
+story += [k,Spacer(1,4*mm),Paragraph("Income and operating expenses use the selected Dashboard date range and category. Inventory COGS uses the same date range and is included for All/Sales category views; other category-only results are shown before COGS because inventory rows do not contain transaction categories. Inventory purchase transactions categorized as Inventory are excluded from operating expenses to prevent double-counting. Receivables, payables, payroll, tax and inventory value are workbook-wide totals.",styles["Normal"]),Spacer(1,4*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
+rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
 for m in range(1,13):
- inc,exp=monthly[m]; rows.append([date(year,m,1).strftime("%b"),money(inc),money(exp),money(inc-exp)])
-t=Table(rows,repeatRows=1,colWidths=[35*mm,55*mm,55*mm,55*mm]); t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4472C4")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),0.4,colors.grey),("ALIGN",(1,1),(-1,-1),"RIGHT"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F2F4F7")]),("PADDING",(0,0),(-1,-1),5)]))
-story += [t,Spacer(1,5*mm),Paragraph("Transaction income and expense summaries use the Dashboard date range and category selection. Other balance figures reflect all entered rows. Payroll and tax values are illustrative estimates. This is a management report, not a statutory filing.",styles["Normal"])]
+ inc,exp=monthly[m]; cogs=cogs_monthly[m]
+ rows.append([date(year,m,1).strftime("%b"),money(inc),money(exp),money(cogs),money(inc-exp-cogs)])
+t=Table(rows,repeatRows=1,colWidths=[30*mm,48*mm,48*mm,48*mm,48*mm]); t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4472C4")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),0.4,colors.grey),("ALIGN",(1,1),(-1,-1),"RIGHT"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F2F4F7")]),("PADDING",(0,0),(-1,-1),5)]))
+story += [t,Spacer(1,5*mm),Paragraph("The monthly table shows operating expenses separately from Inventory COGS. Inventory purchase cash transactions should use category Inventory; the cost is recognized in profit when units are sold. Payroll and tax values are illustrative estimates. This is a management report, not a statutory filing.",styles["Normal"])]
 if validation_issues:
     story += [Spacer(1,5*mm),Paragraph("DATA VALIDATION WARNINGS — REVIEW BEFORE USING THIS REPORT",styles["Heading2"])]
     warning_rows=[["Area","Row","Issue"]]
