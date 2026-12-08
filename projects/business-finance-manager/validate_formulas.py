@@ -227,7 +227,7 @@ def main():
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
 
-    print("Finance formula checks passed: weighted average, overselling recovery, invalid purchase cost, missing SKU, invalid date, invalid movement, invalid quantity and out-of-order rows.")
+    print("Finance formula checks passed: weighted average, purchase after sale, overselling recovery, invalid purchase cost, missing SKU, invalid date, invalid movement, invalid quantity and repeated out-of-order rows.")
 
 
 if __name__ == "__main__":
