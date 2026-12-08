@@ -52,6 +52,7 @@ def value_inventory(rows):
     for row in rows:
         if not row or len(row)<6 or not any(v not in (None,"") for v in row[:6]): continue
         dt,sku,item,movement,qty,unit_cost,*rest=row
+        if not isinstance(dt,(date,datetime)): continue
         if not sku or isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0: continue
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0): continue
         s=state.setdefault(str(sku),{"qty":0.0,"value":0.0,"cogs":0.0})
