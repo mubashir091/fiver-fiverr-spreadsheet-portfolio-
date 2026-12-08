@@ -232,9 +232,9 @@ widths(ws,{"A":18,"B":23,"C":16,"D":18,"E":20,"F":20,"G":18,"H":20})
 
 # INVENTORY - moving weighted average demonstration
 ws=sheets["Inventory"]
-title(ws,"A1:J1","INVENTORY & WEIGHTED-AVERAGE VALUATION")
+title(ws,"A1:L1","INVENTORY & WEIGHTED-AVERAGE VALUATION")
 ws["A2"]="Enter purchases and sales as positive quantities. Weighted average unit cost is recalculated by row; enter transactions in date order."
-ws.merge_cells("A2:J2")
+ws.merge_cells("A2:L2")
 for j, value in enumerate(["Date","SKU","Item","Movement","Quantity","Unit Cost","Purchase Value","Sale COGS","Running Qty","Average Cost"], 1): ws.cell(4, j, value)
 header(ws,4,10)
 inv=[(date(YEAR,1,2),"SKU-001","Widget","Purchase",100,8),(date(YEAR,1,15),"SKU-001","Widget","Sale",20,0),(date(YEAR,2,2),"SKU-001","Widget","Purchase",50,10),(date(YEAR,1,4),"SKU-002","Cable","Purchase",40,3),(date(YEAR,1,18),"SKU-002","Cable","Sale",10,0)]
