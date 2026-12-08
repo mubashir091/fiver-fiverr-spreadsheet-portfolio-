@@ -21,10 +21,11 @@ income,expenses=totals["income"],totals["expenses"]
 def outstanding(sheet):
  total=0.0
  for row in wb[sheet].iter_rows(min_row=3,max_row=204,values_only=True):
-  original,paid=row[5],row[6]
-  if isinstance(original,(int,float)) and not isinstance(original,bool):
-   valid_paid=float(paid) if isinstance(paid,(int,float)) and not isinstance(paid,bool) else 0.0
-   total+=max(0.0,float(original)-valid_paid)
+  ref,original,paid=row[0],row[5],row[6]
+  if ref is None or not str(ref).strip(): continue
+  if not isinstance(original,(int,float)) or isinstance(original,bool) or original<=0: continue
+  valid_paid=float(paid) if isinstance(paid,(int,float)) and not isinstance(paid,bool) and paid>=0 else 0.0
+  total+=max(0.0,float(original)-valid_paid)
  return total
 ar,ap=outstanding("Receivables"),outstanding("Payables")
 gross=deductions=0.0
