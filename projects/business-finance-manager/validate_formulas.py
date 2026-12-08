@@ -159,6 +159,50 @@ def main():
                 ("Dashboard", "J10", "REVIEW INPUTS"),
             ],
         ),
+        (
+            "invalid_date",
+            [
+                ("not-a-date", "A", "Widget", "Purchase", 5, 10),
+            ],
+            [
+                ("Inventory", "K5", "INVALID DATE"),
+                ("Inventory", "I5", None),
+                ("Dashboard", "J10", "REVIEW INPUTS"),
+            ],
+        ),
+        (
+            "invalid_movement",
+            [
+                (date(2026, 1, 1), "A", "Widget", "Adjustment", 5, 10),
+            ],
+            [
+                ("Inventory", "K5", "INVALID MOVEMENT"),
+                ("Inventory", "I5", None),
+                ("Dashboard", "J10", "REVIEW INPUTS"),
+            ],
+        ),
+        (
+            "invalid_quantity",
+            [
+                (date(2026, 1, 1), "A", "Widget", "Purchase", 0, 10),
+            ],
+            [
+                ("Inventory", "K5", "INVALID QTY"),
+                ("Inventory", "I5", None),
+                ("Dashboard", "J10", "REVIEW INPUTS"),
+            ],
+        ),
+        (
+            "out_of_order",
+            [
+                (date(2026, 1, 2), "A", "Widget", "Purchase", 5, 2),
+                (date(2026, 1, 1), "A", "Widget", "Purchase", 5, 4),
+            ],
+            [
+                ("Inventory", "K6", "OUT OF ORDER"),
+                ("Dashboard", "J10", "REVIEW INPUTS"),
+            ],
+        ),
     ]
 
     with tempfile.TemporaryDirectory(prefix="finance-formula-check-") as directory:
@@ -166,7 +210,7 @@ def main():
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
 
-    print("Finance formula checks passed: weighted average, overselling recovery, invalid purchase cost and missing SKU.")
+    print("Finance formula checks passed: weighted average, overselling recovery, invalid purchase cost, missing SKU, invalid date, invalid movement, invalid quantity and out-of-order rows.")
 
 
 if __name__ == "__main__":
