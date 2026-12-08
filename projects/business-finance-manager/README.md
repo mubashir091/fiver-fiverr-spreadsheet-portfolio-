@@ -44,7 +44,7 @@ V2 FEATURES
 
 6. Bank statement and reconciliation
 - Statement date, bank reference, description, money in/out and matching Journal Ref.
-- Match Status flags missing references, invalid dates and invalid Money In/Out combinations. Matching remains manual by Journal Ref; it does not automatically compare statement amounts or dates.
+- Match Status flags missing references, invalid dates, invalid Money In/Out combinations and Journal Refs that do not exist in the ledger. Matching remains manual by Journal Ref; it does not automatically compare statement amounts or dates.
 - Match Status highlights whether a reference has been supplied.
 - This is a manual reference-based reconciliation aid. It does not connect to banks, import live feeds or independently prove that amounts and dates match.
 
