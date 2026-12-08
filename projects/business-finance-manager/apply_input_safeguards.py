@@ -12,6 +12,7 @@ if not BOOK.exists():
 wb = load_workbook(BOOK)
 ws = wb["Inventory"]
 ws["K4"] = "Validation Status"
+ws["L4"] = "Value Added to Stock"
 
 for r in range(5, 208):
     if r == 5:
@@ -76,11 +77,22 @@ for r in range(5, 208):
     ws.cell(r, 9, running_qty)
     ws.cell(r, 10, average_cost)
     ws.cell(r, 11, status_formula)
+    stock_value_added = (
+        '=IF(AND(TRIM(B{r})<>"",ISNUMBER(A{r}),ISNUMBER(E{r}),E{r}>0,'
+        'D{r}="Purchase",ISNUMBER(F{r}),F{r}>=0),'
+        'MAX(0,E{r}+MIN(0,{prior_qty}))*F{r},0)'
+    ).format(r=r, prior_qty=prior_qty)
+    ws.cell(r, 12, stock_value_added)
+    ws.cell(r, 12).number_format = ws.cell(r, 7).number_format
     ws.cell(r, 11).alignment = Alignment(horizontal="center")
 
 ws["K4"].font = Font(bold=True, color="FFFFFF")
 ws["K4"].fill = PatternFill("solid", fgColor="4472C4")
+ws["L4"].font = Font(bold=True, color="FFFFFF")
+ws["L4"].fill = PatternFill("solid", fgColor="4472C4")
+ws["L4"].alignment = Alignment(horizontal="center", wrap_text=True)
 ws.column_dimensions["K"].width = 22
+ws.column_dimensions["L"].width = 22
 ws.conditional_formatting.add(
     "K5:K207",
     FormulaRule(
@@ -92,7 +104,7 @@ ws.conditional_formatting.add(
     "I5:I207",
     CellIsRule(operator="lessThan", formula=["0"], fill=PatternFill("solid", fgColor="F4CCCC")),
 )
-ws.tables["InventoryTable"].ref = "A4:K207"
+ws.tables["InventoryTable"].ref = "A4:L207"
 
 inventory_date = DataValidation(
     type="date", operator="between", formula1="DATE(2000,1,1)",
@@ -147,6 +159,20 @@ tx.add_data_validation(tx_date)
 tx_date.add("A3:A1004")
 tx.add_data_validation(tx_amount)
 tx_amount.add("E3:E1004")
+
+dash = wb["Dashboard"]
+dash["J10"] = "=SUM(Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)"
+
+instructions = wb["Instructions"]
+for row in instructions.iter_rows():
+    for cell in row:
+        if isinstance(cell.value, str) and "Enter purchases and sales chronologically." in cell.value:
+            cell.value = (
+                "Enter purchases and sales in date order. Review the Inventory Validation Status column. "
+                "Invalid movements are excluded from stock calculations; overselling is flagged and can "
+                "create negative stock. A later purchase first clears the deficit, and only remaining "
+                "units add value to stock. Correct out-of-order rows before relying on costing."
+            )
 
 dash = wb["Dashboard"]
 start_date = DataValidation(
