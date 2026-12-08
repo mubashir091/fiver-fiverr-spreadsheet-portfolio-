@@ -2,7 +2,7 @@ from collections import defaultdict
 from datetime import date, datetime
 import re
 
-def summarize_transactions(rows, year, start_date=None, end_date=None, category="All"):
+def summarize_transactions(rows, year, start_date=None, end_date=None, category="All", inventory_category="Inventory"):
     if isinstance(start_date, datetime): start_date = start_date.date()
     if isinstance(end_date, datetime): end_date = end_date.date()
     if start_date is not None and not isinstance(start_date, date):
@@ -21,7 +21,7 @@ def summarize_transactions(rows, year, start_date=None, end_date=None, category=
         if end_date and current>end_date: continue
         if category not in ("All",None,"") and cat!=category: continue
         if kind=="Income": totals["income"]+=float(amount); monthly[dt.month][0]+=float(amount)
-        elif kind=="Expense" and cat!="Inventory":
+        elif kind=="Expense" and cat!=inventory_category:
             totals["expenses"]+=float(amount); monthly[dt.month][1]+=float(amount)
     return totals,monthly
 
