@@ -37,8 +37,18 @@ assert "SUMPRODUCT" in wb["Dashboard"]["J10"].value and "REVIEW INPUTS" in wb["D
 assert any("A3:A1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction date validation missing"
 assert any("E3:E1004" in str(dv.sqref) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction amount validation missing"
 for sheet_name in ("Receivables","Payables"):
-    paid_rules=[dv for dv in wb[sheet_name].data_validations.dataValidation if "G3:G204" in str(dv.sqref)]
+    sheet = wb[sheet_name]
+    paid_rules=[dv for dv in sheet.data_validations.dataValidation if "G3:G204" in str(dv.sqref)]
     assert len(paid_rules)==1 and paid_rules[0].type=="custom",f"{sheet_name} should have one combined paid-amount validation rule"
+    for column, cell_range in (("C","C3:C204"),("D","D3:D204"),("J","J3:J204")):
+        date_rules=[dv for dv in sheet.data_validations.dataValidation if cell_range in str(dv.sqref)]
+        assert len(date_rules)==1, f"{sheet_name} {column} date validation is missing"
+    assert "MISSING DUE DATE" in sheet["I3"].value and "OVERPAID" in sheet["I3"].value, f"{sheet_name} status formula must flag missing due dates and overpayments"
+    assert "MISSING PAYMENT DATE" in sheet["I3"].value, f"{sheet_name} status formula must require a date for recorded payments"
+assert "SUMPRODUCT" in wb["Dashboard"]["J7"].value, "Receivables KPI must include only referenced, valid balances"
+assert "SUMPRODUCT" in wb["Dashboard"]["A10"].value, "Payables KPI must include only referenced, valid balances"
+for sheet_name, cell_range in (("Journal","A5:A504"),("Bank Statement","A3:A202"),("Payroll","A3:A204")):
+    assert any(cell_range in str(dv.sqref) for dv in wb[sheet_name].data_validations.dataValidation), f"{sheet_name} date validation is missing"
 assert any("B4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation) and any("D4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard date-range validation missing"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
