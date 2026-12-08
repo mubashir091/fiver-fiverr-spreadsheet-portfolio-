@@ -44,7 +44,7 @@ tax_balance=calculate_tax_balance(
 inventory_issues=validate_inventory(inventory_rows)
 inventory=value_inventory(inventory_rows); inventory_value=sum(x["value"] for x in inventory.values())
 inventory_value_display = f"{currency} {inventory_value:,.2f}" if not inventory_issues else "REVIEW INPUTS"
-net_result_display = money(net_result) if not inventory_issues else "REVIEW INPUTS"
+net_result_display = f"{currency} {net_result:,.2f}" if not inventory_issues else "REVIEW INPUTS"
 transaction_issues=validate_transaction_rows(wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True))
 payment_issues=validate_payment_rows(wb["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True),"invoice")+validate_payment_rows(wb["Payables"].iter_rows(min_row=3,max_row=204,values_only=True),"bill")
 validation_issues=[("Inventory",x) for x in inventory_issues]+[("Transactions",x) for x in transaction_issues]+[("Receivables/Payables",x) for x in payment_issues]
