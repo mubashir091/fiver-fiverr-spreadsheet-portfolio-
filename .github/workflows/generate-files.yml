@@ -129,7 +129,9 @@ jobs:
 
       - name: Generate Business Finance Manager
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
-        run: python projects/business-finance-manager/generate.py
+        run: |
+          python projects/business-finance-manager/generate.py
+          python projects/business-finance-manager/apply_input_safeguards.py
 
       - name: Export Business Finance Manager PDF
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
