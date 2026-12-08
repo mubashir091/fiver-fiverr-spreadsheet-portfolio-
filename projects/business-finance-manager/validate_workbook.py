@@ -43,6 +43,11 @@ assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "INDEX" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
 assert "E7*F7" in wb["Inventory"]["G7"].value and "<0" in wb["Inventory"]["J7"].value and "F7" in wb["Inventory"]["J7"].value,"Inventory purchase value must remain gross while average cost clears prior stock deficits correctly"
+assert "MISSING SKU" in wb["Inventory"]["K5"].value and "TRIM(B5)" in wb["Inventory"]["K5"].value,"Inventory status must flag missing or whitespace-only SKUs"
+assert "ISNUMBER(A6)" in wb["Inventory"]["G6"].value and "ISNUMBER(F6)" in wb["Inventory"]["G6"].value,"Invalid-date or invalid-cost purchases must not be valued"
+assert "ISNUMBER(A6)" in wb["Inventory"]["H6"].value and "ISNUMBER(E6)" in wb["Inventory"]["H6"].value and "MIN(E6" in wb["Inventory"]["H6"].value,"Sale COGS must ignore invalid rows and cost only available stock"
+assert "ISNUMBER(A6)" in wb["Inventory"]["I6"].value and "E6>0" in wb["Inventory"]["I6"].value,"Running stock must ignore invalid movement rows"
+assert "ISNUMBER(F6)" in wb["Inventory"]["J6"].value,"Average cost must ignore purchases with invalid unit costs"
 assert "$B$5:$B$5" in wb["Inventory"]["I6"].value,"SKU-specific running quantity formula missing"
 assert len(wb["Journal"].tables)>0 and len(wb["Transactions"].tables)>0,"Expected tables missing"
 totals={}
