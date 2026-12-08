@@ -15,15 +15,20 @@ class FinanceLogicTests(unittest.TestCase):
         self.assertEqual(summarize_transactions(rows,2026,date(2026,2,1),date(2026,2,28),"Sales")[0],{"income":40.0,"expenses":0.0})
     def test_inventory_cogs_is_summarized_by_date_and_category(self):
         rows=[
-            (date(2026,1,1),"A","Widget","Sale",2,0,0,20),
-            (date(2026,2,1),"B","Cable","Sale",3,0,0,15),
-            (date(2027,1,1),"C","Other","Sale",1,0,0,9),
+            (date(2025,12,1),"C","Other","Purchase",10,4),
+            (date(2026,1,1),"A","Widget","Purchase",10,10),
+            (date(2026,1,2),"A","Widget","Sale",2,0),
+            (date(2026,2,1),"B","Cable","Purchase",10,5),
+            (date(2026,2,2),"B","Cable","Sale",3,0),
+            (date(2026,3,1),"C","Other","Sale",2,0),
+            (date(2027,1,1),"D","Future","Purchase",5,2),
         ]
         total,monthly=summarize_inventory_cogs(rows,2026,date(2026,1,1),date(2026,12,31),"All")
-        self.assertEqual(total,35.0)
+        self.assertEqual(total,43.0)
         self.assertEqual(monthly[1],20.0)
         self.assertEqual(monthly[2],15.0)
-        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Sales")[0],35.0)
+        self.assertEqual(monthly[3],8.0)
+        self.assertEqual(summarize_inventory_cogs(rows,2026,category="Sales")[0],43.0)
         self.assertEqual(summarize_inventory_cogs(rows,2026,category="Rent")[0],0.0)
 
     def test_inventory_purchase_cash_expense_is_not_double_counted(self):
