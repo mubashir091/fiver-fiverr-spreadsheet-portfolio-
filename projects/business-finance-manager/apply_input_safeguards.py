@@ -2,6 +2,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.table import TableColumn
 from openpyxl.formatting.rule import FormulaRule, CellIsRule
 
 BASE = Path(__file__).resolve().parent
@@ -104,7 +105,14 @@ ws.conditional_formatting.add(
     "I5:I207",
     CellIsRule(operator="lessThan", formula=["0"], fill=PatternFill("solid", fgColor="F4CCCC")),
 )
-ws.tables["InventoryTable"].ref = "A4:L207"
+inventory_table = ws.tables["InventoryTable"]
+inventory_table.ref = "A4:L207"
+inventory_table.tableColumns = [
+    TableColumn(id=column, name=str(ws.cell(4, column).value))
+    for column in range(1, 13)
+]
+if inventory_table.autoFilter is not None:
+    inventory_table.autoFilter.ref = inventory_table.ref
 
 inventory_date = DataValidation(
     type="date", operator="between", formula1="DATE(2000,1,1)",
