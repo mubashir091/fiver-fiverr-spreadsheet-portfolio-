@@ -29,6 +29,7 @@ V2 FEATURES
 - Chart of Accounts with account codes, types and normal balances.
 - General Journal with debit and credit columns.
 - Entry Check flags missing journal references, dates or accounts; invalid/negative amounts; lines with both debit and credit or neither; and journal references whose total debits do not equal total credits.
+- Total debits, total credits, their difference and an overall BALANCED/CHECK TOTALS result are displayed below the 500-line input table.
 - Sample journal entries demonstrate balanced posting.
 - Users must enter both sides of each journal transaction and preserve the journal reference.
 
@@ -180,4 +181,4 @@ REPORT FILTER SCOPE
 
 The Dashboard date range and category filter apply to transaction income, expenses, net result and the monthly chart. Receivables, payables, payroll, tax and inventory KPIs are workbook-wide totals or balances from all entered rows; they are not filtered by the Dashboard selection. The PDF report labels this distinction explicitly.
 
-The Settings sheet validates the three-character currency code and displays the default tax rate as a percentage. Inventory movement quantity and unit cost cells include input controls. The workbook also validates transaction dates and positive amounts, invoice/bill amounts and payments, and Dashboard date-range order. Formula-based input warnings are helpful safeguards, but users should review the PDF validation report before relying on figures.
+The Settings sheet validates the reporting year, three-letter currency code, default tax rate and non-negative opening cash balance. Its editable transaction categories feed the Transactions dropdown and Dashboard category filter. Inventory movement quantity and unit cost cells include input controls. The workbook also validates transaction dates and positive amounts, invoice/bill amounts and payments, and Dashboard date-range order. Formula-based input warnings are helpful safeguards, but users should review the PDF validation report before relying on figures.
