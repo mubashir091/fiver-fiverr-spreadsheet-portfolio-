@@ -29,6 +29,8 @@ for name in ("Receivables","Payables"):
     paid=DataValidation(type="decimal",operator="greaterThanOrEqual",formula1="0",allow_blank=True)
     sh.add_data_validation(original); original.add("F3:F204")
     sh.add_data_validation(paid); paid.add("G3:G204")
+    no_overpay=DataValidation(type="custom",formula1='=OR(G3="",AND(ISNUMBER(G3),G3>=0,G3<=F3))',allow_blank=True)
+    sh.add_data_validation(no_overpay); no_overpay.add("G3:G204")
     sh.conditional_formatting.add("G3:G204",FormulaRule(formula=['AND($A3<>"",$G3>$F3)'],fill=PatternFill("solid",fgColor="FCE4D6")))
 tx=wb["Transactions"]
 dv=DataValidation(type="date",operator="between",formula1="DATE(2000,1,1)",formula2="DATE(2100,12,31)",allow_blank=True)
