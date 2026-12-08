@@ -171,7 +171,7 @@ for row in instructions.iter_rows():
                 "Enter purchases and sales in date order. Review the Inventory Validation Status column. "
                 "Invalid movements are excluded from stock calculations; overselling is flagged and can "
                 "create negative stock. A later purchase first clears the deficit, and only remaining "
-                "units add value to stock. Correct out-of-order rows before relying on costing."
+                "units add value to stock. The Dashboard and PDF show REVIEW INPUTS while any inventory warning remains. Correct out-of-order rows before relying on costing."
             )
 
 dash = wb["Dashboard"]
