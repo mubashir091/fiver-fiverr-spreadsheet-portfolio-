@@ -155,6 +155,18 @@ def run_journal_bank_scenario(temp_root):
             actual = wb["Journal"].cell(row_number, 8).value
             if actual != expected:
                 raise AssertionError(f"Journal H{row_number}: expected {expected!r}, got {actual!r}")
+        journal_debits = wb["Journal"]["E505"].value
+        journal_credits = wb["Journal"]["F505"].value
+        journal_difference = wb["Journal"]["G505"].value
+        journal_status = wb["Journal"]["H505"].value
+        if abs(float(journal_debits) - float(journal_credits)) > 0.0001:
+            raise AssertionError(
+                f"Journal totals do not balance: debit={journal_debits!r}, credit={journal_credits!r}"
+            )
+        if abs(float(journal_difference or 0)) > 0.0001 or journal_status != "BALANCED":
+            raise AssertionError(
+                f"Journal total status incorrect: difference={journal_difference!r}, status={journal_status!r}"
+            )
         for row_number, expected in ((3, "CHECK AMOUNT"), (4, "MISSING BANK REF"), (5, "UNMATCHED"), (6, "MATCHED"), (7, "JOURNAL REF NOT FOUND")):
             actual = wb["Bank Statement"].cell(row_number, 7).value
             if actual != expected:
