@@ -49,6 +49,9 @@ assert wb["Dashboard"]["J7"].value=="=SUM(Receivables!$H$3:$H$204)", "Receivable
 assert wb["Dashboard"]["A10"].value=="=SUM(Payables!$H$3:$H$204)", "Payables KPI must total only validated balance cells"
 for sheet_name, cell_range in (("Journal","A5:A504"),("Bank Statement","A3:A202"),("Payroll","A3:A204")):
     assert any(cell_range in str(dv.sqref) for dv in wb[sheet_name].data_validations.dataValidation), f"{sheet_name} date validation is missing"
+assert any("C5:C16" in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), "Tax rate validation is missing"
+for cell_range in ("B5:B16", "E5:E16", "G5:G16"):
+    assert any(cell_range in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), f"Tax amount validation is missing for {cell_range}"
 assert any("B4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation) and any("D4" in str(dv.sqref) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard date-range validation missing"
 assert "FinanceCategories" in wb.defined_names and "FinanceDashboardCategories" in wb.defined_names,"Reusable category named ranges are missing"
 assert len([wb["Settings"].cell(r,5).value for r in range(3,13) if wb["Settings"].cell(r,5).value])==10,"Editable category list is incomplete"
