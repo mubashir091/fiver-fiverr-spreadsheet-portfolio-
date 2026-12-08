@@ -187,6 +187,42 @@ for name in ("Receivables", "Payables"):
         ),
     )
 
+journal = wb["Journal"]
+for column, other_column in (("E", "F"), ("F", "E")):
+    rule = DataValidation(
+        type="custom",
+        formula1=f'=OR({column}5="",AND(ISNUMBER({column}5),{column}5>=0,NOT(AND({column}5>0,{other_column}5>0))))',
+        allow_blank=True,
+    )
+    rule.showErrorMessage = True
+    rule.errorTitle = "Invalid journal amount"
+    rule.error = "Enter a zero-or-greater amount in either Debit or Credit, not both."
+    journal.add_data_validation(rule)
+    rule.add(f"{column}5:{column}504")
+
+bank = wb["Bank Statement"]
+for column, other_column in (("D", "E"), ("E", "D")):
+    rule = DataValidation(
+        type="custom",
+        formula1=f'=OR({column}3="",AND(ISNUMBER({column}3),{column}3>=0,NOT(AND({column}3>0,{other_column}3>0))))',
+        allow_blank=True,
+    )
+    rule.showErrorMessage = True
+    rule.errorTitle = "Invalid bank statement amount"
+    rule.error = "Enter a zero-or-greater amount in either Money In or Money Out, not both."
+    bank.add_data_validation(rule)
+    rule.add(f"{column}3:{column}202")
+
+payroll = wb["Payroll"]
+gross_pay = DataValidation(
+    type="decimal", operator="greaterThanOrEqual", formula1="0", allow_blank=True,
+)
+gross_pay.showErrorMessage = True
+gross_pay.errorTitle = "Invalid gross pay"
+gross_pay.error = "Gross pay must be zero or greater."
+payroll.add_data_validation(gross_pay)
+gross_pay.add("E3:E204")
+
 tax = wb["Tax"]
 tax_rate = DataValidation(
     type="decimal", operator="between", formula1="0", formula2="1",
