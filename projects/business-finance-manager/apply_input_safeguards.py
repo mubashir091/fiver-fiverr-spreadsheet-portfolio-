@@ -3,6 +3,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import TableColumn
+from openpyxl.worksheet.filters import AutoFilter
 from openpyxl.formatting.rule import FormulaRule, CellIsRule
 
 BASE = Path(__file__).resolve().parent
@@ -111,7 +112,9 @@ inventory_table.tableColumns = [
     TableColumn(id=column, name=str(ws.cell(4, column).value))
     for column in range(1, 13)
 ]
-if inventory_table.autoFilter is not None:
+if inventory_table.autoFilter is None:
+    inventory_table.autoFilter = AutoFilter(ref=inventory_table.ref)
+else:
     inventory_table.autoFilter.ref = inventory_table.ref
 
 inventory_date = DataValidation(
