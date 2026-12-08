@@ -148,6 +148,51 @@ def validate_payment_rows(rows, label="invoice"):
 
     return issues
 
+def calculate_tax_balance(rows, default_rate):
+    """Calculate the tax worksheet balance, resolving its Settings-linked rate."""
+    if (
+        isinstance(default_rate, bool)
+        or not isinstance(default_rate, (int, float))
+        or not 0 <= default_rate <= 1
+    ):
+        default_rate = 0.0
+
+    total = 0.0
+    for row in rows:
+        if not row or len(row) < 7:
+            continue
+        base, rate, input_tax, paid = row[1], row[2], row[4], row[6]
+        if isinstance(base, bool) or not isinstance(base, (int, float)):
+            continue
+
+        if isinstance(rate, (int, float)) and not isinstance(rate, bool):
+            effective_rate = float(rate)
+        elif isinstance(rate, str) and rate.strip().upper() == "=SETTINGS!$B$5":
+            effective_rate = float(default_rate)
+        else:
+            continue
+
+        if not 0 <= effective_rate <= 1:
+            continue
+        valid_input_tax = (
+            float(input_tax)
+            if isinstance(input_tax, (int, float))
+            and not isinstance(input_tax, bool)
+            and input_tax >= 0
+            else 0.0
+        )
+        valid_paid = (
+            float(paid)
+            if isinstance(paid, (int, float))
+            and not isinstance(paid, bool)
+            and paid >= 0
+            else 0.0
+        )
+        total += float(base) * effective_rate - valid_input_tax - valid_paid
+
+    return total
+
+
 def validate_currency_code(value):
     """Return a normalized three-letter currency code or raise a clear error."""
     code = str(value or "").strip().upper()
