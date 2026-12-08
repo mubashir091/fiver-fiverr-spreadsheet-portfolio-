@@ -47,7 +47,7 @@ def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, categor
         if movement not in ("Purchase","Sale") or isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0:
             continue
         current=dt.date() if isinstance(dt,datetime) else dt
-        if current.year!=int(year): continue
+        if current.year>int(year) or (end_date and current>end_date): continue
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0):
             continue
         sku_state=state.setdefault(str(sku),{"qty":0.0,"value":0.0})
@@ -62,7 +62,7 @@ def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, categor
             cogs=sold*average
             sku_state["qty"]-=float(qty)
             sku_state["value"]=max(0.0,sku_state["value"]-cogs)
-            if (start_date is None or current>=start_date) and (end_date is None or current<=end_date):
+            if current.year==int(year) and (start_date is None or current>=start_date) and (end_date is None or current<=end_date):
                 monthly[current.month]+=cogs
     return sum(monthly.values()),monthly
 
