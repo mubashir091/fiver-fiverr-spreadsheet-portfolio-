@@ -21,8 +21,35 @@ def summarize_transactions(rows, year, start_date=None, end_date=None, category=
         if end_date and current>end_date: continue
         if category not in ("All",None,"") and cat!=category: continue
         if kind=="Income": totals["income"]+=float(amount); monthly[dt.month][0]+=float(amount)
-        elif kind=="Expense": totals["expenses"]+=float(amount); monthly[dt.month][1]+=float(amount)
+        elif kind=="Expense" and cat!="Inventory":
+            totals["expenses"]+=float(amount); monthly[dt.month][1]+=float(amount)
     return totals,monthly
+
+def summarize_inventory_cogs(rows, year, start_date=None, end_date=None, category="All"):
+    """Sum sale COGS by month; category filters can include COGS only for All or Sales."""
+    if isinstance(start_date, datetime): start_date=start_date.date()
+    if isinstance(end_date, datetime): end_date=end_date.date()
+    if start_date is not None and not isinstance(start_date,date):
+        raise ValueError("Dashboard start date must be a valid date.")
+    if end_date is not None and not isinstance(end_date,date):
+        raise ValueError("Dashboard end date must be a valid date.")
+    if start_date and end_date and start_date>end_date:
+        raise ValueError("Dashboard start date must be on or before the end date.")
+    monthly=defaultdict(float)
+    if category not in ("All","Sales",None,""):
+        return 0.0,monthly
+    total=0.0
+    for row in rows:
+        if not row or len(row)<8: continue
+        dt,sku,item,movement,qty,unit_cost,purchase_value,cogs,*rest=row
+        if not isinstance(dt,(date,datetime)) or isinstance(cogs,bool) or not isinstance(cogs,(int,float)) or cogs<0:
+            continue
+        if movement!="Sale" or dt.year!=int(year): continue
+        current=dt.date() if isinstance(dt,datetime) else dt
+        if start_date and current<start_date: continue
+        if end_date and current>end_date: continue
+        total+=float(cogs); monthly[dt.month]+=float(cogs)
+    return total,monthly
 
 def validate_inventory(rows):
     """Return actionable inventory input issues without counting invalid movements."""
