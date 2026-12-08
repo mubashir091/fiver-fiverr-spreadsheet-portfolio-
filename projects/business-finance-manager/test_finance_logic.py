@@ -76,6 +76,15 @@ class FinanceLogicTests(unittest.TestCase):
     def test_out_of_order_inventory_is_flagged(self):
         rows=[(date(2026,2,1),"A","A","Purchase",5,2),(date(2026,1,1),"A","A","Purchase",5,4)]
         self.assertTrue(any("Out-of-order" in x["issue"] for x in validate_inventory(rows)))
+
+    def test_multiple_rows_before_latest_inventory_date_are_flagged(self):
+        rows=[
+            (date(2026,2,1),"A","A","Purchase",5,2),
+            (date(2026,1,1),"A","A","Purchase",5,4),
+            (date(2026,1,15),"A","A","Purchase",5,3),
+        ]
+        issues=[x for x in validate_inventory(rows) if "Out-of-order" in x["issue"]]
+        self.assertEqual([x["row"] for x in issues],[6,7])
     def test_reversed_dashboard_dates_raise_error(self):
         with self.assertRaises(ValueError):
             summarize_transactions([],2026,date(2026,12,31),date(2026,1,1))
