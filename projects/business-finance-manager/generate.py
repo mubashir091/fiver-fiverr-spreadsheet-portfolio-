@@ -386,7 +386,7 @@ widths(ws,{"A":17,"B":20,"C":20,"D":20,"E":18,"F":20,"G":15})
 
 # PROFIT & LOSS, CASH FLOW
 ws=sheets["Profit & Loss"]
-title(ws,"A1:F1","PROFIT & LOSS")
+title(ws,"A1:G1","PROFIT & LOSS")
 ws.append(["Month","Income","Operating Expenses","Inventory COGS","Net Profit","Profit Margin","Expense Ratio"]);header(ws,2,7)
 for m in range(1,13):
     r=m+2
@@ -403,6 +403,11 @@ for m in range(1,13):
     for c in (2,3,4,5):ws.cell(r,c).number_format=CUR_FMT
     for c in (6,7):ws.cell(r,c).number_format="0.0%"
 table(ws,"PLTable","A2:G14")
+ws.merge_cells("A16:G16")
+ws["A16"]="Inventory purchase cash transactions categorized as Inventory are excluded from operating expenses; COGS is recognized when stock is sold. Review Inventory validation warnings before relying on net profit."
+ws["A16"].font=Font(italic=True,color=GREY)
+ws["A16"].alignment=Alignment(wrap_text=True,vertical="center")
+ws.row_dimensions[16].height=34
 ws=sheets["Cash Flow"]
 title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
@@ -426,7 +431,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","FILTERED NET RESULT","=A7-D7-A13"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4="Sales"),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<="&$D$4),0)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$E$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<="&$D$4),0)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
@@ -444,7 +449,7 @@ for m in range(1,13):
     ws.cell(r,1,f"=DATE(YEAR($B$4),{m},1)")
     ws.cell(r,2,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
     ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>Inventory",Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<="&MIN($D$4,EOMONTH(A{r},0)))')
-    ws.cell(r,4,f'=IF(OR($F$4="All",$F$4="Sales"),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<="&MIN($D$4,EOMONTH(A{r},0))),0)')
+    ws.cell(r,4,f'=IF(OR($F$4="All",$F$4=Settings!$E$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<="&MIN($D$4,EOMONTH(A{r},0))),0)')
     ws.cell(r,1).number_format="mmm"
     for col in (2,3,4): ws.cell(r,col).number_format=CUR_FMT
 for col,width in (("A",18),("B",18),("C",18)):
@@ -455,7 +460,7 @@ chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
 chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
-ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All/Sales filters; category-specific results for other categories are shown before COGS. Inventory purchase transactions are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
+ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the first editable Settings category (the sales category); category-specific results for other categories are shown before COGS. Inventory purchase transactions are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
 widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
 
