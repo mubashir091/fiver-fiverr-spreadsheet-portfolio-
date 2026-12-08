@@ -95,6 +95,29 @@ class FinanceLogicTests(unittest.TestCase):
         rows=[("INV-1","Client",date(2026,1,1),date(2026,1,5),"Work",100,120)]
         self.assertTrue(any("Overpayment" in x["issue"] for x in validate_payment_rows(rows)))
 
+    def test_payment_dates_are_validated(self):
+        rows=[("INV-1","Client",None,None,"Work",100,20,None,None,None)]
+        issues=validate_payment_rows(rows)
+        self.assertTrue(any(x["issue"]=="Missing or invalid issue date" for x in issues))
+        self.assertTrue(any(x["issue"]=="Missing or invalid due date" for x in issues))
+        self.assertTrue(any(x["issue"]=="Missing or invalid last payment date" for x in issues))
+
+    def test_due_date_cannot_precede_issue_date(self):
+        rows=[("INV-1","Client",date(2026,1,10),date(2026,1,5),"Work",100,0)]
+        self.assertTrue(any(x["issue"]=="Due date is before issue date" for x in validate_payment_rows(rows)))
+
+    def test_last_payment_date_cannot_precede_issue_date(self):
+        rows=[("INV-1","Client",date(2026,1,10),date(2026,1,20),"Work",100,20,None,None,date(2026,1,5))]
+        self.assertTrue(any(x["issue"]=="Last payment date is before issue date" for x in validate_payment_rows(rows)))
+
+    def test_last_payment_date_required_when_payment_recorded(self):
+        rows=[("INV-1","Client",date(2026,1,1),date(2026,1,5),"Work",100,20)]
+        self.assertTrue(any("last payment date" in x["issue"] for x in validate_payment_rows(rows)))
+
+    def test_valid_receivable_or_payable_dates_pass(self):
+        rows=[("INV-1","Client",date(2026,1,1),date(2026,1,5),"Work",100,20,None,None,date(2026,1,3))]
+        self.assertEqual(validate_payment_rows(rows),[])
+
     def test_whitespace_invoice_reference_is_flagged(self):
         rows=[("   ","Client",date(2026,1,1),date(2026,1,5),"Work",100,0)]
         self.assertTrue(any("Missing invoice reference" in x["issue"] for x in validate_payment_rows(rows)))
