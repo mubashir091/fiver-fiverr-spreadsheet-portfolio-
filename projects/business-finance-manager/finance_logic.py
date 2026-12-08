@@ -5,6 +5,10 @@ import re
 def summarize_transactions(rows, year, start_date=None, end_date=None, category="All"):
     if isinstance(start_date, datetime): start_date = start_date.date()
     if isinstance(end_date, datetime): end_date = end_date.date()
+    if start_date is not None and not isinstance(start_date, date):
+        raise ValueError("Dashboard start date must be a valid date.")
+    if end_date is not None and not isinstance(end_date, date):
+        raise ValueError("Dashboard end date must be a valid date.")
     if start_date and end_date and start_date > end_date:
         raise ValueError("Dashboard start date must be on or before the end date.")
     totals={"income":0.0,"expenses":0.0}; monthly=defaultdict(lambda:[0.0,0.0])
@@ -21,15 +25,15 @@ def summarize_transactions(rows, year, start_date=None, end_date=None, category=
     return totals,monthly
 
 def validate_inventory(rows):
-    """Return actionable inventory input issues without silently hiding stock deficits."""
+    """Return actionable inventory input issues without counting invalid movements."""
     issues=[]; last_date={}; stock=defaultdict(float)
     for index,row in enumerate(rows, start=5):
         if not row or len(row)<6 or not any(v not in (None,"") for v in row[:6]): continue
         dt,sku,item,movement,qty,unit_cost,*rest=row
-        if not sku and not any(v not in (None,"") for v in row): continue
-        if not sku:
+        sku_text=str(sku).strip() if sku is not None else ""
+        if not sku_text:
             issues.append({"row":index,"sku":"","issue":"Missing SKU"}); continue
-        sku=str(sku).strip()
+        sku=str(sku)
         if not isinstance(dt,(date,datetime)):
             issues.append({"row":index,"sku":sku,"issue":"Missing or invalid movement date"}); continue
         current=dt.date() if isinstance(dt,datetime) else dt
@@ -41,7 +45,7 @@ def validate_inventory(rows):
         if isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0:
             issues.append({"row":index,"sku":sku,"issue":"Quantity must be a positive number"}); continue
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0):
-            issues.append({"row":index,"sku":sku,"issue":"Purchase unit cost must be zero or greater"})
+            issues.append({"row":index,"sku":sku,"issue":"Purchase unit cost must be zero or greater"}); continue
         if movement=="Sale" and qty>stock[sku]:
             issues.append({"row":index,"sku":sku,"issue":f"Overselling: sale quantity {qty:g} exceeds available stock {stock[sku]:g}"})
         stock[sku] += qty if movement=="Purchase" else -qty
@@ -53,7 +57,9 @@ def value_inventory(rows):
         if not row or len(row)<6 or not any(v not in (None,"") for v in row[:6]): continue
         dt,sku,item,movement,qty,unit_cost,*rest=row
         if not isinstance(dt,(date,datetime)): continue
-        if not sku or isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0: continue
+        if sku is None or not str(sku).strip(): continue
+        if movement not in ("Purchase","Sale"): continue
+        if isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0: continue
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0): continue
         s=state.setdefault(str(sku),{"qty":0.0,"value":0.0,"cogs":0.0})
         if movement=="Purchase":
@@ -61,7 +67,7 @@ def value_inventory(rows):
             # Only units remaining after that deficit carry inventory value.
             valued_qty=max(0.0, float(qty)+s["qty"])
             s["value"]+=valued_qty*float(unit_cost); s["qty"]+=float(qty)
-        elif movement=="Sale":
+        else:
             available=max(0.0,s["qty"]); sold=min(float(qty),available)
             avg=s["value"]/s["qty"] if s["qty"]>0 else 0.0
             cogs=sold*avg; s["qty"]-=float(qty); s["value"]=max(0.0,s["value"]-cogs); s["cogs"]+=cogs
