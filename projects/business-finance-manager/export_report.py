@@ -22,7 +22,9 @@ def outstanding(sheet):
  total=0.0
  for row in wb[sheet].iter_rows(min_row=3,max_row=204,values_only=True):
   original,paid=row[5],row[6]
-  if isinstance(original,(int,float)): total+=max(0,float(original)-(float(paid) if isinstance(paid,(int,float)) else 0))
+  if isinstance(original,(int,float)) and not isinstance(original,bool):
+   valid_paid=float(paid) if isinstance(paid,(int,float)) and not isinstance(paid,bool) else 0.0
+   total+=max(0.0,float(original)-valid_paid)
  return total
 ar,ap=outstanding("Receivables"),outstanding("Payables")
 gross=deductions=0.0
