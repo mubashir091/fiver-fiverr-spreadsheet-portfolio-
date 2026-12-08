@@ -55,6 +55,7 @@ assert "COUNTA(A5:F5)" in wb["Journal"]["H5"].value and "IFERROR" in wb["Journal
 for cell_range in ("D3:D202", "E3:E202"):
     assert any(cell_range in str(dv.sqref) for dv in wb["Bank Statement"].data_validations.dataValidation), f"Bank statement amount validation missing for {cell_range}"
 assert "CHECK AMOUNT" in wb["Bank Statement"]["G3"].value and "MISSING BANK REF" in wb["Bank Statement"]["G3"].value, "Bank statement amount/reference checks are missing"
+assert "COUNTIF(Journal!$B$5:$B$504,F3)" in wb["Bank Statement"]["G3"].value and "JOURNAL REF NOT FOUND" in wb["Bank Statement"]["G3"].value, "Bank statement must verify that a manually entered Journal Ref exists"
 assert any("E3:E204" in str(dv.sqref) for dv in wb["Payroll"].data_validations.dataValidation), "Payroll gross pay validation is missing"
 assert any("C5:C16" in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), "Tax rate validation is missing"
 for cell_range in ("B5:B16", "E5:E16", "G5:G16"):
