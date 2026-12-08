@@ -85,22 +85,67 @@ def validate_transaction_rows(rows):
         if isinstance(amount,bool) or not isinstance(amount,(int,float)) or amount<=0: issues.append({"row":index,"issue":"Amount must be a positive number"})
     return issues
 
+def _as_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return None
+
+
 def validate_payment_rows(rows, label="invoice"):
-    issues=[]
-    for index,row in enumerate(rows,start=3):
-        # AR/AP rows contain calculated Balance and Status formulas even when
-        # the input cells are empty. Only columns A:G determine whether a row is used.
-        if not row or not any(v not in (None,"") for v in row[:7]): continue
-        ref=row[0] if len(row)>0 else None
-        original=row[5] if len(row)>5 else None
-        paid=row[6] if len(row)>6 else None
-        if ref is None or not str(ref).strip(): issues.append({"row":index,"issue":f"Missing {label} reference"})
-        if isinstance(original,bool) or not isinstance(original,(int,float)) or original<=0:
-            issues.append({"row":index,"issue":"Original amount must be greater than zero"}); continue
-        if paid in (None,""): paid=0
-        if isinstance(paid,bool) or not isinstance(paid,(int,float)) or paid<0:
-            issues.append({"row":index,"issue":"Amount paid must be zero or greater"})
-        elif paid>original: issues.append({"row":index,"issue":"Overpayment exceeds the original amount"})
+    """Validate AR/AP references, dates and payment amounts for populated input rows."""
+    issues = []
+    for index, row in enumerate(rows, start=3):
+        # Balance and Status are formula columns; only the input columns determine
+        # whether this is a populated record.
+        if not row or not any(v not in (None, "") for v in row[:7]) and not any(
+            v not in (None, "") for v in row[9:10]
+        ):
+            continue
+
+        ref = row[0] if len(row) > 0 else None
+        issue_raw = row[2] if len(row) > 2 else None
+        due_raw = row[3] if len(row) > 3 else None
+        original = row[5] if len(row) > 5 else None
+        paid = row[6] if len(row) > 6 else None
+        last_payment_raw = row[9] if len(row) > 9 else None
+
+        if ref is None or not str(ref).strip():
+            issues.append({"row": index, "issue": f"Missing {label} reference"})
+
+        issue_date = _as_date(issue_raw)
+        due_date = _as_date(due_raw)
+        last_payment_date = _as_date(last_payment_raw)
+
+        if issue_date is None:
+            issues.append({"row": index, "issue": "Missing or invalid issue date"})
+        if due_date is None:
+            issues.append({"row": index, "issue": "Missing or invalid due date"})
+        elif issue_date is not None and due_date < issue_date:
+            issues.append({"row": index, "issue": "Due date is before issue date"})
+
+        if isinstance(original, bool) or not isinstance(original, (int, float)) or original <= 0:
+            issues.append({"row": index, "issue": "Original amount must be greater than zero"})
+
+        if paid in (None, ""):
+            paid = 0
+        if isinstance(paid, bool) or not isinstance(paid, (int, float)) or paid < 0:
+            issues.append({"row": index, "issue": "Amount paid must be zero or greater"})
+        elif isinstance(original, (int, float)) and not isinstance(original, bool) and paid > original:
+            issues.append({"row": index, "issue": "Overpayment exceeds the original amount"})
+
+        if isinstance(paid, (int, float)) and not isinstance(paid, bool) and paid > 0:
+            if last_payment_date is None:
+                issues.append({"row": index, "issue": "Missing or invalid last payment date"})
+            elif issue_date is not None and last_payment_date < issue_date:
+                issues.append({"row": index, "issue": "Last payment date is before issue date"})
+        elif last_payment_raw not in (None, ""):
+            if last_payment_date is None:
+                issues.append({"row": index, "issue": "Invalid last payment date"})
+            elif issue_date is not None and last_payment_date < issue_date:
+                issues.append({"row": index, "issue": "Last payment date is before issue date"})
+
     return issues
 
 def validate_currency_code(value):
