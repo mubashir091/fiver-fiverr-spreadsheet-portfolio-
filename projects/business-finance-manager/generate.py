@@ -152,9 +152,10 @@ widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
 def payment_balance_formula(row):
     return (
         f'=IF(COUNTA(A{row}:G{row})=0,"",'
-        f'IF(AND(ISNUMBER(F{row}),F{row}>0,'
-        f'OR(G{row}="",AND(ISNUMBER(G{row}),G{row}>=0))),'
-        f'F{row}-IF(G{row}="",0,G{row}),""))'
+        f'IF(OR(LEN(TRIM(A{row}&""))=0,NOT(ISNUMBER(F{row})),F{row}<=0,'
+        f'AND(G{row}<>"",OR(NOT(ISNUMBER(G{row})),G{row}<0)),'
+        f'AND(ISNUMBER(G{row}),G{row}>F{row})),"",'
+        f'F{row}-IF(G{row}="",0,G{row})))'
     )
 
 
@@ -353,7 +354,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUMPRODUCT((LEN(TRIM(Receivables!$A$3:$A$204))>0)*(ISNUMBER(Receivables!$F$3:$F$204))*(Receivables!$F$3:$F$204>0)*(Receivables!$G$3:$G$204>=0)*(Receivables!$G$3:$G$204<=Receivables!$F$3:$F$204)*Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUMPRODUCT((LEN(TRIM(Payables!$A$3:$A$204))>0)*(ISNUMBER(Payables!$F$3:$F$204))*(Payables!$F$3:$F$204>0)*(Payables!$G$3:$G$204>=0)*(Payables!$G$3:$G$204<=Payables!$F$3:$F$204)*Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("D6","TOTAL EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<="&$D$4)'),("G6","NET PROFIT","=A7-D7"),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$G$5:$G$207)-SUM(Inventory!$H$5:$H$207)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
