@@ -36,6 +36,10 @@ class FinanceLogicTests(unittest.TestCase):
         self.assertEqual(result["value"],20)
         self.assertEqual(result["cogs"],20)
 
+    def test_inventory_valuation_ignores_invalid_movement_dates(self):
+        rows=[(None,"A","A","Purchase",5,10)]
+        self.assertEqual(value_inventory(rows),{})
+
     def test_formula_only_blank_ar_ap_rows_are_ignored(self):
         blank_row=(None,None,None,None,None,None,None,"=IF(A5=\"\",\"\",F5-G5)","=IF(A5=\"\",\"\",\"Open\")",None)
         self.assertEqual(validate_payment_rows([blank_row]),[])
