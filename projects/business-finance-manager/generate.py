@@ -16,6 +16,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table as PDFTable, TableStyle
+from finance_logic import summarize_inventory_cogs
 
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "output"
@@ -497,12 +498,17 @@ def build_pdf(path):
     curr=str(settings["B4"].value)
     transactions=book["Transactions"]
     inc=exp=0.0
-    bymonth=defaultdict(lambda:[0.0,0.0])
+    bymonth=defaultdict(lambda:[0.0,0.0,0.0])
     for row in transactions.iter_rows(min_row=3,max_row=1004,values_only=True):
         dt,typ,cat,desc,amount,*rest=row
         if isinstance(dt,(date,datetime)) and isinstance(amount,(int,float)) and dt.year == yr:
-            if typ=="Income":inc+=amount;bymonth[dt.month][0]+=amount
-            elif typ=="Expense":exp+=amount;bymonth[dt.month][1]+=amount
+            if typ=="Income":
+                inc+=amount;bymonth[dt.month][0]+=amount
+            elif typ=="Expense" and cat!="Inventory":
+                exp+=amount;bymonth[dt.month][1]+=amount
+    inventory_rows=[row[:6] for row in book["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)]
+    cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr)
+    for month,amount in cogs_monthly.items(): bymonth[month][2]=amount
     ar=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Receivables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     ap=sum(max(0,(r[5] or 0)-(r[6] or 0)) for r in book["Payables"].iter_rows(min_row=3,max_row=204,values_only=True) if isinstance(r[5],(int,float)))
     money=lambda n:f"{curr} {n:,.2f}"
@@ -511,13 +517,13 @@ def build_pdf(path):
     doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=14*mm,leftMargin=14*mm,topMargin=14*mm,bottomMargin=14*mm)
     business_name = escape(str(settings["B7"].value or "Business"))
     story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
-    k=PDFTable([["Income","Expenses","Net Result","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(inc-exp),money(ar),money(ap)]],colWidths=[48*mm]*5)
+    k=PDFTable([["Income","Operating Expenses","Inventory COGS","Net Profit","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(cogs_total),money(inc-exp-cogs_total),money(ar),money(ap)]],colWidths=[39*mm]*6)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
-    story += [k,Spacer(1,7*mm),Paragraph("Monthly Income & Expenses",styles["Heading2"])]
-    rows=[["Month","Income","Expenses","Net"]]
+    story += [k,Spacer(1,4*mm),Paragraph("Inventory purchases categorized as Inventory are excluded from operating expenses. Their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
+    rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
     for m in range(1,13):
-        a,b=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(a-b)])
-    t=PDFTable(rows,repeatRows=1,colWidths=[35*mm,50*mm,50*mm,50*mm])
+        a,b,cogs=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(cogs),money(a-b-cogs)])
+    t=PDFTable(rows,repeatRows=1,colWidths=[30*mm,45*mm,45*mm,45*mm,45*mm])
     t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#4472C4")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),0.4,colors.grey),("ALIGN",(1,1),(-1,-1),"RIGHT"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F2F4F7")]),("PADDING",(0,0),(-1,-1),5)]))
     story += [t,Spacer(1,5*mm),Paragraph("This report is regenerated from the workbook's current input rows when export_report.py is run. Formula cells are not recalculated by Python; open and recalculate the workbook in Excel before exporting if you need formula-dependent outputs. This is a management report, not a statutory filing.",styles["Italic"])]
     doc.build(story)
