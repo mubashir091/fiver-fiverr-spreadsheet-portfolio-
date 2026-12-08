@@ -60,7 +60,10 @@ V2 FEATURES
 9. Inventory valuation
 - Purchase and sale movements by SKU.
 - Running quantity, weighted-average unit cost and estimated cost of goods sold.
-- Enter movements in date order. Running quantity, moving weighted-average cost and sale COGS are calculated independently per SKU. Negative stock, returns and write-offs need additional controls.
+- Enter movements in date order. Running quantity, moving weighted-average cost and sale COGS are calculated independently per SKU.
+- Missing SKUs, invalid dates, invalid movement types, non-positive quantities and invalid purchase costs are flagged; invalid movements are excluded from stock and valuation formulas.
+- Overselling is flagged and can produce negative running stock. Sale COGS is limited to the quantity available at that point. A later purchase first clears the negative-stock deficit; only the remaining quantity receives inventory value.
+- Out-of-order movements are flagged but are not automatically sorted. Correct the row order before relying on weighted-average costs. Returns, write-offs and stock adjustments require a separately agreed workflow.
 
 10. Transaction register, budget and financial statements
 - Cash transaction register with input dropdowns.
@@ -120,7 +123,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling, invalid stock inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation and overpayments. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
