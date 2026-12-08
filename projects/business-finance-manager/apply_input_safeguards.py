@@ -18,9 +18,9 @@ for r in range(5,208):
     order_check='COUNTIFS($B$5:B'+str(r-1)+',B'+str(r)+',$A$5:A'+str(r-1)+',">"&A'+str(r)+')>0' if r>5 else 'FALSE'
     ws.cell(r,11,'=IF(B'+str(r)+'="","",IF(NOT(ISNUMBER(A'+str(r)+')),"INVALID DATE",IF(OR(NOT(ISNUMBER(E'+str(r)+')),E'+str(r)+'<=0),"INVALID QTY",IF(AND(D'+str(r)+'="Purchase",OR(NOT(ISNUMBER(F'+str(r)+')),F'+str(r)+'<0)),"INVALID COST",IF(NOT(OR(D'+str(r)+'="Purchase",D'+str(r)+'="Sale")),"INVALID MOVEMENT",IF('+order_check+',"OUT OF ORDER",IF(AND(D'+str(r)+'="Sale",E'+str(r)+'>'+prior_qty+'),"OVERSOLD","OK")))))))')
     # A purchase first clears any negative-stock deficit; only the excess is valued.
-    ws.cell(r,7,'=IF(AND(B'+str(r)+'<>"",D'+str(r)+'="Purchase"),MAX(0,E'+str(r)+'+'+prior_qty+')*F'+str(r)+',0)')
+    ws.cell(r,7,'=IF(AND(B'+str(r)+'<>"",D'+str(r)+'="Purchase"),E'+str(r)+'*F'+str(r)+',0)')
     ws.cell(r,8,'=IF(AND(B'+str(r)+'<>"",D'+str(r)+'="Sale",E'+str(r)+'<='+prior_qty+'),E'+str(r)+'*'+prior_avg+',0)')
-    ws.cell(r,10,'=IF(B'+str(r)+'="","",IF(I'+str(r)+'<=0,0,IF(D'+str(r)+'="Purchase",(MAX(0,'+prior_qty+')*'+prior_avg+'+G'+str(r)+')/I'+str(r)+','+prior_avg+')))')
+    ws.cell(r,10,'=IF(B'+str(r)+'="","",IF(I'+str(r)+'<=0,0,IF(D'+str(r)+'="Purchase",IF('+prior_qty+'<0,F'+str(r)+',(('+prior_qty+')*('+prior_avg+')+G'+str(r)+')/I'+str(r)+'),'+prior_avg+')))')
     ws.cell(r,11).alignment=Alignment(horizontal="center")
 ws["K4"].font=Font(bold=True,color="FFFFFF"); ws["K4"].fill=PatternFill("solid",fgColor="4472C4")
 ws.column_dimensions["K"].width=22
