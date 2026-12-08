@@ -56,7 +56,10 @@ def value_inventory(rows):
         if movement=="Purchase" and (isinstance(unit_cost,bool) or not isinstance(unit_cost,(int,float)) or unit_cost<0): continue
         s=state.setdefault(str(sku),{"qty":0.0,"value":0.0,"cogs":0.0})
         if movement=="Purchase":
-            s["value"]+=float(qty)*float(unit_cost); s["qty"]+=float(qty)
+            # A purchase first clears any prior negative-stock deficit.
+            # Only units remaining after that deficit carry inventory value.
+            valued_qty=max(0.0, float(qty)+s["qty"])
+            s["value"]+=valued_qty*float(unit_cost); s["qty"]+=float(qty)
         elif movement=="Sale":
             available=max(0.0,s["qty"]); sold=min(float(qty),available)
             avg=s["value"]/s["qty"] if s["qty"]>0 else 0.0
@@ -76,7 +79,9 @@ def validate_transaction_rows(rows):
 def validate_payment_rows(rows, label="invoice"):
     issues=[]
     for index,row in enumerate(rows,start=3):
-        if not row or not any(v not in (None,"") for v in row): continue
+        # AR/AP rows contain calculated Balance and Status formulas even when
+        # the input cells are empty. Only columns A:G determine whether a row is used.
+        if not row or not any(v not in (None,"") for v in row[:7]): continue
         ref=row[0] if len(row)>0 else None
         original=row[5] if len(row)>5 else None
         paid=row[6] if len(row)>6 else None
