@@ -115,6 +115,22 @@ table(ws, "AccountsTable", "A2:D14")
 widths(ws, {"A":18,"B":30,"C":20,"D":20})
 
 # JOURNAL: each business event is entered as balanced debit/credit lines.
+def journal_entry_check_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:F{row})=0,"",'
+        f'IF(OR(LEN(TRIM(B{row}&""))=0,NOT(ISNUMBER(A{row})),'
+        f'LEN(TRIM(D{row}&""))=0,'
+        f'AND(E{row}<>"",NOT(ISNUMBER(E{row}))),'
+        f'AND(F{row}<>"",NOT(ISNUMBER(F{row}))),'
+        f'AND(ISNUMBER(E{row}),E{row}<0),'
+        f'AND(ISNUMBER(F{row}),F{row}<0),'
+        f'AND(IFERROR(E{row},0)>0,IFERROR(F{row},0)>0),'
+        f'AND(IFERROR(E{row},0)<=0,IFERROR(F{row},0)<=0)),'
+        f'"CHECK",IF(ABS(SUMIF($B$5:$B$504,B{row},$E$5:$E$504)-'
+        f'SUMIF($B$5:$B$504,B{row},$F$5:$F$504))<0.01,"BALANCED","CHECK")))'
+    )
+
+
 ws = sheets["Journal"]
 title(ws, "A1:H1", "GENERAL JOURNAL | DOUBLE-ENTRY LEDGER")
 ws["A2"] = "Enter one line per account. Each journal reference must have equal total debits and credits."
@@ -135,11 +151,11 @@ journal = [
 (date(YEAR,2,4),"J006","Rent paid","Rent Expense",1800,0),
 (date(YEAR,2,4),"J006","Rent paid","Bank",0,1800)]
 for i, rec in enumerate(journal, 5):
-    ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',f'=IF(B{i}="","",IF(ABS(SUMIF($B$5:$B$504,B{i},$E$5:$E$504)-SUMIF($B$5:$B$504,B{i},$F$5:$F$504))<0.01,"BALANCED","CHECK"))'])
+    ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',journal_entry_check_formula(i)])
 for i in range(5,505):
     if i > 4+len(journal):
         ws.cell(i,7, f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))')
-        ws.cell(i,8, f'=IF(B{i}="","",IF(ABS(SUMIF($B$5:$B$504,B{i},$E$5:$E$504)-SUMIF($B$5:$B$504,B{i},$F$5:$F$504))<0.01,"BALANCED","CHECK"))')
+        ws.cell(i,8, journal_entry_check_formula(i))
     ws.cell(i,1).number_format = DATE_FMT
     for c in (5,6): ws.cell(i,c).number_format = CUR_FMT
 table(ws,"JournalTable","A4:H504")
@@ -199,12 +215,26 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
     widths(ws,{"A":18,"B":25,"C":16,"D":16,"E":32,"F":18,"G":18,"H":18,"I":24,"J":18})
 
 # BANK STATEMENT & MATCHING
+def bank_match_status_formula(row):
+    return (
+        f'=IF(COUNTA(A{row}:F{row})=0,"",'
+        f'IF(NOT(ISNUMBER(A{row})),"INVALID DATE",'
+        f'IF(LEN(TRIM(B{row}&""))=0,"MISSING BANK REF",'
+        f'IF(OR(AND(D{row}<>"",NOT(ISNUMBER(D{row}))),'
+        f'AND(E{row}<>"",NOT(ISNUMBER(E{row}))),'
+        f'AND(ISNUMBER(D{row}),D{row}<0),AND(ISNUMBER(E{row}),E{row}<0),'
+        f'AND(ISNUMBER(D{row}),ISNUMBER(E{row}),D{row}>0,E{row}>0),'
+        f'AND(OR(D{row}="",D{row}=0),OR(E{row}="",E{row}=0))),'
+        f'"CHECK AMOUNT",IF(F{row}="","UNMATCHED","MATCHED")))))'
+    )
+
+
 ws=sheets["Bank Statement"]
 title(ws,"A1:G1","BANK STATEMENT & RECONCILIATION")
 ws.append(["Statement Date","Bank Reference","Description","Money In","Money Out","Matched Journal Ref","Match Status"])
 header(ws,2,7)
 for r in range(3,203):
-    ws.cell(r,7,f'=IF(B{r}="","",IF(F{r}="","UNMATCHED","MATCHED"))')
+    ws.cell(r,7,bank_match_status_formula(r))
     ws.cell(r,1).number_format=DATE_FMT
     for c in (4,5): ws.cell(r,c).number_format=CUR_FMT
 table(ws,"BankStatementTable","A2:G202")
