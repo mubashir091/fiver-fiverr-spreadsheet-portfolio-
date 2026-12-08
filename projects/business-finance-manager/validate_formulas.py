@@ -101,6 +101,67 @@ def run_payment_scenario(temp_root):
         wb.close()
 
 
+def set_journal_bank_scenario(path):
+    wb = load_workbook(path)
+    journal = wb["Journal"]
+    for row in range(17, 22):
+        for col in range(1, 7):
+            journal.cell(row, col).value = None
+    journal_rows = [
+        (date(2026, 4, 1), "J007", "Both sides on one line", "Bank", 100, 100),
+        (date(2026, 4, 2), "J008", "Balanced debit", "Bank", 100, 0),
+        (date(2026, 4, 2), "J008", "Balanced credit", "Sales Revenue", 0, 100),
+        (date(2026, 4, 3), "J009", "Negative debit", "Bank", -10, 0),
+        (date(2026, 4, 4), None, "Missing journal reference", "Bank", 10, 0),
+    ]
+    for row_number, values in enumerate(journal_rows, start=17):
+        for col, value in enumerate(values, start=1):
+            journal.cell(row_number, col).value = value
+
+    bank = wb["Bank Statement"]
+    for row in range(3, 7):
+        for col in range(1, 7):
+            bank.cell(row, col).value = None
+    bank_rows = [
+        (date(2026, 4, 1), "STMT-001", "Both directions", 100, 100, "J007"),
+        (date(2026, 4, 2), None, "Missing bank reference", 100, 0, "J001"),
+        (date(2026, 4, 3), "STMT-003", "Unmatched line", 100, 0, None),
+        (date(2026, 4, 4), "STMT-004", "Matched by reference", 100, 0, "J001"),
+    ]
+    for row_number, values in enumerate(bank_rows, start=3):
+        for col, value in enumerate(values, start=1):
+            bank.cell(row_number, col).value = value
+
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(path)
+    wb.close()
+
+
+def run_journal_bank_scenario(temp_root):
+    scenario_dir = temp_root / "journal_bank"
+    scenario_dir.mkdir()
+    input_path = scenario_dir / SOURCE.name
+    shutil.copy2(SOURCE, input_path)
+    set_journal_bank_scenario(input_path)
+    recalculated = recalculate_with_libreoffice(
+        input_path, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        for row_number, expected in ((17, "CHECK"), (18, "BALANCED"), (19, "BALANCED"), (20, "CHECK"), (21, "CHECK")):
+            actual = wb["Journal"].cell(row_number, 8).value
+            if actual != expected:
+                raise AssertionError(f"Journal H{row_number}: expected {expected!r}, got {actual!r}")
+        for row_number, expected in ((3, "CHECK AMOUNT"), (4, "MISSING BANK REF"), (5, "UNMATCHED"), (6, "MATCHED")):
+            actual = wb["Bank Statement"].cell(row_number, 7).value
+            if actual != expected:
+                raise AssertionError(f"Bank Statement G{row_number}: expected {expected!r}, got {actual!r}")
+    finally:
+        wb.close()
+
+
 def recalculate_with_libreoffice(source_path, output_dir, profile_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
     command = [
@@ -300,8 +361,9 @@ def main():
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
         run_payment_scenario(temp_root)
+        run_journal_bank_scenario(temp_root)
 
-    print("Finance formula checks passed: inventory costing and validation scenarios, plus Receivables/Payables balances, missing dates/references, overpayments and partial payments.")
+    print("Finance formula checks passed: inventory costing, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
 
 
 if __name__ == "__main__":
