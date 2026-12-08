@@ -103,6 +103,7 @@ From the repository root:
 
     pip install -r requirements.txt
     python projects/business-finance-manager/generate.py
+    python projects/business-finance-manager/apply_input_safeguards.py
     python -m unittest discover -s projects/business-finance-manager -p 'test_*.py' -v
     python projects/business-finance-manager/validate_workbook.py
 
