@@ -40,6 +40,30 @@ class FinanceLogicTests(unittest.TestCase):
         rows=[(None,"A","A","Purchase",5,10)]
         self.assertEqual(value_inventory(rows),{})
 
+    def test_missing_or_whitespace_sku_is_reported(self):
+        rows=[(date(2026,1,1),"   ","Widget","Purchase",5,10)]
+        self.assertTrue(any(x["issue"]=="Missing SKU" for x in validate_inventory(rows)))
+        self.assertEqual(value_inventory(rows),{})
+
+    def test_invalid_purchase_cost_does_not_create_available_stock(self):
+        rows=[
+            (date(2026,1,1),"A","Widget","Purchase",5,-2),
+            (date(2026,1,2),"A","Widget","Sale",1,0),
+        ]
+        issues=validate_inventory(rows)
+        self.assertTrue(any("unit cost" in x["issue"] for x in issues))
+        self.assertTrue(any("Overselling" in x["issue"] for x in issues))
+        self.assertEqual(value_inventory(rows)["A"]["qty"],-1)
+
+    def test_invalid_movement_is_not_valued(self):
+        rows=[(date(2026,1,1),"A","Widget","Adjustment",5,10)]
+        self.assertTrue(any("Movement must be" in x["issue"] for x in validate_inventory(rows)))
+        self.assertEqual(value_inventory(rows),{})
+
+    def test_invalid_dashboard_date_type_raises_clear_error(self):
+        with self.assertRaisesRegex(ValueError,"valid date"):
+            summarize_transactions([],2026,"not-a-date",date(2026,12,31))
+
     def test_formula_only_blank_ar_ap_rows_are_ignored(self):
         blank_row=(None,None,None,None,None,None,None,"=IF(A5=\"\",\"\",F5-G5)","=IF(A5=\"\",\"\",\"Open\")",None)
         self.assertEqual(validate_payment_rows([blank_row]),[])
