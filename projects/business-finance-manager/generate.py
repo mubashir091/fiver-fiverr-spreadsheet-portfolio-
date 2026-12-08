@@ -225,7 +225,8 @@ def bank_match_status_formula(row):
         f'AND(ISNUMBER(D{row}),D{row}<0),AND(ISNUMBER(E{row}),E{row}<0),'
         f'AND(ISNUMBER(D{row}),ISNUMBER(E{row}),D{row}>0,E{row}>0),'
         f'AND(OR(D{row}="",D{row}=0),OR(E{row}="",E{row}=0))),'
-        f'"CHECK AMOUNT",IF(F{row}="","UNMATCHED","MATCHED")))))'
+        f'"CHECK AMOUNT",IF(F{row}="","UNMATCHED",'
+        f'IF(COUNTIF(Journal!$B$5:$B$504,F{row})>0,"MATCHED","JOURNAL REF NOT FOUND")))))'
     )
 
 
@@ -243,6 +244,7 @@ ws["I3"]="Import or enter statement lines, then enter the matching Journal Ref. 
 ws["I3"].alignment=Alignment(wrap_text=True,vertical="top")
 ws.column_dimensions["I"].width=65
 ws.conditional_formatting.add("G3:G202",FormulaRule(formula=['$G3="UNMATCHED"'],fill=PatternFill("solid",fgColor="FFF2CC")))
+ws.conditional_formatting.add("G3:G202",FormulaRule(formula=['$G3="JOURNAL REF NOT FOUND"'],fill=PatternFill("solid",fgColor="FCE4D6")))
 widths(ws,{"A":17,"B":20,"C":34,"D":17,"E":17,"F":22,"G":20})
 
 # PAYROLL
