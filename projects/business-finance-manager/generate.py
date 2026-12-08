@@ -226,7 +226,7 @@ def bank_match_status_formula(row):
         f'AND(ISNUMBER(D{row}),ISNUMBER(E{row}),D{row}>0,E{row}>0),'
         f'AND(OR(D{row}="",D{row}=0),OR(E{row}="",E{row}=0))),'
         f'"CHECK AMOUNT",IF(F{row}="","UNMATCHED",'
-        f'IF(COUNTIF(Journal!$B$5:$B$504,F{row})>0,"MATCHED","JOURNAL REF NOT FOUND")))))'
+        f'IF(COUNTIF(Journal!$B$5:$B$504,F{row})>0,"MATCHED","JOURNAL REF NOT FOUND"))))))'
     )
 
 
