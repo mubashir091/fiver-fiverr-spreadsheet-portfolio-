@@ -39,7 +39,9 @@ def validate_inventory(rows):
         current=dt.date() if isinstance(dt,datetime) else dt
         if sku in last_date and current < last_date[sku]:
             issues.append({"row":index,"sku":sku,"issue":"Out-of-order date; sort this SKU's movements oldest to newest"})
-        last_date[sku]=current
+        # Keep the latest date already encountered, matching the Excel formula
+        # that checks every prior movement for a later date.
+        last_date[sku]=max(current,last_date.get(sku,current))
         if movement not in ("Purchase","Sale"):
             issues.append({"row":index,"sku":sku,"issue":"Movement must be Purchase or Sale"}); continue
         if isinstance(qty,bool) or not isinstance(qty,(int,float)) or qty<=0:
