@@ -24,7 +24,8 @@ assert any("B4" in str(dv.sqref) and dv.type=="custom" and "CODE(" in dv.formula
 assert any("B5" in str(dv.sqref) for dv in settings_validations),"Default tax rate input validation is missing"
 assert any("B6" in str(dv.sqref) and dv.type=="decimal" for dv in settings_validations),"Opening cash balance validation is missing"
 assert wb["Settings"]["F3"].value=="All","Dashboard category filter must include All"
-assert [wb["Settings"].cell(r,5).value for r in range(3,13)]==[wb["Settings"].cell(r,5).value for r in range(3,13)] and all(str(wb["Settings"].cell(r,5).value or "").strip() for r in range(3,13)),"Editable transaction categories must be populated"
+category_values = [str(wb["Settings"].cell(r,5).value or "").strip() for r in range(3,13)]
+assert len(category_values)==10 and all(category_values) and len(set(category_values))==10,"Editable transaction categories must be populated and unique"
 assert any("E5:E207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory quantity validation is missing"
 assert any("F5:F207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory unit-cost validation is missing"
 assert any("A5:A207" in str(dv.sqref) for dv in wb["Inventory"].data_validations.dataValidation),"Inventory date validation is missing"
