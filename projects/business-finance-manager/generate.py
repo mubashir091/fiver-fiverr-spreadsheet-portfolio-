@@ -513,8 +513,13 @@ guide=[
 r=3
 for h,b in guide:
     ws.merge_cells(start_row=r,start_column=1,end_row=r,end_column=6);ws.cell(r,1,h).font=Font(bold=True,color=WHITE);ws.cell(r,1).fill=PatternFill("solid",fgColor=TEAL);r+=1
-    ws.merge_cells(start_row=r,start_column=1,end_row=r,end_column=6);ws.cell(r,1,b).alignment=Alignment(wrap_text=True,vertical="top");ws.row_dimensions[r].height=42;r+=2
-widths(ws,{"A":25,"B":20,"C":20,"D":20,"E":20,"F":20})
+    ws.merge_cells(start_row=r,start_column=1,end_row=r,end_column=6)
+    ws.cell(r,1,b).alignment=Alignment(wrap_text=True,vertical="top")
+    # Estimate wrapped lines from the merged print width so long guidance is not clipped.
+    estimated_lines = max(1, (len(b) + 94) // 95)
+    ws.row_dimensions[r].height = max(42, estimated_lines * 14 + 10)
+    r+=2
+widths(ws,{"A":24,"B":16,"C":16,"D":16,"E":16,"F":16})
 
 # Consistent styles, number formats and workbook calculation
 for sh in wb.worksheets:
