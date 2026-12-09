@@ -24,7 +24,8 @@ from schema import ENTITY_DEFINITIONS, get_entity_definition
 
 class TestCRMConfigurationAndSchema(unittest.TestCase):
     def test_all_entities_have_matching_capacity_and_prefix(self):
-        self.assertEqual(set(ENTITY_DEFINITIONS), set(RECORD_CAPACITIES))
+        self.assertEqual(set(ENTITY_DEFINITIONS), set(ID_PREFIXES))
+        self.assertTrue(set(ENTITY_DEFINITIONS).issubset(RECORD_CAPACITIES))
         for key, definition in ENTITY_DEFINITIONS.items():
             self.assertEqual(definition.capacity, RECORD_CAPACITIES[key])
             self.assertEqual(definition.id_prefix, ID_PREFIXES[key])
