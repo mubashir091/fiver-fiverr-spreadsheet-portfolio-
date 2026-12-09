@@ -119,4 +119,70 @@ for row in wb["Journal"].iter_rows(min_row=5,max_row=16,values_only=True):
  if ref:
   pair=totals.setdefault(ref,[0.0,0.0]);pair[0]+=debit or 0;pair[1]+=credit or 0
 for ref,(debit,credit) in totals.items(): assert abs(debit-credit)<0.001,f"Unbalanced sample journal {ref}"
-print("Validation passed: archive, sheets, dropdown, editable dashboard dates, visible dashboard chart and source data, filtered KPI/chart formulas, per-SKU inventory formulas, tables and balanced journal.")
+# Visual-foundation regression checks: design changes must preserve all workbook behavior.
+expected_freeze = {
+    "Dashboard": "A5", "Settings": "A3", "Chart of Accounts": "A3",
+    "Journal": "A5", "Receivables": "A3", "Payables": "A3",
+    "Bank Statement": "A3", "Payroll": "A3", "Tax": "A5",
+    "Inventory": "A5", "Transactions": "A3", "Monthly Budget": "A3",
+    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3",
+}
+for sheet_name, freeze_cell in expected_freeze.items():
+    assert wb[sheet_name].freeze_panes == freeze_cell, (
+        f"{sheet_name} freeze panes should be {freeze_cell}, "
+        f"got {wb[sheet_name].freeze_panes!r}"
+    )
+
+for sheet_name in ("Dashboard",):
+    assert wb[sheet_name].sheet_properties.tabColor.rgb[-6:] == "0F766E", (
+        f"{sheet_name} dashboard tab color is inconsistent"
+    )
+for sheet_name in (
+    "Settings", "Chart of Accounts", "Journal", "Receivables", "Payables",
+    "Bank Statement", "Payroll", "Tax", "Inventory", "Transactions", "Monthly Budget",
+):
+    assert wb[sheet_name].sheet_properties.tabColor.rgb[-6:] == "4472C4", (
+        f"{sheet_name} data tab color is inconsistent"
+    )
+for sheet_name in ("Profit & Loss", "Cash Flow"):
+    assert wb[sheet_name].sheet_properties.tabColor.rgb[-6:] == "17365D", (
+        f"{sheet_name} report tab color is inconsistent"
+    )
+assert wb["Instructions"].sheet_properties.tabColor.rgb[-6:] == "64748B", (
+    "Instructions tab color is inconsistent"
+)
+
+expected_orientation = {
+    "Dashboard": "landscape", "Settings": "landscape",
+    "Chart of Accounts": "portrait", "Journal": "landscape",
+    "Receivables": "landscape", "Payables": "landscape",
+    "Bank Statement": "landscape", "Payroll": "landscape",
+    "Tax": "landscape", "Inventory": "landscape",
+    "Transactions": "landscape", "Monthly Budget": "landscape",
+    "Profit & Loss": "landscape", "Cash Flow": "landscape",
+    "Instructions": "portrait",
+}
+for sheet_name, orientation in expected_orientation.items():
+    assert wb[sheet_name].page_setup.orientation == orientation, (
+        f"{sheet_name} print orientation should be {orientation}"
+    )
+expected_repeat_rows = {
+    "Dashboard": "1:4", "Settings": "2:2", "Chart of Accounts": "2:2",
+    "Journal": "4:4", "Receivables": "2:2", "Payables": "2:2",
+    "Bank Statement": "2:2", "Payroll": "2:2", "Tax": "4:4",
+    "Inventory": "4:4", "Transactions": "2:2", "Monthly Budget": "2:2",
+    "Profit & Loss": "2:2", "Cash Flow": "2:2", "Instructions": "1:1",
+}
+for sheet_name, repeat_rows in expected_repeat_rows.items():
+    assert wb[sheet_name].print_title_rows == repeat_rows, (
+        f"{sheet_name} repeated print headings should be {repeat_rows}"
+    )
+assert wb["Dashboard"].print_area == "$A$1:$L$32", "Dashboard print area should exclude helper data below the report"
+assert wb["Dashboard"]._charts and len(wb["Dashboard"]._charts[0].ser) == 3, (
+    "Existing three-series Dashboard chart must remain intact"
+)
+assert wb["Journal"]["E505"].value == "=SUM(E5:E504)", "Journal total formula changed during styling"
+assert wb["Profit & Loss"]["E3"].value.startswith("=IF("), "P&L net-profit formula changed during styling"
+assert wb["Cash Flow"]["F3"].value == "=B3+E3", "Cash Flow closing balance formula changed during styling"
+
+print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
