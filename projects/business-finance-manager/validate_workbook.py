@@ -153,8 +153,8 @@ for sheet_name in ("Profit & Loss", "Cash Flow"):
 assert wb["Instructions"].sheet_properties.tabColor.rgb[-6:] == "64748B", (
     "Instructions tab color is inconsistent"
 )
-assert wb["Instructions"]["A18"].value and wb["Instructions"].row_dimensions[18].height > 42, "Long Inventory instructions need expanded row height"
-assert wb["Instructions"]["A20"].value and wb["Instructions"].row_dimensions[20].height > 42, "Long Dashboard instructions need expanded row height"
+assert wb["Instructions"]["A25"].value and wb["Instructions"].row_dimensions[25].height > 42, "Long Inventory instructions need expanded row height"
+assert wb["Instructions"]["A28"].value and wb["Instructions"].row_dimensions[28].height > 42, "Long Dashboard instructions need expanded row height"
 
 expected_orientation = {
     "Dashboard": "landscape", "Settings": "landscape",
