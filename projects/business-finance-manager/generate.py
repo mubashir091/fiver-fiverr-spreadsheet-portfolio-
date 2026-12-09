@@ -18,6 +18,17 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table as PDFTable, TableStyle
 from finance_logic import summarize_inventory_cogs
 
+# Shared portfolio styling (design-only integration; finance logic remains local).
+import sys
+from copy import copy
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from template.design_system import (
+    PALETTE, FONT_NAME, apply_workbook_theme, style_header,
+)
+
+
 BASE = Path(__file__).resolve().parent
 OUT = BASE / "output"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -500,6 +511,79 @@ for sh in wb.worksheets:
             if c.value is not None and c.alignment == Alignment():
                 c.alignment=Alignment(vertical="center")
     sh.sheet_view.zoomScale=85
+# Apply the shared portfolio visual foundation without changing workbook logic.
+# Sheet-specific freeze panes and print settings replace the old one-size-fits-all setup.
+print_settings = {
+    "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32"},
+    "Settings": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:H12"},
+    "Chart of Accounts": {"orientation": "portrait", "repeat_rows": "2:2", "print_area": "A1:D14"},
+    "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H505"},
+    "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
+    "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
+    "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:I202"},
+    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
+    "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
+    "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:L207"},
+    "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G1004"},
+    "Monthly Budget": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G86"},
+    "Profit & Loss": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G16"},
+    "Cash Flow": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:F14"},
+    "Instructions": {"orientation": "portrait", "repeat_rows": "1:1"},
+}
+apply_workbook_theme(
+    wb,
+    dashboard_sheets=("Dashboard",),
+    data_sheets=("Settings", "Chart of Accounts", "Journal", "Receivables",
+                 "Payables", "Bank Statement", "Payroll", "Tax", "Inventory",
+                 "Transactions", "Monthly Budget"),
+    report_sheets=("Profit & Loss", "Cash Flow"),
+    guide_sheets=("Instructions",),
+    print_settings=print_settings,
+)
+
+# Preserve existing display fonts and formatting while standardizing default text to Aptos.
+for sh in wb.worksheets:
+    for row in sh.iter_rows():
+        for cell in row:
+            if cell.value is not None and cell.font.name is None:
+                font = copy(cell.font)
+                font.name = FONT_NAME
+                cell.font = font
+
+# Use freeze positions appropriate to each sheet's actual heading rows.
+freeze_positions = {
+    "Dashboard": "A5", "Settings": "A3", "Chart of Accounts": "A3",
+    "Journal": "A5", "Receivables": "A3", "Payables": "A3",
+    "Bank Statement": "A3", "Payroll": "A3", "Tax": "A5",
+    "Inventory": "A5", "Transactions": "A3", "Monthly Budget": "A3",
+    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3",
+}
+for sheet_name, freeze_cell in freeze_positions.items():
+    wb[sheet_name].freeze_panes = freeze_cell
+
+# Standardize table header typography and fill using the shared design tokens.
+header_rows = {
+    "Settings": (2,), "Chart of Accounts": (2,), "Journal": (4,),
+    "Receivables": (2,), "Payables": (2,), "Bank Statement": (2,),
+    "Payroll": (2,), "Tax": (4,), "Inventory": (4,),
+    "Transactions": (2,), "Monthly Budget": (2,),
+    "Profit & Loss": (2,), "Cash Flow": (2,), "Dashboard": (35,),
+}
+for sheet_name, rows in header_rows.items():
+    sh = wb[sheet_name]
+    for row_number in rows:
+        for cell in sh[row_number]:
+            if cell.value is not None:
+                style_header(cell)
+
+# Consistent print footer; no new business data is introduced.
+for sh in wb.worksheets:
+    sh.oddFooter.center.text = "Page &[Page] of &[Pages]"
+    sh.oddFooter.center.size = 8
+    sh.oddFooter.center.font = "Aptos,Regular"
+    sh.oddFooter.right.text = "Business Finance Manager"
+    sh.oddFooter.right.size = 8
+
 wb.calculation=CalcProperties(calcMode="auto",fullCalcOnLoad=True,forceFullCalc=True)
 wb.save(XLSX)
 
