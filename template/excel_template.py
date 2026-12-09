@@ -63,9 +63,17 @@ def format_worksheet(ws):
     for row in ws.iter_rows(min_row=2):
 
         for cell in row:
-            cell.alignment = Alignment(
-                vertical="center"
-            )
+            cell.alignment = Alignment(vertical="center")
+
+    # Validation messages must remain fully readable in Excel and print/PDF.
+    if ws.title == "Validation Report":
+        widths = {"A": 12, "B": 22, "C": 32, "D": 16, "E": 18, "F": 58}
+        for column, width in widths.items():
+            ws.column_dimensions[column].width = width
+        for row in range(2, ws.max_row + 1):
+            message = str(ws.cell(row, 6).value or "")
+            ws.cell(row, 6).alignment = Alignment(vertical="center", wrap_text=True)
+            ws.row_dimensions[row].height = max(24, 15 * ((len(message) + 57) // 58))
 
 
 def add_excel_table(ws, table_name):
@@ -249,6 +257,8 @@ def create_excel_file(
             data_sheets=("Raw Data", "Cleaned Data", "Validation Report"),
             report_sheets=("Summary",),
             print_settings={
+                "Raw Data": {"orientation": "landscape"},
+                "Cleaned Data": {"orientation": "landscape"},
                 "Validation Report": {
                     "orientation": "landscape",
                     "repeat_rows": "1:1",
