@@ -130,6 +130,8 @@ class DesignSystemTests(unittest.TestCase):
                        titles_from_data=True)
         style_chart(chart, title="Monthly Sales")
         self.assertEqual(chart.title.tx.rich.p[0].r[0].t, "Monthly Sales")
+        self.assertEqual(chart.title.tx.rich.p[0].defRPr.solidFill, PALETTE["navy"])
+        self.assertEqual(chart.title.tx.rich.p[0].defRPr.latin.typeface, "Aptos Display")
         self.assertEqual(chart.series[0].graphicalProperties.solidFill,
                          "17365D")
         self.assertEqual(chart.width, 18)
