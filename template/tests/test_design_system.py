@@ -3,7 +3,8 @@ from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.datavalidation import DataValidation
 from design_system import (
-    PALETTE, add_table, apply_workbook_theme, kpi_card, section_heading,
+    PALETTE, add_table, apply_workbook_theme, dashboard_layout,
+    data_entry_layout, form_layout, kpi_card, report_layout, section_heading,
     style_formula_cell, style_header, style_input_cell, style_status,
     style_title, title_block,
 )
@@ -50,6 +51,30 @@ class DesignSystemTests(unittest.TestCase):
                             number_format='"$"#,##0.00')
         self.assertEqual(value.value, "=SUM(B5:B20)")
         self.assertEqual(value.number_format, '"$"#,##0.00')
+
+    def test_four_family_layout_scaffolds(self):
+        dash = dashboard_layout(self.ws, "Overview", "Sample", 8,
+                                ["Revenue", "Orders", "Average"])
+        self.assertEqual(len(dash["kpis"]), 3)
+        self.assertEqual(dash["chart_section_row"], 8)
+
+        data = self.wb.create_sheet("Data")
+        result = data_entry_layout(data, "Register", "Sample", ["ID", "Name"],
+                                   instructions="Yellow cells are editable.")
+        self.assertEqual(result["first_data_row"], 6)
+        self.assertEqual(data["A5"].value, "ID")
+
+        report = self.wb.create_sheet("Report")
+        result = report_layout(report, "Report", "Sample", 6,
+                               ["Summary", "Details"])
+        self.assertEqual(result["summary_range"], "A5:F6")
+        self.assertEqual(result["sections"]["Details"], 12)
+
+        form = self.wb.create_sheet("Form")
+        result = form_layout(form, "Request", "Sample",
+                             ["Name", "Date", "Amount"])
+        self.assertEqual(result["field_rows"]["Amount"], 7)
+        self.assertIn("B5:F5", {str(r) for r in form.merged_cells.ranges})
 
     def test_global_theme_preserves_logic_and_freeze_panes(self):
         self.ws["A1"] = "Value"
