@@ -478,7 +478,7 @@ ws["A34"].font=Font(bold=True,color=TEAL,size=11)
 chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.title="Amount";chart.x_axis.title="Month"
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
-chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=24, height=12, legend_position="b");ws.add_chart(chart,"A14")
+chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=24, height=9, legend_position="b");ws.add_chart(chart,"A14")
 ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
 widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
@@ -545,7 +545,7 @@ print_settings = {
     "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32", "fit_to_height": 1},
     "Settings": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:H12"},
     "Chart of Accounts": {"orientation": "portrait", "repeat_rows": "2:2", "print_area": "A1:D14"},
-    "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last},A505:H505"},
+    "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last}"},
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
     "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
     "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:I{bank_last}"},
@@ -553,7 +553,7 @@ print_settings = {
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
     "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:L{inventory_last}"},
     "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{transactions_last}"},
-    "Monthly Budget": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G86"},
+    "Monthly Budget": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G86", "fit_to_height": 2},
     "Profit & Loss": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G16"},
     "Cash Flow": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:F14"},
     "Instructions": {"orientation": "portrait", "repeat_rows": "1:1"},
