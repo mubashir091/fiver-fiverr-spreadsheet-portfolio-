@@ -131,12 +131,12 @@ class DesignSystemTests(unittest.TestCase):
         style_chart(chart, title="Monthly Sales")
         self.assertEqual(chart.title.tx.rich.p[0].r[0].t, "Monthly Sales")
         self.assertEqual(
-            chart.title.tx.rich.p[0].defRPr.solidFill.srgbClr.val,
+            chart.title.tx.rich.p[0].defRPr.solidFill.srgbClr,
             PALETTE["navy"],
         )
         self.assertEqual(chart.title.tx.rich.p[0].defRPr.latin.typeface, "Aptos Display")
         self.assertEqual(
-            chart.series[0].graphicalProperties.solidFill.srgbClr.val,
+            chart.series[0].graphicalProperties.solidFill.srgbClr,
             "17365D",
         )
         self.assertEqual(chart.width, 18)
@@ -153,9 +153,9 @@ class DesignSystemTests(unittest.TestCase):
         chart.series[0].graphicalProperties.line = None
         chart.series[0].marker.graphicalProperties = None
         style_chart(chart, title="Line Trend", series_colors=("0F766E",))
-        self.assertEqual(chart.series[0].graphicalProperties.line.solidFill.srgbClr.val,
+        self.assertEqual(chart.series[0].graphicalProperties.line.solidFill.srgbClr,
                          "0F766E")
-        self.assertEqual(chart.series[0].marker.graphicalProperties.solidFill.srgbClr.val,
+        self.assertEqual(chart.series[0].marker.graphicalProperties.solidFill.srgbClr,
                          "0F766E")
 
     def test_print_layout_sets_landscape_area_and_repeated_headers(self):
