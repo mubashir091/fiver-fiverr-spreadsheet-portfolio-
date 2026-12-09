@@ -69,6 +69,8 @@ assert wb["Journal"]["E505"].value=="=SUM(E5:E504)","Journal debit total formula
 assert wb["Journal"]["F505"].value=="=SUM(F5:F504)","Journal credit total formula is missing"
 assert wb["Journal"]["G505"].value=="=E505-F505","Journal debit/credit difference formula is missing"
 assert "BALANCED" in wb["Journal"]["H505"].value and "CHECK TOTALS" in wb["Journal"]["H505"].value,"Journal overall balance status formula is missing"
+assert wb["Journal"]["E3"].value=="=E505" and wb["Journal"]["F3"].value=="=F505" and wb["Journal"]["G3"].value=="=G505" and wb["Journal"]["H3"].value=="=H505","Printable Journal summary must mirror all-entry totals and balance status"
+assert "A3:D3" in {str(rng) for rng in wb["Journal"].merged_cells.ranges},"Printable Journal summary label must remain visible beside the totals"
 for cell_range in ("D3:D202", "E3:E202"):
     assert any(cell_range in str(dv.sqref) for dv in wb["Bank Statement"].data_validations.dataValidation), f"Bank statement amount validation missing for {cell_range}"
 assert "CHECK AMOUNT" in wb["Bank Statement"]["G3"].value and "MISSING BANK REF" in wb["Bank Statement"]["G3"].value, "Bank statement amount/reference checks are missing"
