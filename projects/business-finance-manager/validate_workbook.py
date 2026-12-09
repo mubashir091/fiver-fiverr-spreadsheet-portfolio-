@@ -106,6 +106,7 @@ assert "B3-C3-D3" in pl["E3"].value and "REVIEW INPUTS" in pl["E3"].value,"Month
 assert "REVIEW INPUTS" in pl["F3"].value and "REVIEW INPUTS" in pl["G3"].value,"Profit Margin and Expense Ratio must also be flagged when Inventory needs review"
 assert "C3+D3" in pl["G3"].value,"Expense ratio must include operating expenses plus Inventory COGS"
 assert "SUMIFS(Transactions!$E$3:$E$1004" in wb["Cash Flow"]["D3"].value and '"Expense"' in wb["Cash Flow"]["D3"].value,"Cash Flow must retain all cash expense transactions, including inventory purchases"
+assert wb["Cash Flow"].column_dimensions["E"].width >= 20 and wb["Cash Flow"].row_dimensions[2].height >= 30, "Cash Flow headings need sufficient width and height for readable printing"
 assert not any(wb["Dashboard"].column_dimensions[c].hidden for c in ("A","B","C")),"Dashboard chart source data must remain visible for Excel/WPS compatibility"
 assert "LOOKUP" in wb["Inventory"]["H6"].value and "INDEX" in wb["Inventory"]["H6"].value,"SKU-specific moving average formula missing"
 assert "E7*F7" in wb["Inventory"]["G7"].value and "<0" in wb["Inventory"]["J7"].value and "F7" in wb["Inventory"]["J7"].value,"Inventory purchase value must remain gross while average cost clears prior stock deficits correctly"
