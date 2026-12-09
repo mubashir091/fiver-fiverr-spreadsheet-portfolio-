@@ -248,6 +248,12 @@ def create_excel_file(
             writer.book,
             data_sheets=("Raw Data", "Cleaned Data", "Validation Report"),
             report_sheets=("Summary",),
+            print_settings={
+                "Validation Report": {
+                    "orientation": "landscape",
+                    "repeat_rows": "1:1",
+                },
+            },
         )
 
         # Set active sheet
