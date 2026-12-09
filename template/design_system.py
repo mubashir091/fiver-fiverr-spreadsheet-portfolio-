@@ -184,6 +184,95 @@ def form_header(ws, title, subtitle, end_column):
     return title_block(ws, title, subtitle, end_column)
 
 
+def dashboard_layout(ws, title, subtitle, end_column, kpi_labels,
+                     first_kpi_col=1, kpi_row=4, chart_section="PERFORMANCE"):
+    """Create a reusable title/KPI/chart-section scaffold and return its ranges."""
+    if not kpi_labels:
+        raise ValueError("At least one KPI label is required")
+    required_columns = 3 * len(kpi_labels) - 1
+    if required_columns > end_column:
+        raise ValueError("Not enough columns for KPI cards with spacer columns")
+    title_block(ws, title, subtitle, end_column)
+    cards = []
+    for index, label in enumerate(kpi_labels):
+        start = first_kpi_col + index * 3
+        end = start + 1
+        label_range = f"{get_column_letter(start)}{kpi_row}:{get_column_letter(end)}{kpi_row}"
+        value_range = f"{get_column_letter(start)}{kpi_row + 1}:{get_column_letter(end)}{kpi_row + 2}"
+        kpi_card(ws, label_range, value_range, label, None)
+        cards.append({"label_range": label_range, "value_range": value_range})
+    section_row = kpi_row + 4
+    section_heading(ws, section_row, 1, end_column, chart_section)
+    return {"kpis": cards, "chart_section_row": section_row,
+            "chart_start_row": section_row + 1}
+
+
+def data_entry_layout(ws, title, subtitle, headers, end_column=None,
+                      header_row=5, instructions=None):
+    """Create a reusable data-entry title, instruction and table-header scaffold."""
+    if not headers:
+        raise ValueError("At least one column header is required")
+    end_column = end_column or len(headers)
+    if len(headers) > end_column:
+        raise ValueError("end_column cannot be smaller than the header count")
+    title_block(ws, title, subtitle, end_column)
+    if instructions:
+        ws.merge_cells(start_row=3, start_column=1,
+                       end_row=3, end_column=end_column)
+        ws.cell(3, 1, instructions)
+        style_note(ws.cell(3, 1))
+    for col, label in enumerate(headers, 1):
+        ws.cell(header_row, col, label)
+        style_header(ws.cell(header_row, col))
+    ws.row_dimensions[header_row].height = 28
+    return {"header_row": header_row, "first_data_row": header_row + 1,
+            "last_column": len(headers)}
+
+
+def report_layout(ws, title, subtitle, end_column, sections):
+    """Create a report title, executive-summary area and named section bands."""
+    if not sections:
+        raise ValueError("At least one report section is required")
+    title_block(ws, title, subtitle, end_column)
+    section_heading(ws, 4, 1, end_column, "EXECUTIVE SUMMARY")
+    ws.merge_cells(start_row=5, start_column=1, end_row=6, end_column=end_column)
+    style_note(ws.cell(5, 1))
+    section_rows = {}
+    row = 8
+    for name in sections:
+        section_heading(ws, row, 1, end_column, name)
+        section_rows[name] = row
+        row += 4
+    return {"summary_range": f"A5:{get_column_letter(end_column)}6",
+            "sections": section_rows}
+
+
+def form_layout(ws, title, subtitle, fields, end_column=6, input_start_col=2):
+    """Create a guided form with labelled, visually distinct input areas."""
+    if not fields:
+        raise ValueError("At least one form field is required")
+    if input_start_col > end_column:
+        raise ValueError("input_start_col must be within end_column")
+    title_block(ws, title, subtitle, end_column)
+    section_heading(ws, 4, 1, end_column, "FORM DETAILS")
+    field_rows = {}
+    for row, field in enumerate(fields, 5):
+        label = str(field).strip()
+        if not label:
+            raise ValueError("Form field labels cannot be blank")
+        label_cell = ws.cell(row, 1, label)
+        label_cell.font = Font(name=FONT_NAME, size=10, bold=True,
+                               color=PALETTE["ink"])
+        if input_start_col < end_column:
+            ws.merge_cells(start_row=row, start_column=input_start_col,
+                           end_row=row, end_column=end_column)
+        input_cell = ws.cell(row, input_start_col)
+        style_input_cell(input_cell)
+        field_rows[label] = row
+    return {"field_rows": field_rows, "first_field_row": 5,
+            "last_field_row": 4 + len(fields)}
+
+
 def setup_sheet(ws, freeze="A2", zoom=90, tab_color=None):
     ws.sheet_view.showGridLines = False
     ws.sheet_view.zoomScale = zoom
