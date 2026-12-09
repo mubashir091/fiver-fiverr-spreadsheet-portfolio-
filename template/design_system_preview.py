@@ -6,7 +6,7 @@ from openpyxl.styles import Font
 from design_system import (
     PALETTE, add_table, apply_workbook_theme, data_entry_header,
     dashboard_header, form_header, kpi_card, report_header,
-    section_heading, style_formula_cell, style_header, style_input_cell,
+    section_heading, style_chart, style_formula_cell, style_header, style_input_cell,
     style_note, style_status,
 )
 
@@ -34,8 +34,7 @@ def build_preview(output_path="output/design_system_preview.xlsx"):
     chart.x_axis.title = "Month"
     chart.add_data(Reference(dash, min_col=2, min_row=9, max_row=13), titles_from_data=True)
     chart.set_categories(Reference(dash, min_col=1, min_row=10, max_row=13))
-    chart.height = 7
-    chart.width = 13
+    style_chart(chart, title="Revenue by month", width=13, height=7)
     dash.add_chart(chart, "D9")
 
     data = wb.create_sheet("Data Entry")
