@@ -1,50 +1,64 @@
 # Portfolio Excel Design System
 
 ## Purpose
-A reusable visual layer for all portfolio workbook generators. It creates a consistent professional identity while allowing each workbook to use the layout that best fits its job.
+A reusable, Excel-first visual layer for all portfolio workbook generators. It standardizes visual hierarchy and interaction cues while leaving each project's formulas, data model, charts, validations and workflow under project-specific control.
 
-## Design tokens
-- Navy: primary title and strong hierarchy
-- Blue: table headers and data structure
-- Teal: dashboard highlights and section accents
-- Pale blue: KPI values and secondary surfaces
-- Neutral ink/muted text: readable body content and supporting notes
-- Green / amber / red: success, caution and exception states only
+## Four design families
 
-## Four reusable layout families
-1. **Dashboard:** clear title, compact filter area, KPI cards, a small number of purposeful charts, and action/insight areas.
-2. **Database & data entry:** clear input areas, table headers, alternating rows, readable widths, validation prompts, filters and frozen headings.
-3. **Reports:** clear report title, date/context line, executive summary, useful tables/charts, explanatory notes and print setup.
-4. **Workbook navigation & instructions:** consistent sheet names, guide hierarchy, navigation cues, legends and beginner-friendly steps.
+### 1. Dashboard
+Use for decision-support workbooks. Standard pattern: title/context, optional filter band, KPI cards, a small set of non-duplicative charts, and an insight/action area. Add filters and charts only when they answer a real user question.
+
+### 2. Database and data entry
+Use for structured records and operational input. Standard pattern: title/instructions, clear editable-input styling, calculated-field styling, validated fields, Excel tables, frozen headers, filters and meaningful status indicators. Colour is a cue, not a substitute for labels or protection.
+
+### 3. Reports and documents
+Use for printable or shareable outputs. Standard pattern: report title and period, concise executive summary, clearly labelled sections, readable tables, notes, totals and deliberate print settings. Check PDF pagination and scaling.
+
+### 4. Forms, planners and workflows
+Use for guided entry and process tracking. Standard pattern: clear instructions, grouped fields, required/optional distinction, task/status cues, dates and owners where relevant, and a simple next-action flow. Avoid decorative complexity.
+
+Workbook navigation and beginner-friendly instructions are shared features across all four families, not a fifth family.
+
+## Shared visual tokens
+- Navy: primary titles and hierarchy.
+- Blue: table headers and data structure.
+- Teal: dashboard and section accents.
+- Pale blue: calculated/KPI surfaces.
+- Warm pale yellow: editable input cue.
+- Green, amber and red: semantic status only.
+- Aptos/Aptos Display typography; consistent spacing and row heights.
 
 ## Shared Python API
 Import from `template/design_system.py`:
-- `title_block`, `style_title`, `style_subtitle`
-- `style_header`, `style_table_header`, `style_section`
-- `kpi_card`, `add_table`
-- `setup_sheet`, `apply_workbook_theme`
-- `PALETTE` design tokens
+- Headers: `title_block`, `dashboard_header`, `data_entry_header`, `report_header`, `form_header`
+- Styling: `style_title`, `style_subtitle`, `style_header`, `style_table_header`, `style_section`
+- Cell meaning: `style_input_cell`, `style_formula_cell`, `style_note`, `style_status`
+- Components: `section_heading`, `kpi_card`, `add_table`
+- Sheet/workbook defaults: `setup_sheet`, `apply_workbook_theme`
+- Tokens: `PALETTE`, `CHART_SERIES`
 
 ## Safe-use rules
-- Styling must never alter source data, formulas, IDs, validation rules or business logic.
-- Do not add charts or dashboards where they do not add value.
+- Styling must not alter source data, IDs, formulas, validations, conditional formatting, chart definitions or business logic.
+- Input styling does not unlock cells; protection is a separate, deliberate workbook decision.
 - Preserve existing freeze panes unless a project deliberately changes them.
-- Keep Excel compatibility first; avoid unsupported functions, macros and decorative features that make the workbook harder to use.
+- Do not add charts, dashboards, slicers or automation where they do not add value.
 - Respect client-provided branding, templates, layout and instructions over portfolio defaults.
-- Use conditional colors semantically; do not use color as the only way to communicate status.
-- Use print scaling and page margins deliberately; verify the final PDF after generation.
+- Never rely on colour alone to communicate input, formula or status meaning.
+- Keep Excel as the primary compatibility target; verify WPS separately when relevant.
+- Inspect actual workbook output and exported PDF; code-level tests alone are insufficient.
 
 ## Release checklist
-- [ ] Titles, subtitles and section headings are consistent and readable.
-- [ ] KPI cards display the correct formula/value and meaningful number formats.
-- [ ] Charts answer a real business question and do not duplicate one another.
-- [ ] Input and calculated fields are visually distinguishable.
-- [ ] Tables have clear headers, useful filters and frozen headings.
-- [ ] Conditional formatting communicates status without obscuring data.
-- [ ] Instructions explain how to use and customize the workbook.
-- [ ] Workbook opens without repair warnings; formulas, validations, charts and tables remain present.
-- [ ] Print/PDF output has no clipped columns, tiny text or split headings.
+- [ ] Titles, subtitles, sections and navigation are consistent.
+- [ ] Inputs and calculated cells are distinguishable and explained.
+- [ ] KPI formulas and number formats are correct.
+- [ ] Charts answer distinct business questions.
+- [ ] Tables have unique headers, useful filters and suitable frozen panes.
+- [ ] Status cues are labelled and accessible without colour.
+- [ ] Instructions explain normal use and safe customization.
+- [ ] Formulas, validations, tables and charts remain present after styling.
+- [ ] Workbook opens without repair warnings.
+- [ ] PDF output has no clipped columns, tiny text or split headings.
 - [ ] Excel is the primary test target; WPS is tested separately where available.
 
 ## Integration policy
-Every new project must import this shared toolkit rather than inventing a new palette or duplicate formatting helpers. Project-specific components may extend it, but must use the shared design tokens and preserve the safe-use rules above.
+Every new project must use this shared toolkit rather than inventing a new palette or duplicating common helpers. Project-specific components may extend it while retaining the shared tokens and safety rules.
