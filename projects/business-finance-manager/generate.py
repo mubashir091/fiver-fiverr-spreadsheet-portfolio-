@@ -435,10 +435,12 @@ for m in range(1,13):
     for c in (6,7):ws.cell(r,c).number_format="0.0%"
 table(ws,"PLTable","A2:G14")
 ws.merge_cells("A16:G16")
-ws["A16"]="Inventory purchase cash transactions matching Settings > Inventory Purchase Category are excluded from operating expenses; COGS is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist."
+pl_note = "Inventory purchase cash transactions matching Settings > Inventory Purchase Category are excluded from operating expenses; COGS is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist."
+ws["A16"] = pl_note
 ws["A16"].font=Font(italic=True,color=GREY)
 ws["A16"].alignment=Alignment(wrap_text=True,vertical="center")
-ws.row_dimensions[16].height=34
+estimated_note_lines = max(2, (len(pl_note) + 109) // 110)
+ws.row_dimensions[16].height = max(54, estimated_note_lines * 14 + 10)
 ws=sheets["Cash Flow"]
 title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
