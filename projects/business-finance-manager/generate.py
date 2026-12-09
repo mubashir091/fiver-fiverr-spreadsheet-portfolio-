@@ -191,11 +191,23 @@ for i in range(5,505):
     ws.cell(i,1).number_format = DATE_FMT
     for c in (5,6): ws.cell(i,c).number_format = CUR_FMT
 table(ws,"JournalTable","A4:H504")
-ws.merge_cells("A3:H3")
-ws["A3"] = "Journal totals appear below the entry table: Debit, Credit, Difference and overall status."
-ws["A3"].font = Font(italic=True, color=GREY)
-ws["A3"].alignment = Alignment(wrap_text=True, vertical="center")
-ws.row_dimensions[3].height = 26
+# Keep a compact journal control summary inside the normal print area.
+# The original totals row remains at row 505 for the full working ledger.
+ws.merge_cells("A3:D3")
+ws["A3"] = "JOURNAL TOTALS | ALL ENTRIES"
+ws["A3"].font = Font(bold=True, color=WHITE)
+ws["A3"].fill = PatternFill("solid", fgColor=NAVY)
+ws["A3"].alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+for cell, formula in {
+    "E3": "=E505", "F3": "=F505", "G3": "=G505", "H3": "=H505",
+}.items():
+    ws[cell] = formula
+    ws[cell].font = Font(bold=True, color=NAVY)
+    ws[cell].fill = PatternFill("solid", fgColor=PALE)
+    ws[cell].alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+for cell in ("E3", "F3", "G3"):
+    ws[cell].number_format = CUR_FMT
+ws.row_dimensions[3].height = 30
 ws.merge_cells("A505:D505")
 ws["A505"] = "JOURNAL TOTALS"
 ws["E505"] = "=SUM(E5:E504)"
