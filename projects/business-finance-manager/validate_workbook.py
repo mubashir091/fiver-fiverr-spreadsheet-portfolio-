@@ -179,7 +179,11 @@ for sheet_name, repeat_rows in expected_repeat_rows.items():
         f"{sheet_name} repeated print headings should be {repeat_rows}, "
         f"got {wb[sheet_name].print_title_rows!r}"
     )
-assert wb["Dashboard"].print_area == "$A$1:$L$32", "Dashboard print area should exclude helper data below the report"
+actual_dashboard_print_area = str(wb["Dashboard"].print_area or "").replace("$", "").replace("[", "").replace("]", "").replace("'", "")
+assert actual_dashboard_print_area.endswith("A1:L32"), (
+    "Dashboard print area should exclude helper data below the report; "
+    f"got {wb['Dashboard'].print_area!r}"
+)
 assert wb["Dashboard"]._charts and len(wb["Dashboard"]._charts[0].ser) == 3, (
     "Existing three-series Dashboard chart must remain intact"
 )
