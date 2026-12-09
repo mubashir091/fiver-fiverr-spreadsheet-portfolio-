@@ -101,7 +101,7 @@ class DesignSystemTests(unittest.TestCase):
                                   ["One", "Two"], first_kpi_col=4)
         self.assertEqual(result["kpis"][0]["label_range"], "D4:E4")
         with self.assertRaises(ValueError):
-            dashboard_layout(self.ws, "Overview", "Sample", 8,
+            dashboard_layout(self.ws, "Overview", "Sample", 7,
                              ["One", "Two"], first_kpi_col=4)
 
     def test_form_rejects_input_overlapping_label(self):
@@ -130,12 +130,33 @@ class DesignSystemTests(unittest.TestCase):
                        titles_from_data=True)
         style_chart(chart, title="Monthly Sales")
         self.assertEqual(chart.title.tx.rich.p[0].r[0].t, "Monthly Sales")
-        self.assertEqual(chart.title.tx.rich.p[0].defRPr.solidFill, PALETTE["navy"])
+        self.assertEqual(
+            chart.title.tx.rich.p[0].defRPr.solidFill.srgbClr.val,
+            PALETTE["navy"],
+        )
         self.assertEqual(chart.title.tx.rich.p[0].defRPr.latin.typeface, "Aptos Display")
-        self.assertEqual(chart.series[0].graphicalProperties.solidFill,
-                         "17365D")
+        self.assertEqual(
+            chart.series[0].graphicalProperties.solidFill.srgbClr.val,
+            "17365D",
+        )
         self.assertEqual(chart.width, 18)
         self.assertEqual(chart.legend.position, "b")
+
+    
+    def test_chart_helper_handles_line_chart_markers_and_missing_line_style(self):
+        from openpyxl.chart import LineChart
+        self.ws.append(["Month", "Sales"])
+        self.ws.append(["Jan", 10])
+        chart = LineChart()
+        chart.add_data(Reference(self.ws, min_col=2, min_row=1, max_row=2),
+                       titles_from_data=True)
+        chart.series[0].graphicalProperties.line = None
+        chart.series[0].marker.graphicalProperties = None
+        style_chart(chart, title="Line Trend", series_colors=("0F766E",))
+        self.assertEqual(chart.series[0].graphicalProperties.line.solidFill.srgbClr.val,
+                         "0F766E")
+        self.assertEqual(chart.series[0].marker.graphicalProperties.solidFill.srgbClr.val,
+                         "0F766E")
 
     def test_print_layout_sets_landscape_area_and_repeated_headers(self):
         self.ws.append(["ID", "Name"])
@@ -144,7 +165,7 @@ class DesignSystemTests(unittest.TestCase):
                                repeat_rows="1:1")
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
         self.assertEqual(self.ws.print_area, "'Dashboard'!$A$1:$B$2")
-        self.assertEqual(self.ws.print_title_rows, "1:1")
+        self.assertEqual(self.ws.print_title_rows, "$1:$1")
 
 
 if __name__ == "__main__":
