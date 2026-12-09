@@ -450,6 +450,9 @@ for m in range(1,13):
     ws.cell(r,1).number_format="mmm yyyy"
     for c in range(2,7):ws.cell(r,c).number_format=CUR_FMT
 table(ws,"CashFlowTable","A2:F14")
+# Give the six-column report enough width to keep headings readable and use the landscape page.
+widths(ws,{"A":18,"B":22,"C":18,"D":18,"E":22,"F":22})
+ws.row_dimensions[2].height = 32
 
 # DASHBOARD filters and KPIs
 ws=dash
