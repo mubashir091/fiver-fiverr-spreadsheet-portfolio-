@@ -99,6 +99,7 @@ assert "Inventory!$H$5:$H$207" in wb["Dashboard"]["D36"].value and "Settings!$G$
 pl=wb["Profit & Loss"]
 assert [pl.cell(2,col).value for col in range(1,8)]==["Month","Income","Operating Expenses","Inventory COGS","Net Profit","Profit Margin","Expense Ratio"],"P&L columns must separate operating expenses and Inventory COGS"
 assert pl.tables["PLTable"].ref=="A2:G14","P&L table must include all seven columns"
+assert pl["A16"].value and pl.row_dimensions[16].height >= 54, "P&L explanatory note needs enough height to print fully"
 assert "Inventory!$H$5:$H$207" in pl["D3"].value,"Monthly P&L must calculate Inventory COGS by sale date"
 assert "Settings!$H$3" in pl["C3"].value,"Monthly P&L must exclude the configured Inventory Purchase Category from operating expenses"
 assert "B3-C3-D3" in pl["E3"].value and "REVIEW INPUTS" in pl["E3"].value,"Monthly net profit must deduct COGS and flag unresolved Inventory warnings"
