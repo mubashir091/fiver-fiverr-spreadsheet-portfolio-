@@ -1,0 +1,75 @@
+name: Test Business Finance Manager Design Integration
+
+on:
+  push:
+    branches:
+      - portfolio-design-system
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: finance-design-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  finance-design-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Install LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
+      - name: Compile Finance Manager and shared design system
+        run: python -m compileall -q projects/business-finance-manager template
+
+      - name: Test finance calculations and validation logic
+        working-directory: projects/business-finance-manager
+        run: python -m unittest -v test_finance_logic.py
+
+      - name: Generate Finance Manager workbook and initial report
+        run: python projects/business-finance-manager/generate.py
+
+      - name: Apply existing input safeguards
+        run: python projects/business-finance-manager/apply_input_safeguards.py
+
+      - name: Validate formulas and recalculated scenarios
+        run: python projects/business-finance-manager/validate_formulas.py
+
+      - name: Export report from current workbook data
+        run: python projects/business-finance-manager/export_report.py
+
+      - name: Validate workbook structure, finance logic and design settings
+        run: python projects/business-finance-manager/validate_workbook.py
+
+      - name: Validate portfolio deliverables
+        run: python scripts/validate_portfolio.py --project business-finance-manager
+
+      - name: Render workbook to PDF for print-layout inspection
+        run: |
+          mkdir -p output/finance-design-preview
+          libreoffice --headless --convert-to pdf --outdir output/finance-design-preview projects/business-finance-manager/output/business_finance_manager.xlsx
+
+      - name: Upload Finance Manager design-check artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: business-finance-manager-design-check
+          path: |
+            projects/business-finance-manager/output/business_finance_manager.xlsx
+            projects/business-finance-manager/output/business_finance_report.pdf
+            output/finance-design-preview/business_finance_manager.pdf
+          if-no-files-found: error
