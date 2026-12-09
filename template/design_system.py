@@ -7,6 +7,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
 from openpyxl.drawing.text import CharacterProperties, Font as DrawingFont
+from openpyxl.drawing.line import LineProperties
+from openpyxl.chart.shapes import GraphicalProperties
 
 PALETTE = {
     "navy": "17365D", "blue": "4472C4", "teal": "0F766E",
@@ -313,13 +315,25 @@ def style_chart(chart, title=None, series_colors=None, width=18, height=9,
         properties = getattr(series, "graphicalProperties", None)
         if properties is not None:
             properties.solidFill = color
-            properties.line.solidFill = color
+            if properties.line is None:
+                properties.line = LineProperties(solidFill=color)
+            else:
+                properties.line.solidFill = color
         marker = getattr(series, "marker", None)
         if marker is not None:
             marker.symbol = "circle"
             marker.size = 6
-            marker.graphicalProperties.solidFill = color
-            marker.graphicalProperties.line.solidFill = color
+            marker_properties = getattr(marker, "graphicalProperties", None)
+            if marker_properties is None:
+                marker.graphicalProperties = GraphicalProperties(
+                    solidFill=color, ln=LineProperties(solidFill=color)
+                )
+            else:
+                marker_properties.solidFill = color
+                if marker_properties.line is None:
+                    marker_properties.line = LineProperties(solidFill=color)
+                else:
+                    marker_properties.line.solidFill = color
     return chart
 
 
