@@ -165,7 +165,7 @@ def create_summary_sheet(writer, summary):
                     fill_type="solid"
                 )
 
-    ws.column_dimensions["A"].width = 35
+    ws.column_dimensions["A"].width = 42
     ws.column_dimensions["B"].width = 22
 
     setup_sheet(ws, freeze="A3", zoom=90, tab_color=PALETTE["teal"])
