@@ -470,10 +470,19 @@ ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
 cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<"&($D$4+1)),0)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
-    ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=c+1)
-    ws.cell(r,c,label).font=Font(bold=True,color=WHITE);ws.cell(r,c).fill=PatternFill("solid",fgColor=NAVY)
-    ws.merge_cells(start_row=r+1,start_column=c,end_row=r+1,end_column=c+1)
-    ws.cell(r+1,c,formula).font=Font(size=15,bold=True,color=NAVY);ws.cell(r+1,c).fill=PatternFill("solid",fgColor=PALE);ws.cell(r+1,c).number_format=CUR_FMT
+    end_col = 12 if labelcell == "A12" else c + 1
+    ws.merge_cells(start_row=r,start_column=c,end_row=r,end_column=end_col)
+    label_cell = ws.cell(r,c,label)
+    label_cell.font=Font(bold=True,color=WHITE)
+    label_cell.fill=PatternFill("solid",fgColor=NAVY)
+    ws.merge_cells(start_row=r+1,start_column=c,end_row=r+1,end_column=end_col)
+    value_cell = ws.cell(r+1,c,formula)
+    value_cell.font=Font(size=15,bold=True,color=NAVY)
+    value_cell.fill=PatternFill("solid",fgColor=PALE)
+    value_cell.number_format=CUR_FMT
+    if labelcell == "A12":
+        label_cell.alignment = Alignment(horizontal="center", vertical="center")
+        value_cell.alignment = Alignment(horizontal="center", vertical="center")
 # Keep chart source data visible: Excel and WPS may omit hidden source columns from charts.
 ws["A35"]="Month";ws["B35"]="Income";ws["C35"]="Operating Expenses";ws["D35"]="Inventory COGS"
 for c in range(1,5):
@@ -495,10 +504,12 @@ ws["A34"].font=Font(bold=True,color=TEAL,size=11)
 chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.title="Amount";chart.x_axis.title="Month"
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
-chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=24, height=9, legend_position="b");ws.add_chart(chart,"A14")
+chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47))
+style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=34, height=10, legend_position="b")
+ws.add_chart(chart,"A15")
 ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
-widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
+widths(ws,{"A":18,"B":16,"C":18,"D":16,"E":18,"F":16,"G":18,"H":16,"I":18,"J":16,"K":18,"L":16})
 
 # INSTRUCTIONS
 ws=sheets["Instructions"]
