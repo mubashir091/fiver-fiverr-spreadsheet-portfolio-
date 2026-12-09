@@ -6,7 +6,8 @@ from openpyxl.styles import Font
 from design_system import (
     PALETTE, add_table, apply_workbook_theme, data_entry_header,
     dashboard_header, form_header, kpi_card, report_header,
-    section_heading, style_header, style_input_cell, style_note, style_status,
+    section_heading, style_formula_cell, style_header, style_input_cell,
+    style_note, style_status,
 )
 
 
@@ -17,14 +18,16 @@ def build_preview(output_path="output/design_system_preview.xlsx"):
     dashboard_header(dash, "SALES OVERVIEW", "Illustrative layout • sample figures only", 8)
     kpi_card(dash, "A4:B4", "A5:B6", "Total Revenue", 125000,
              accent=PALETTE["teal"], number_format='"$"#,##0')
-    kpi_card(dash, "C4:D4", "C5:D6", "Orders", 248,
+    kpi_card(dash, "D4:E4", "D5:E6", "Orders", 248,
              accent=PALETTE["blue"], number_format="#,##0")
-    kpi_card(dash, "E4:F4", "E5:F6", "Average Order", "=A5/C5",
+    kpi_card(dash, "G4:H4", "G5:H6", "Average Order", "=A5/D5",
              number_format='"$"#,##0.00')
     section_heading(dash, 8, 1, 8, "MONTHLY PERFORMANCE")
     for row in (["Month", "Revenue"], ["Jan", 22000], ["Feb", 28000],
                 ["Mar", 31000], ["Apr", 44000]):
         dash.append(row)
+    for col, width in {"A":16,"B":15,"C":3,"D":15,"E":15,"F":3,"G":15,"H":15}.items():
+        dash.column_dimensions[col].width = width
     chart = BarChart()
     chart.title = "Revenue by month"
     chart.y_axis.title = "Revenue"
@@ -34,12 +37,10 @@ def build_preview(output_path="output/design_system_preview.xlsx"):
     chart.height = 7
     chart.width = 13
     dash.add_chart(chart, "D9")
-    dash.column_dimensions["A"].width = 18
-    dash.column_dimensions["B"].width = 16
 
     data = wb.create_sheet("Data Entry")
-    data_entry_header(data, "CUSTOMER REGISTER", "Yellow cells indicate example editable inputs.", 6)
-    headers = ["Customer ID", "Customer", "City", "Status"]
+    data_entry_header(data, "CUSTOMER REGISTER", "Yellow = editable input • blue = calculated field.", 6)
+    headers = ["Customer ID", "Customer", "City", "Status", "Review Flag"]
     for col, value in enumerate(headers, 1):
         data.cell(4, col, value)
         style_header(data.cell(4, col))
@@ -52,9 +53,11 @@ def build_preview(output_path="output/design_system_preview.xlsx"):
         for col_idx, value in enumerate(row, 1):
             style_input_cell(data.cell(row_idx, col_idx, value))
         style_status(data.cell(row_idx, 4), row[3].lower())
-    add_table(data, "CustomerPreview", "A4:D7")
+        calc = data.cell(row_idx, 5, f'=IF(D{row_idx}="Active","OK","Review")')
+        style_formula_cell(calc)
+    add_table(data, "CustomerPreview", "A4:E7")
     data.freeze_panes = "A5"
-    for col, width in {"A":18,"B":26,"C":18,"D":16}.items():
+    for col, width in {"A":17,"B":25,"C":17,"D":15,"E":17}.items():
         data.column_dimensions[col].width = width
 
     report = wb.create_sheet("Report")
@@ -75,21 +78,25 @@ def build_preview(output_path="output/design_system_preview.xlsx"):
         for col_idx, value in enumerate(row, 1):
             report.cell(row_idx, col_idx, value)
     add_table(report, "ReportPreview", "A9:D12")
+    section_heading(report, 14, 1, 6, "REVIEW NOTES")
+    report.merge_cells("A15:F16")
+    report["A15"] = "Use this area for context, assumptions, exceptions and recommended next actions."
+    style_note(report["A15"])
     report.column_dimensions["A"].width = 22
     for col in "BCD":
         report.column_dimensions[col].width = 16
 
     form = wb.create_sheet("Form & Workflow")
-    form_header(form, "EXPENSE CLAIM FORM", "Complete the input fields, then submit for review.", 6)
+    form_header(form, "EXPENSE CLAIM FORM", "Complete required fields, then submit for review.", 6)
     section_heading(form, 4, 1, 6, "CLAIM DETAILS")
-    fields = [("Employee name", "Enter name"), ("Claim date", "Enter date"),
-              ("Expense category", "Choose category"), ("Amount", "Enter amount"),
-              ("Business purpose", "Brief explanation")]
+    fields = [("Employee name *", "Enter name"), ("Claim date *", "Enter date"),
+              ("Expense category *", "Choose category"), ("Amount *", "Enter amount"),
+              ("Business purpose *", "Brief explanation")]
     for row_idx, (label, hint) in enumerate(fields, 5):
-        form.cell(row_idx, 1, label).font = Font(bold=True, color=PALETTE["ink"])
+        label_cell = form.cell(row_idx, 1, label)
+        label_cell.font = Font(name="Aptos", size=10, bold=True, color=PALETTE["ink"])
         form.merge_cells(start_row=row_idx, start_column=2, end_row=row_idx, end_column=5)
-        form.cell(row_idx, 2, hint)
-        style_input_cell(form.cell(row_idx, 2))
+        style_input_cell(form.cell(row_idx, 2, hint))
     section_heading(form, 12, 1, 6, "REVIEW STATUS")
     form["A13"] = "Status"
     form["B13"] = "Pending review"
