@@ -35,7 +35,7 @@ jobs:
           sudo apt-get install -y libreoffice-calc
 
       - name: Compile design system files
-        run: python -m compileall -q template projects/customer-database-cleaning scripts
+        run: python -m compileall -q template projects/customer-database-cleaning projects/business-finance-manager scripts
 
       - name: Run design system unit tests
         working-directory: template
@@ -83,4 +83,40 @@ jobs:
             output/Excel/customer_database_validation.csv
             output/PDF/customer_database_report.pdf
             output/PDF/customer_database_portfolio_showcase.pdf
+          if-no-files-found: error
+
+      - name: Test Business Finance Manager calculations
+        working-directory: projects/business-finance-manager
+        run: python -m unittest -v test_finance_logic.py
+
+      - name: Generate Finance Manager workbook
+        run: python projects/business-finance-manager/generate.py
+
+      - name: Apply Finance Manager input safeguards
+        run: python projects/business-finance-manager/apply_input_safeguards.py
+
+      - name: Validate Finance Manager formulas and recalculated scenarios
+        run: python projects/business-finance-manager/validate_formulas.py
+
+      - name: Export Finance Manager report
+        run: python projects/business-finance-manager/export_report.py
+
+      - name: Validate Finance Manager workbook and design settings
+        run: |
+          python projects/business-finance-manager/validate_workbook.py
+          python scripts/validate_portfolio.py --project business-finance-manager
+
+      - name: Render Finance Manager workbook with LibreOffice
+        run: |
+          mkdir -p output/finance-design-preview
+          libreoffice --headless --convert-to pdf --outdir output/finance-design-preview projects/business-finance-manager/output/business_finance_manager.xlsx
+
+      - name: Upload Finance Manager design-check artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: business-finance-manager-design-check
+          path: |
+            projects/business-finance-manager/output/business_finance_manager.xlsx
+            projects/business-finance-manager/output/business_finance_report.pdf
+            output/finance-design-preview/business_finance_manager.pdf
           if-no-files-found: error
