@@ -11,40 +11,29 @@ from openpyxl.styles import (
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
+from design_system import (
+    PALETTE, add_table as add_design_table, setup_sheet,
+    style_header, style_title,
+)
+
 
 # ==========================================
 # PROFESSIONAL EXCEL FORMATTING
 # ==========================================
 
-HEADER_COLOR = "1F4E78"
-WHITE = "FFFFFF"
-LIGHT_BLUE = "D9EAF7"
-DARK_TEXT = "243447"
+HEADER_COLOR = PALETTE["blue"]
+WHITE = PALETTE["white"]
+LIGHT_BLUE = PALETTE["pale_blue"]
+DARK_TEXT = PALETTE["ink"]
 
 
 def format_worksheet(ws):
 
-    # Header formatting
+    # Shared portfolio styling for data-table sheets.
     for cell in ws[1]:
+        style_header(cell)
 
-        cell.font = Font(
-            bold=True,
-            color=WHITE,
-            size=11
-        )
-
-        cell.fill = PatternFill(
-            start_color=HEADER_COLOR,
-            end_color=HEADER_COLOR,
-            fill_type="solid"
-        )
-
-        cell.alignment = Alignment(
-            horizontal="center",
-            vertical="center"
-        )
-
-    ws.row_dimensions[1].height = 25
+    ws.row_dimensions[1].height = 28
 
     # Column widths
     for column_cells in ws.columns:
@@ -63,8 +52,8 @@ def format_worksheet(ws):
             40
         )
 
-    # Navigation
-    ws.freeze_panes = "A2"
+    # Shared worksheet defaults preserve the selected freeze-pane position.
+    setup_sheet(ws, freeze="A2", zoom=90, tab_color=PALETTE["blue"])
 
     # Filter
     if ws.max_row > 1:
@@ -84,22 +73,7 @@ def add_excel_table(ws, table_name):
     if ws.max_row < 2 or ws.max_column < 1:
         return
 
-    table = Table(
-        displayName=table_name,
-        ref=ws.dimensions
-    )
-
-    style = TableStyleInfo(
-        name="TableStyleMedium2",
-        showFirstColumn=False,
-        showLastColumn=False,
-        showRowStripes=True,
-        showColumnStripes=False
-    )
-
-    table.tableStyleInfo = style
-
-    ws.add_table(table)
+    return add_design_table(ws, table_name, ws.dimensions)
 
 
 def write_dataframe(writer, dataframe, sheet_name, table_name):
@@ -147,39 +121,14 @@ def create_summary_sheet(writer, summary):
 
     title = ws["A1"]
 
-    title.font = Font(
-        bold=True,
-        color=WHITE,
-        size=15
-    )
-
-    title.fill = PatternFill(
-        start_color=HEADER_COLOR,
-        end_color=HEADER_COLOR,
-        fill_type="solid"
-    )
-
-    title.alignment = Alignment(
-        horizontal="center",
-        vertical="center"
-    )
+    style_title(title, font_size=15, alignment="center")
 
     ws.row_dimensions[1].height = 35
 
     ws.append(["Metric", "Result"])
 
     for cell in ws[2]:
-
-        cell.font = Font(
-            bold=True,
-            color=WHITE
-        )
-
-        cell.fill = PatternFill(
-            start_color=HEADER_COLOR,
-            end_color=HEADER_COLOR,
-            fill_type="solid"
-        )
+        style_header(cell)
 
     for label, value in summary.items():
 
@@ -213,7 +162,7 @@ def create_summary_sheet(writer, summary):
     ws.column_dimensions["A"].width = 35
     ws.column_dimensions["B"].width = 22
 
-    ws.freeze_panes = "A3"
+    setup_sheet(ws, freeze="A3", zoom=90, tab_color=PALETTE["teal"])
 
 
 # ==========================================
