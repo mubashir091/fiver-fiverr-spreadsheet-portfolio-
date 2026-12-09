@@ -1,4 +1,8 @@
 import unittest
+import tempfile
+import pandas as pd
+from openpyxl import load_workbook
+from excel_template import create_excel_file
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -166,6 +170,44 @@ class DesignSystemTests(unittest.TestCase):
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
         self.assertEqual(self.ws.print_area, "'Dashboard'!$A$1:$B$2")
         self.assertEqual(self.ws.print_title_rows, "$1:$1")
+
+
+    def test_customer_data_sheets_repeat_print_headers(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_path = f"{temp_dir}/customer_print_test.xlsx"
+            raw_data = pd.DataFrame([{
+                "Name": "Example Customer",
+                "Email": "example@example.com",
+                "City": "Lahore",
+                "Date": "2026-01-01",
+                "Phone": "03001234567",
+            }])
+            validation_report = pd.DataFrame([{
+                "Row Number": 2,
+                "Customer Name": "Example Customer",
+                "Email": "example@example.com",
+                "Phone": "03001234567",
+                "City": "Lahore",
+                "Issues": "Review example",
+            }])
+            create_excel_file(
+                raw_data,
+                output_path,
+                raw_data=raw_data,
+                validation_report=validation_report,
+                summary={"Original records": 1, "Final records": 1},
+            )
+            workbook = load_workbook(output_path)
+            try:
+                for sheet_name in ("Raw Data", "Cleaned Data", "Validation Report"):
+                    self.assertEqual(workbook[sheet_name].print_title_rows, "$1:$1")
+                self.assertEqual(workbook["Raw Data"].freeze_panes, "A2")
+                self.assertEqual(workbook["Cleaned Data"].freeze_panes, "A2")
+                self.assertEqual(len(workbook["Raw Data"].tables), 1)
+                self.assertEqual(workbook["Cleaned Data"]["A2"].value, "Example Customer")
+                self.assertEqual(workbook["Summary"]["A3"].value, "Original records")
+            finally:
+                workbook.close()
 
 
 if __name__ == "__main__":

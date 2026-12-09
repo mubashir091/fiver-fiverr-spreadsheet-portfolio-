@@ -257,8 +257,8 @@ def create_excel_file(
             data_sheets=("Raw Data", "Cleaned Data", "Validation Report"),
             report_sheets=("Summary",),
             print_settings={
-                "Raw Data": {"orientation": "landscape"},
-                "Cleaned Data": {"orientation": "landscape"},
+                "Raw Data": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Cleaned Data": {"orientation": "landscape", "repeat_rows": "1:1"},
                 "Validation Report": {
                     "orientation": "landscape",
                     "repeat_rows": "1:1",
