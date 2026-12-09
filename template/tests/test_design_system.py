@@ -3,9 +3,10 @@ from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.datavalidation import DataValidation
 from design_system import (
-    PALETTE, add_table, apply_workbook_theme, dashboard_layout,
+    PALETTE, add_table, apply_workbook_theme, configure_print_layout,
+    dashboard_layout,
     data_entry_layout, form_layout, kpi_card, report_layout, section_heading,
-    style_formula_cell, style_header, style_input_cell, style_status,
+    style_chart, style_formula_cell, style_header, style_input_cell, style_status,
     style_title, title_block,
 )
 
@@ -94,6 +95,54 @@ class DesignSystemTests(unittest.TestCase):
         self.assertEqual(len(self.ws._charts), 1)
         self.assertEqual(self.ws.freeze_panes, "A5")
         self.assertEqual(self.ws.sheet_properties.tabColor.rgb[-6:], PALETTE["teal"])
+
+    def test_dashboard_layout_validates_non_default_first_column(self):
+        result = dashboard_layout(self.ws, "Overview", "Sample", 10,
+                                  ["One", "Two"], first_kpi_col=4)
+        self.assertEqual(result["kpis"][0]["label_range"], "D4:E4")
+        with self.assertRaises(ValueError):
+            dashboard_layout(self.ws, "Overview", "Sample", 8,
+                             ["One", "Two"], first_kpi_col=4)
+
+    def test_form_rejects_input_overlapping_label(self):
+        with self.assertRaises(ValueError):
+            form_layout(self.ws, "Request", "Sample", ["Name"],
+                        end_column=6, input_start_col=1)
+
+    def test_layout_scaffolds_can_be_called_twice(self):
+        data = self.wb.create_sheet("Data")
+        data_entry_layout(data, "Register", "Sample", ["ID", "Name"],
+                          instructions="Editable fields")
+        data_entry_layout(data, "Register", "Sample", ["ID", "Name"],
+                          instructions="Editable fields")
+        report = self.wb.create_sheet("Report")
+        report_layout(report, "Report", "Sample", 6, ["Summary", "Details"])
+        report_layout(report, "Report", "Sample", 6, ["Summary", "Details"])
+        form = self.wb.create_sheet("Form")
+        form_layout(form, "Request", "Sample", ["Name", "Date"])
+        form_layout(form, "Request", "Sample", ["Name", "Date"])
+
+    def test_chart_helper_applies_shared_series_colours(self):
+        self.ws.append(["Month", "Sales"])
+        self.ws.append(["Jan", 10])
+        chart = BarChart()
+        chart.add_data(Reference(self.ws, min_col=2, min_row=1, max_row=2),
+                       titles_from_data=True)
+        style_chart(chart, title="Monthly Sales")
+        self.assertEqual(chart.title.tx.rich.p[0].r[0].t, "Monthly Sales")
+        self.assertEqual(chart.series[0].graphicalProperties.solidFill,
+                         "17365D")
+        self.assertEqual(chart.width, 18)
+        self.assertEqual(chart.legend.position, "b")
+
+    def test_print_layout_sets_landscape_area_and_repeated_headers(self):
+        self.ws.append(["ID", "Name"])
+        self.ws.append([1, "Example"])
+        configure_print_layout(self.ws, orientation="landscape",
+                               repeat_rows="1:1")
+        self.assertEqual(self.ws.page_setup.orientation, "landscape")
+        self.assertEqual(self.ws.print_area, "'Dashboard'!$A$1:$B$2")
+        self.assertEqual(self.ws.print_title_rows, "1:1")
 
 
 if __name__ == "__main__":
