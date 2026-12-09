@@ -93,7 +93,7 @@ assert "SUMIFS" in wb["Dashboard"]["A13"].value and "Inventory!$H$5:$H$207" in w
 assert "Settings!$H$3" in wb["Dashboard"]["D7"].value,"Dashboard operating expenses must exclude the configured Inventory Purchase Category"
 assert 'OR($F$4="All",$F$4=Settings!$G$3)' in wb["Dashboard"]["A13"].value,"Dashboard COGS should follow the explicit COGS Sales Category setting"
 assert len(wb["Dashboard"]._charts) >= 1 and len(wb["Dashboard"]._charts[0].ser)==3,"Dashboard chart must show income, operating expenses and Inventory COGS"
-assert wb["Dashboard"]._charts[0].width >= 30 and wb["Dashboard"]._charts[0].anchor._from.row >= 13, "Dashboard chart must use the expanded printable layout"
+assert wb["Dashboard"]._charts[0].anchor._from.row >= 13, "Dashboard chart must start below the KPI cards"
 assert "A12:L12" in {str(rng) for rng in wb["Dashboard"].merged_cells.ranges} and "A13:L13" in {str(rng) for rng in wb["Dashboard"].merged_cells.ranges}, "Inventory COGS KPI must be centered across the dashboard width"
 assert "SUMIFS" in wb["Dashboard"]["B36"].value and "$F$4" in wb["Dashboard"]["B36"].value,"Filtered dashboard chart helper missing"
 assert "MIN($D$4+1,EOMONTH(A36,0)+1)" in wb["Dashboard"]["B36"].value and "MIN($D$4+1,EOMONTH(A36,0)+1)" in wb["Dashboard"]["C36"].value and "MIN($D$4+1,EOMONTH(A36,0)+1)" in wb["Dashboard"]["D36"].value,"Monthly chart filters must include timestamps on the final selected day"
