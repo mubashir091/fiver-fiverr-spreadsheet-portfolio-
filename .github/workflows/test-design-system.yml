@@ -40,6 +40,20 @@ jobs:
         working-directory: template
         run: python design_system_preview.py
 
+      - name: Render generated workbooks with LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+          mkdir -p output/libreoffice-preview
+          libreoffice --headless --convert-to pdf --outdir output/libreoffice-preview template/output/design_system_preview.xlsx output/Excel/customer_database_cleaned.xlsx
+
+      - name: Upload LibreOffice PDF previews
+        uses: actions/upload-artifact@v7
+        with:
+          name: libreoffice-rendered-previews
+          path: output/libreoffice-preview/*.pdf
+          if-no-files-found: error
+
       - name: Upload visual preview
         uses: actions/upload-artifact@v7
         with:
