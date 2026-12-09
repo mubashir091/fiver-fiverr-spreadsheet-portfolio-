@@ -505,7 +505,7 @@ chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
 chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47))
-style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=34, height=10, legend_position="b")
+style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=40, height=7.5, legend_position="b")
 ws.add_chart(chart,"A15")
 ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
