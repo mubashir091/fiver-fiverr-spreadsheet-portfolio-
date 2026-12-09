@@ -36,8 +36,25 @@ def check_pdf(path):
 
 def validate(project):
     if project == "customer-database-cleaning":
-        check_xlsx(ROOT / "output/Excel/customer_database_cleaned.xlsx",
+        workbook_path = ROOT / "output/Excel/customer_database_cleaned.xlsx"
+        check_xlsx(workbook_path,
                    ("Raw Data", "Cleaned Data", "Validation Report", "Summary"))
+        workbook = load_workbook(workbook_path, data_only=False)
+        try:
+            report = workbook["Validation Report"]
+            if report.page_setup.orientation != "landscape":
+                raise AssertionError("Validation Report must print in landscape.")
+            if report.print_title_rows != "$1:$1":
+                raise AssertionError("Validation Report must repeat its header row.")
+            if report.max_row > 1 and not report["F2"].alignment.wrap_text:
+                raise AssertionError("Validation issue messages must wrap instead of clipping.")
+            for sheet_name in ("Raw Data", "Cleaned Data"):
+                if workbook[sheet_name].page_setup.orientation != "landscape":
+                    raise AssertionError(f"{sheet_name} must print in landscape.")
+            if len(workbook["Cleaned Data"].tables) != 1 or len(workbook["Raw Data"].tables) != 1:
+                raise AssertionError("Raw and cleaned records must remain structured Excel tables.")
+        finally:
+            workbook.close()
         require_file(ROOT / "output/Excel/customer_database_validation.csv")
         check_pdf(ROOT / "output/PDF/customer_database_report.pdf")
         check_pdf(ROOT / "output/PDF/customer_database_portfolio_showcase.pdf")
