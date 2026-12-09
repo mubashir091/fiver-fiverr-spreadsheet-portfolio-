@@ -31,6 +31,7 @@ Workbook navigation and beginner-friendly instructions are shared features acros
 ## Shared Python API
 Import from `template/design_system.py`:
 - Headers: `title_block`, `dashboard_header`, `data_entry_header`, `report_header`, `form_header`
+- Layout scaffolds: `dashboard_layout`, `data_entry_layout`, `report_layout`, `form_layout`
 - Styling: `style_title`, `style_subtitle`, `style_header`, `style_table_header`, `style_section`
 - Cell meaning: `style_input_cell`, `style_formula_cell`, `style_note`, `style_status`
 - Components: `section_heading`, `kpi_card`, `add_table`
