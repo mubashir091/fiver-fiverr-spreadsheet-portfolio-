@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from template.design_system import (
-    PALETTE, FONT_NAME, apply_workbook_theme, style_header,
+    PALETTE, FONT_NAME, apply_workbook_theme, style_header, style_chart,
 )
 
 
@@ -478,7 +478,7 @@ ws["A34"].font=Font(bold=True,color=TEAL,size=11)
 chart=BarChart();chart.title="Filtered Monthly Income vs Expenses";chart.y_axis.title="Amount";chart.x_axis.title="Month"
 chart.title="Filtered Income, Operating Expenses & Inventory COGS"
 chart.add_data(Reference(ws,min_col=2,max_col=4,min_row=35,max_row=47),titles_from_data=True)
-chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));chart.height=8;chart.width=16;ws.add_chart(chart,"A14")
+chart.set_categories(Reference(ws,min_col=1,min_row=36,max_row=47));style_chart(chart, title="Filtered Income, Operating Expenses & Inventory COGS", width=24, height=12, legend_position="b");ws.add_chart(chart,"A14")
 ws["A31"]="Date filters apply to transactions and inventory COGS. COGS is included for All or the explicitly selected COGS Sales Category in Settings; category-specific results for other categories are shown before COGS. Inventory purchase transactions matching the Inventory Purchase Category in Settings are excluded from operating expenses to avoid double-counting; their cost is recognized when sold. Native Excel slicers are not included."
 ws.merge_cells("A31:L32");ws["A31"].alignment=Alignment(wrap_text=True,vertical="top");ws["A31"].font=Font(italic=True,color=GREY)
 widths(ws,{"A":24,"B":18,"C":22,"D":18,"E":16,"F":16,"G":17,"H":16,"I":4,"J":18,"K":16,"L":16})
@@ -513,18 +513,46 @@ for sh in wb.worksheets:
     sh.sheet_view.zoomScale=85
 # Apply the shared portfolio visual foundation without changing workbook logic.
 # Sheet-specific freeze panes and print settings replace the old one-size-fits-all setup.
+def last_input_row(sheet_name, first_row, key_columns, default_last_row):
+    """Find the last populated input row without counting prefilled formula cells."""
+    sh = wb[sheet_name]
+    last = first_row - 1
+    for row_number in range(first_row, sh.max_row + 1):
+        if any(
+            sh.cell(row_number, column).value not in (None, "")
+            and not (
+                isinstance(sh.cell(row_number, column).value, str)
+                and sh.cell(row_number, column).value.startswith("=")
+            )
+            for column in key_columns
+        ):
+            last = row_number
+    return max(last, default_last_row)
+
+
+# Keep print previews focused on entered records while retaining the full
+# editable input capacity in the workbook. The Journal totals remain available
+# in the workbook; the second print area prints the totals row separately.
+journal_last = last_input_row("Journal", 5, range(1, 7), 16)
+receivables_last = last_input_row("Receivables", 3, range(1, 8), 4)
+payables_last = last_input_row("Payables", 3, range(1, 8), 4)
+bank_last = last_input_row("Bank Statement", 3, range(1, 7), 2)
+payroll_last = last_input_row("Payroll", 3, range(1, 7), 4)
+inventory_last = last_input_row("Inventory", 5, range(1, 7), 9)
+transactions_last = last_input_row("Transactions", 3, range(1, 8), 5)
+
 print_settings = {
-    "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32"},
+    "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32", "fit_to_height": 1},
     "Settings": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:H12"},
     "Chart of Accounts": {"orientation": "portrait", "repeat_rows": "2:2", "print_area": "A1:D14"},
-    "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H505"},
-    "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
-    "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
-    "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:I202"},
-    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J204"},
+    "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last},A505:H505"},
+    "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
+    "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
+    "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:I{bank_last}"},
+    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payroll_last}"},
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
-    "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:L207"},
-    "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G1004"},
+    "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:L{inventory_last}"},
+    "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{transactions_last}"},
     "Monthly Budget": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G86"},
     "Profit & Loss": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G16"},
     "Cash Flow": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:F14"},
