@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 from design_system import (
-    PALETTE, add_table as add_design_table, setup_sheet,
+    PALETTE, add_table as add_design_table, apply_workbook_theme, setup_sheet,
     style_header, style_title,
 )
 
@@ -141,7 +141,13 @@ def create_summary_sheet(writer, summary):
     for row in range(3, ws.max_row + 1):
 
         ws.cell(row, 1).font = Font(
+            name="Aptos",
             bold=True,
+            color=DARK_TEXT
+        )
+
+        ws.cell(row, 2).font = Font(
+            name="Aptos",
             color=DARK_TEXT
         )
 
@@ -234,6 +240,14 @@ def create_excel_file(
         create_summary_sheet(
             writer,
             summary
+        )
+
+        # Apply shared workbook defaults after project-specific formatting.
+        # Existing freeze panes, values, formulas and validation remain intact.
+        apply_workbook_theme(
+            writer.book,
+            data_sheets=("Raw Data", "Cleaned Data", "Validation Report"),
+            report_sheets=("Summary",),
         )
 
         # Set active sheet
