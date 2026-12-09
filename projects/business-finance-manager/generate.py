@@ -513,11 +513,11 @@ for sh in wb.worksheets:
     sh.sheet_view.zoomScale=85
 # Apply the shared portfolio visual foundation without changing workbook logic.
 # Sheet-specific freeze panes and print settings replace the old one-size-fits-all setup.
-def last_input_row(sheet_name, first_row, key_columns, default_last_row):
+def last_input_row(sheet_name, first_row, key_columns, default_last_row, scan_to=None):
     """Find the last populated input row without counting prefilled formula cells."""
     sh = wb[sheet_name]
     last = first_row - 1
-    for row_number in range(first_row, sh.max_row + 1):
+    for row_number in range(first_row, min(sh.max_row, scan_to or sh.max_row) + 1):
         if any(
             sh.cell(row_number, column).value not in (None, "")
             and not (
@@ -533,7 +533,7 @@ def last_input_row(sheet_name, first_row, key_columns, default_last_row):
 # Keep print previews focused on entered records while retaining the full
 # editable input capacity in the workbook. The Journal totals remain available
 # in the workbook; the second print area prints the totals row separately.
-journal_last = last_input_row("Journal", 5, range(1, 7), 16)
+journal_last = last_input_row("Journal", 5, range(1, 7), 16, scan_to=504)
 receivables_last = last_input_row("Receivables", 3, range(1, 8), 4)
 payables_last = last_input_row("Payables", 3, range(1, 8), 4)
 bank_last = last_input_row("Bank Statement", 3, range(1, 7), 2)
