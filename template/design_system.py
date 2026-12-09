@@ -6,6 +6,7 @@ validation rules, source data, or project-specific calculations.
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
+from openpyxl.drawing.text import CharacterProperties, Font as DrawingFont
 
 PALETTE = {
     "navy": "17365D", "blue": "4472C4", "teal": "0F766E",
@@ -294,6 +295,14 @@ def style_chart(chart, title=None, series_colors=None, width=18, height=9,
     chart.style = 10
     if title is not None:
         chart.title = title
+        try:
+            title_paragraph = chart.title.tx.rich.p[0]
+            title_paragraph.defRPr = CharacterProperties(
+                sz=1400, b=True, solidFill=PALETTE["navy"],
+                latin=DrawingFont(typeface=DISPLAY_FONT),
+            )
+        except (AttributeError, IndexError, TypeError):
+            pass
     chart.width = width
     chart.height = height
     if chart.legend is not None:
