@@ -80,9 +80,12 @@ def style_status(cell, status):
     key = str(status).strip().lower()
     color = {
         "success": PALETTE["success"], "complete": PALETTE["success"],
+        "completed": PALETTE["success"], "approved": PALETTE["success"],
         "warning": PALETTE["warning"], "pending": PALETTE["warning"],
-        "danger": PALETTE["danger"], "overdue": PALETTE["danger"],
-        "neutral": PALETTE["soft_grey"],
+        "in progress": PALETTE["warning"], "danger": PALETTE["danger"],
+        "overdue": PALETTE["danger"], "failed": PALETTE["danger"],
+        "rejected": PALETTE["danger"], "error": PALETTE["danger"],
+        "neutral": PALETTE["soft_grey"], "not started": PALETTE["soft_grey"],
     }.get(key, PALETTE["soft_grey"])
     cell.fill = solid_fill(color)
     cell.font = Font(name=FONT_NAME, size=10, color=PALETTE["ink"])
@@ -189,8 +192,10 @@ def dashboard_layout(ws, title, subtitle, end_column, kpi_labels,
     """Create a reusable title/KPI/chart-section scaffold and return its ranges."""
     if not kpi_labels:
         raise ValueError("At least one KPI label is required")
-    required_columns = 3 * len(kpi_labels) - 1
-    if required_columns > end_column:
+    if end_column < 1 or first_kpi_col < 1:
+        raise ValueError("end_column and first_kpi_col must be at least 1")
+    last_kpi_col = first_kpi_col + (len(kpi_labels) - 1) * 3 + 1
+    if last_kpi_col > end_column:
         raise ValueError("Not enough columns for KPI cards with spacer columns")
     title_block(ws, title, subtitle, end_column)
     cards = []
@@ -212,13 +217,14 @@ def data_entry_layout(ws, title, subtitle, headers, end_column=None,
     """Create a reusable data-entry title, instruction and table-header scaffold."""
     if not headers:
         raise ValueError("At least one column header is required")
+    if header_row < 4:
+        raise ValueError("header_row must leave room for the title and subtitle")
     end_column = end_column or len(headers)
     if len(headers) > end_column:
         raise ValueError("end_column cannot be smaller than the header count")
     title_block(ws, title, subtitle, end_column)
     if instructions:
-        ws.merge_cells(start_row=3, start_column=1,
-                       end_row=3, end_column=end_column)
+        _merge_once(ws, f"A3:{get_column_letter(end_column)}3")
         ws.cell(3, 1, instructions)
         style_note(ws.cell(3, 1))
     for col, label in enumerate(headers, 1):
@@ -235,7 +241,7 @@ def report_layout(ws, title, subtitle, end_column, sections):
         raise ValueError("At least one report section is required")
     title_block(ws, title, subtitle, end_column)
     section_heading(ws, 4, 1, end_column, "EXECUTIVE SUMMARY")
-    ws.merge_cells(start_row=5, start_column=1, end_row=6, end_column=end_column)
+    _merge_once(ws, f"A5:{get_column_letter(end_column)}6")
     style_note(ws.cell(5, 1))
     section_rows = {}
     row = 8
@@ -251,8 +257,10 @@ def form_layout(ws, title, subtitle, fields, end_column=6, input_start_col=2):
     """Create a guided form with labelled, visually distinct input areas."""
     if not fields:
         raise ValueError("At least one form field is required")
-    if input_start_col > end_column:
-        raise ValueError("input_start_col must be within end_column")
+    if end_column < 2:
+        raise ValueError("end_column must leave room for a label and input")
+    if input_start_col < 2 or input_start_col > end_column:
+        raise ValueError("input_start_col must be between column 2 and end_column")
     title_block(ws, title, subtitle, end_column)
     section_heading(ws, 4, 1, end_column, "FORM DETAILS")
     field_rows = {}
@@ -264,13 +272,68 @@ def form_layout(ws, title, subtitle, fields, end_column=6, input_start_col=2):
         label_cell.font = Font(name=FONT_NAME, size=10, bold=True,
                                color=PALETTE["ink"])
         if input_start_col < end_column:
-            ws.merge_cells(start_row=row, start_column=input_start_col,
-                           end_row=row, end_column=end_column)
+            _merge_once(ws, f"{get_column_letter(input_start_col)}{row}:"
+                            f"{get_column_letter(end_column)}{row}")
         input_cell = ws.cell(row, input_start_col)
         style_input_cell(input_cell)
         field_rows[label] = row
     return {"field_rows": field_rows, "first_field_row": 5,
             "last_field_row": 4 + len(fields)}
+
+
+
+def style_chart(chart, title=None, series_colors=None, width=18, height=9,
+                legend_position="b"):
+    """Apply consistent portfolio chart colours, title, sizing, and legend placement."""
+    colors = tuple(series_colors or CHART_SERIES)
+    if not colors:
+        raise ValueError("At least one chart series colour is required")
+    if width <= 0 or height <= 0:
+        raise ValueError("Chart width and height must be positive")
+
+    chart.style = 10
+    if title is not None:
+        chart.title = title
+    chart.width = width
+    chart.height = height
+    if chart.legend is not None:
+        chart.legend.position = legend_position
+
+    for index, series in enumerate(chart.series):
+        color = colors[index % len(colors)]
+        properties = getattr(series, "graphicalProperties", None)
+        if properties is not None:
+            properties.solidFill = color
+            properties.line.solidFill = color
+        marker = getattr(series, "marker", None)
+        if marker is not None:
+            marker.symbol = "circle"
+            marker.size = 6
+            marker.graphicalProperties.solidFill = color
+            marker.graphicalProperties.line.solidFill = color
+    return chart
+
+
+def configure_print_layout(ws, orientation="portrait", repeat_rows=None,
+                           print_area=None, fit_to_width=1, fit_to_height=0,
+                           paper_size="A4"):
+    """Set a predictable print layout for one worksheet without changing its data."""
+    orientation = str(orientation).strip().lower()
+    if orientation not in {"portrait", "landscape"}:
+        raise ValueError("orientation must be 'portrait' or 'landscape'")
+    if fit_to_width < 1 or fit_to_height < 0:
+        raise ValueError("fit_to_width must be positive and fit_to_height non-negative")
+    ws.page_setup.orientation = orientation
+    ws.page_setup.paperSize = (
+        ws.PAPERSIZE_A4 if str(paper_size).upper() == "A4" else paper_size
+    )
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = fit_to_width
+    ws.page_setup.fitToHeight = fit_to_height
+    ws.print_area = print_area or ws.dimensions
+    if repeat_rows:
+        ws.print_title_rows = repeat_rows
+    return ws
 
 
 def setup_sheet(ws, freeze="A2", zoom=90, tab_color=None):
@@ -283,7 +346,7 @@ def setup_sheet(ws, freeze="A2", zoom=90, tab_color=None):
 
 
 def apply_workbook_theme(wb, dashboard_sheets=(), data_sheets=(),
-                         report_sheets=(), guide_sheets=()):
+                         report_sheets=(), guide_sheets=(), print_settings=None):
     """Apply safe global defaults; preserve values, formulas and workbook logic."""
     groups = (
         (dashboard_sheets, PALETTE["teal"]),
@@ -308,4 +371,7 @@ def apply_workbook_theme(wb, dashboard_sheets=(), data_sheets=(),
         ws.page_margins.right = 0.25
         ws.page_margins.top = 0.5
         ws.page_margins.bottom = 0.5
+        settings = (print_settings or {}).get(ws.title)
+        if settings:
+            configure_print_layout(ws, **settings)
     return wb
