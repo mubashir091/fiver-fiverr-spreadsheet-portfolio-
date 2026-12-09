@@ -174,8 +174,10 @@ expected_repeat_rows = {
     "Profit & Loss": "2:2", "Cash Flow": "2:2", "Instructions": "1:1",
 }
 for sheet_name, repeat_rows in expected_repeat_rows.items():
-    assert wb[sheet_name].print_title_rows == repeat_rows, (
-        f"{sheet_name} repeated print headings should be {repeat_rows}"
+    actual_repeat_rows = str(wb[sheet_name].print_title_rows or "").replace("$", "")
+    assert actual_repeat_rows == repeat_rows, (
+        f"{sheet_name} repeated print headings should be {repeat_rows}, "
+        f"got {wb[sheet_name].print_title_rows!r}"
     )
 assert wb["Dashboard"].print_area == "$A$1:$L$32", "Dashboard print area should exclude helper data below the report"
 assert wb["Dashboard"]._charts and len(wb["Dashboard"]._charts[0].ser) == 3, (
