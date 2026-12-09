@@ -1,0 +1,48 @@
+name: Test Reusable Design System
+
+on:
+  push:
+    branches:
+      - portfolio-design-system
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-system-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-design-system:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile design system files
+        run: python -m compileall -q template
+
+      - name: Run design system unit tests
+        working-directory: template
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate visual preview workbook
+        working-directory: template
+        run: python design_system_preview.py
+
+      - name: Upload visual preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: design-system-preview
+          path: template/output/design_system_preview.xlsx
+          if-no-files-found: error
