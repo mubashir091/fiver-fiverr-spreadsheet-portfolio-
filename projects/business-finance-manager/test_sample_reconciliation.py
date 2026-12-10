@@ -50,7 +50,7 @@ class SampleReconciliationTests(unittest.TestCase):
         dashboard = self.wb["Dashboard"]
         cash = self.wb["Cash Flow"]
         self.assertIn("Payroll!$I$3:$I$204", pl["C3"].value)
-        self.assertIn("Payroll!$I$3:$I$204", budget["D16"].value)
+        self.assertIn("Payroll!$I$3:$I$204", budget["D12"].value)
         self.assertIn("Payroll!$I$3:$I$204", dashboard["D7"].value)
         self.assertIn("Payroll!$H$3:$H$204", cash["D3"].value)
 
