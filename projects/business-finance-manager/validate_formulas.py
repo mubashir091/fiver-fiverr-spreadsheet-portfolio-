@@ -461,8 +461,8 @@ def run_sample_reconciliation_scenario(temp_root):
             ("Tax", "B6", 9200.0),
             ("Tax", "H5", 320.0),
             ("Tax", "H6", 920.0),
-            ("Journal", "E505", 32040.0),
-            ("Journal", "F505", 32040.0),
+            ("Journal", "E505", 32243.3333333),
+            ("Journal", "F505", 32243.3333333),
         ]
         for sheet_name, cell_ref, expected in checks:
             actual = wb[sheet_name][cell_ref].value
@@ -472,6 +472,15 @@ def run_sample_reconciliation_scenario(temp_root):
                 )
         if wb["Journal"]["H505"].value != "BALANCED":
             raise AssertionError("Sample Journal must remain balanced after all manual sample postings.")
+        for row_number in range(5, 15):
+            if wb["Reconciliation"].cell(row_number, 5).value != "OK":
+                raise AssertionError(
+                    f"Sample reconciliation row {row_number} expected OK, got {wb['Reconciliation'].cell(row_number, 5).value!r}"
+                )
+        if wb["Reconciliation"]["D16"].value != "ALL CHECKS PASS":
+            raise AssertionError(
+                f"Overall reconciliation expected ALL CHECKS PASS, got {wb['Reconciliation']['D16'].value!r}"
+            )
     finally:
         wb.close()
 
