@@ -248,6 +248,22 @@ dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
 widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":18,"G":18,"H":19})
+# Print-safe spacing for adjacent date/type, amount/method, and date/SKU values.
+# Apply only alignment and padding; calculations, input ranges and column structure stay unchanged.
+for sheet_name, row_start, row_end, pairs in (
+    ("Inventory", 5, 207, {"A": "right", "B": "left"}),
+    ("Transactions", 3, 1004, {"A": "right", "B": "left", "E": "right", "F": "left"}),
+    ("Monthly Budget", 3, 86, {"A": "right", "B": "left", "E": "right", "F": "left"}),
+):
+    sh = wb[sheet_name]
+    for row_number in range(row_start, row_end + 1):
+        for column, horizontal in pairs.items():
+            cell = sh[f"{column}{row_number}"]
+            alignment = copy(cell.alignment)
+            alignment.horizontal = horizontal
+            alignment.indent = 1
+            cell.alignment = alignment
+
 # Keep monetary values and period labels visually separated in both worksheet and print views.
 for row_number in range(3, 506):
     ws.cell(row_number, 6).alignment = Alignment(horizontal="right", vertical="center", indent=1)
