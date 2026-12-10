@@ -284,7 +284,7 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
     )
     for r, x in enumerate(sample,3):
         ws.append(list(x[:7])+[payment_balance_formula(r),payment_status_formula(r),x[7]])
-    for r in range(5,205):
+    for r in range(3,205):
         ws.cell(r,8,payment_balance_formula(r))
         ws.cell(r,9,payment_status_formula(r))
     for r in range(3,205):
