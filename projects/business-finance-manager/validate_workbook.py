@@ -8,7 +8,7 @@ assert book.exists() and book.stat().st_size>5000,"Workbook missing or too small
 assert pdf.exists() and pdf.stat().st_size>1000,"PDF missing or too small"
 with ZipFile(book) as z: assert z.testzip() is None,"Corrupt workbook archive"
 wb=load_workbook(book,data_only=False)
-required={"Dashboard","Settings","Chart of Accounts","Journal","Receivables","Payables","Bank Statement","Payroll","Tax","Inventory","Transactions","Monthly Budget","Profit & Loss","Cash Flow","Instructions"}
+required={"Dashboard","Settings","Chart of Accounts","Journal","Receivables","Payables","Bank Statement","Payroll","Tax","Inventory","Transactions","Monthly Budget","Profit & Loss","Cash Flow","Instructions","Reconciliation"}
 assert required.issubset(wb.sheetnames),f"Missing sheets: {required-set(wb.sheetnames)}"
 assert "INDIRECT" in wb["Journal"].data_validations.dataValidation[0].formula1,"Journal account dropdown reference missing"
 start_value=wb["Dashboard"]["B4"].value;end_value=wb["Dashboard"]["D4"].value
@@ -131,7 +131,7 @@ expected_freeze = {
     "Journal": "A5", "Receivables": "A3", "Payables": "A3",
     "Bank Statement": "A3", "Payroll": "A3", "Tax": "A5",
     "Inventory": "A5", "Transactions": "A3", "Monthly Budget": "A3",
-    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3",
+    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3", "Reconciliation": "A5",
 }
 for sheet_name, freeze_cell in expected_freeze.items():
     assert wb[sheet_name].freeze_panes == freeze_cell, (
@@ -150,7 +150,7 @@ for sheet_name in (
     assert wb[sheet_name].sheet_properties.tabColor.rgb[-6:] == "4472C4", (
         f"{sheet_name} data tab color is inconsistent"
     )
-for sheet_name in ("Profit & Loss", "Cash Flow"):
+for sheet_name in ("Profit & Loss", "Cash Flow", "Reconciliation"):
     assert wb[sheet_name].sheet_properties.tabColor.rgb[-6:] == "17365D", (
         f"{sheet_name} report tab color is inconsistent"
     )
@@ -167,7 +167,7 @@ expected_orientation = {
     "Bank Statement": "landscape", "Payroll": "landscape",
     "Tax": "landscape", "Inventory": "landscape",
     "Transactions": "landscape", "Monthly Budget": "landscape",
-    "Profit & Loss": "landscape", "Cash Flow": "landscape",
+    "Profit & Loss": "landscape", "Cash Flow": "landscape", "Reconciliation": "landscape",
     "Instructions": "portrait",
 }
 for sheet_name, orientation in expected_orientation.items():
@@ -179,7 +179,7 @@ expected_repeat_rows = {
     "Journal": "4:4", "Receivables": "2:2", "Payables": "2:2",
     "Bank Statement": "2:2", "Payroll": "2:2", "Tax": "4:4",
     "Inventory": "4:4", "Transactions": "2:2", "Monthly Budget": "2:2",
-    "Profit & Loss": "2:2", "Cash Flow": "2:2", "Instructions": "1:1",
+    "Profit & Loss": "2:2", "Cash Flow": "2:2", "Instructions": "1:1", "Reconciliation": "4:4",
 }
 for sheet_name, repeat_rows in expected_repeat_rows.items():
     actual_repeat_rows = str(wb[sheet_name].print_title_rows or "").replace("$", "")
@@ -198,5 +198,15 @@ assert wb["Dashboard"]._charts and len(wb["Dashboard"]._charts[0].ser) == 3, (
 assert wb["Journal"]["E505"].value == "=SUM(E5:E504)", "Journal total formula changed during styling"
 assert wb["Profit & Loss"]["E3"].value.startswith("=IF("), "P&L net-profit formula changed during styling"
 assert wb["Cash Flow"]["F3"].value == "=B3+E3", "Cash Flow closing balance formula changed during styling"
+recon=wb["Reconciliation"]
+assert recon["E5"].value and "ABS(D5)" in recon["E5"].value, "Journal reconciliation status formula missing"
+assert "Cash Flow" in recon["B6"].value and "Journal!$D$5:$D$504" in recon["C6"].value, "Cash balance reconciliation missing"
+assert "Receivables" in recon["B8"].value and "Accounts Receivable" in recon["C8"].value, "Receivables reconciliation missing"
+assert "Payables" in recon["B9"].value and "Accounts Payable" in recon["C9"].value, "Payables reconciliation missing"
+assert "Payroll" in recon["B10"].value and "Payroll Expense" in recon["C10"].value, "Payroll expense reconciliation missing"
+assert "Inventory" in recon["B11"].value and "Inventory" in recon["C11"].value, "Inventory value reconciliation missing"
+assert "Cost of Goods Sold" in recon["C12"].value, "Inventory COGS reconciliation missing"
+assert "Tax Payable" in recon["C14"].value, "Payroll withholding reconciliation missing"
+assert "COUNTIF(E5:E14" in recon["B16"].value and "ALL CHECKS PASS" in recon["D16"].value, "Overall reconciliation status missing"
 
 print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
