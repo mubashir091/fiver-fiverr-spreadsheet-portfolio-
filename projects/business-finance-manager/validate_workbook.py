@@ -168,7 +168,7 @@ expected_orientation = {
     "Tax": "landscape", "Inventory": "landscape",
     "Transactions": "landscape", "Monthly Budget": "landscape",
     "Profit & Loss": "landscape", "Cash Flow": "landscape", "Reconciliation": "landscape",
-    "Instructions": "portrait",
+    "Instructions": "landscape",
 }
 for sheet_name, orientation in expected_orientation.items():
     assert wb[sheet_name].page_setup.orientation == orientation, (
