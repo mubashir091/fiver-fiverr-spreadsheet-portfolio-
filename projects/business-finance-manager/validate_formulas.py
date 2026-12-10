@@ -451,6 +451,8 @@ def run_sample_reconciliation_scenario(temp_root):
             ("Dashboard", "D10", 4750.0),
             ("Dashboard", "G10", 1240.0),
             ("Dashboard", "A13", 203.3333333),
+            ("Inventory", "M8", 1126.6666667),
+            ("Inventory", "M9", 90.0),
             ("Profit & Loss", "C3", 4300.0),
             ("Profit & Loss", "E3", -1100.0),
             ("Profit & Loss", "C4", 4300.0),
@@ -473,6 +475,18 @@ def run_sample_reconciliation_scenario(temp_root):
             if actual is None or abs(float(actual) - expected) > 0.01:
                 raise AssertionError(
                     f"Sample reconciliation: {sheet_name}!{cell_ref} expected {expected}, got {actual!r}"
+                )
+        summary_checks = {
+            "A3": "TOTAL REMAINING QTY: 160 units",
+            "D3": "TOTAL STOCK VALUE: USD 1,216.67",
+            "G3": "TOTAL COGS: USD 203.33",
+            "J3": "VALIDATION: ALL CLEAR",
+        }
+        for cell_ref, expected in summary_checks.items():
+            actual = wb["Inventory"][cell_ref].value
+            if actual != expected:
+                raise AssertionError(
+                    f"Sample inventory summary: Inventory!{cell_ref} expected {expected!r}, got {actual!r}"
                 )
         if wb["Journal"]["H505"].value != "BALANCED":
             raise AssertionError("Sample Journal must remain balanced after all manual sample postings.")
@@ -511,6 +525,7 @@ def main():
                 ("Inventory", "K5", "OK"),
                 ("Inventory", "K6", "OK"),
                 ("Inventory", "K7", "OK"),
+                ("Inventory", "M7", 45.0),
             ],
         ),
         (
@@ -527,6 +542,7 @@ def main():
                 ("Inventory", "L7", 20.0),
                 ("Inventory", "I7", 2.0),
                 ("Inventory", "J7", 10.0),
+                ("Inventory", "M7", 20.0),
             ],
         ),
         (
@@ -541,6 +557,7 @@ def main():
                 ("Inventory", "I7", 18.0),
                 ("Inventory", "J7", 3.1111111111),
                 ("Inventory", "L7", 40.0),
+                ("Inventory", "M7", 56.0),
                 ("Dashboard", "J10", 56.0),
             ],
         ),
