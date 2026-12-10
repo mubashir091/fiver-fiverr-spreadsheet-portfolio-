@@ -218,6 +218,7 @@ assert wb["Journal"]["E505"].value == "=SUM(E5:E504)", "Journal total formula ch
 assert wb["Profit & Loss"]["E3"].value.startswith("=IF("), "P&L net-profit formula changed during styling"
 assert wb["Cash Flow"]["F3"].value == "=B3+E3", "Cash Flow closing balance formula changed during styling"
 recon=wb["Reconciliation"]
+assert recon["D5"].value == "=IF(ABS(B5-C5)<0.01,0,ROUND(B5-C5,2))", "Reconciliation differences must normalize near-zero values and round to cents"
 assert recon["E5"].value and "ABS(D5)" in recon["E5"].value, "Journal reconciliation status formula missing"
 assert "Cash Flow" in recon["B6"].value and "Journal!$D$5:$D$504" in recon["C6"].value, "Cash balance reconciliation missing"
 assert "Receivables" in recon["B8"].value and "Accounts Receivable" in recon["C8"].value, "Receivables reconciliation missing"
