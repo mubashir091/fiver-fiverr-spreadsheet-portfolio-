@@ -181,7 +181,11 @@ journal = [
 (date(YEAR,2,2),"J005","Product sales","Bank",9200,0),
 (date(YEAR,2,2),"J005","Product sales","Sales Revenue",0,9200),
 (date(YEAR,2,4),"J006","Rent paid","Rent Expense",1800,0),
-(date(YEAR,2,4),"J006","Rent paid","Bank",0,1800)]
+(date(YEAR,2,4),"J006","Rent paid","Bank",0,1800),
+(date(YEAR,1,2),"J007","Inventory supplier invoice","Inventory",1420,0),
+(date(YEAR,1,2),"J007","Inventory supplier invoice","Accounts Payable",0,1420),
+(date(YEAR,2,2),"J008","Inventory supplier payment","Accounts Payable",1420,0),
+(date(YEAR,2,2),"J008","Inventory supplier payment","Bank",0,1420)]
 for i, rec in enumerate(journal, 5):
     ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',journal_entry_check_formula(i)])
 for i in range(5,505):
@@ -261,9 +265,13 @@ for sheet_name, label, party, code in [("Receivables","ACCOUNTS RECEIVABLE","Cus
     title(ws,"A1:J1",label)
     ws.append(["Invoice/Bill No.",party,"Issue Date","Due Date","Description","Original Amount","Amount Paid","Balance","Status","Last Payment Date"])
     header(ws,2,10)
-    sample = [
-        (code+"-001","Sample "+party.lower(),date(YEAR,2,1),date(YEAR,2,15),"Demonstration invoice/bill",1500,500,date(YEAR,2,10)),
-        (code+"-002","Example "+party.lower(),date(YEAR,3,1),date(YEAR,3,20),"Demonstration invoice/bill",900,0,None)]
+    sample = (
+        [
+            ("AR-001","Sample customer",date(YEAR,1,12),date(YEAR,1,31),"Consulting invoice J003",3200,3200,date(YEAR,1,20)),
+        ] if sheet_name == "Receivables" else [
+            ("AP-001","Sample supplier",date(YEAR,1,2),date(YEAR,2,2),"Inventory purchases J007/J008",1420,1420,date(YEAR,2,2)),
+        ]
+    )
     for r, x in enumerate(sample,3):
         ws.append(list(x[:7])+[payment_balance_formula(r),payment_status_formula(r),x[7]])
     for r in range(5,205):
@@ -341,7 +349,7 @@ header(ws,4,8)
 for m in range(1,13):
     r=4+m
     ws.cell(r,1,f"=DATE(Settings!$B$3,{m},1)")
-    ws.cell(r,2,0)
+    ws.cell(r,2,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))')
     ws.cell(r,3,"=Settings!$B$5")
     ws.cell(r,4,f"=B{r}*C{r}")
     ws.cell(r,5,0)
@@ -390,7 +398,13 @@ ws=sheets["Transactions"]
 title(ws,"A1:G1","CASH TRANSACTION REGISTER")
 ws.append(["Date","Type","Category","Description","Amount","Payment Method","Reference"])
 header(ws,2,7)
-tx=[(date(YEAR,1,5),"Expense","Rent","Office rent",1800,"Bank","TX001"),(date(YEAR,1,12),"Income","Services","Consulting income",3200,"Bank","TX002"),(date(YEAR,2,2),"Income","Sales","Product sales",9200,"Bank","TX003")]
+tx=[
+    (date(YEAR,1,5),"Expense","Rent","Office rent",1800,"Bank","TX001"),
+    (date(YEAR,1,20),"Income","Services","Consulting receipt",3200,"Bank","TX002"),
+    (date(YEAR,2,2),"Income","Sales","Product sales",9200,"Bank","TX003"),
+    (date(YEAR,2,2),"Expense","Inventory","Inventory supplier payment",1420,"Bank","TX004"),
+    (date(YEAR,2,4),"Expense","Rent","Office rent",1800,"Bank","TX005"),
+]
 for x in tx: ws.append(x)
 for r in range(5,1005):
     for c in (1,): ws.cell(r,c).number_format=DATE_FMT
@@ -408,7 +422,7 @@ header(ws,2,7)
 for m in range(1,13):
     for cat,amt in [("Rent",2000),("Marketing",800),("Salaries",2500),("Utilities",500),("Supplies",400),("Transport",300),("Other",500)]:
         r=ws.max_row+1
-        ws.append([f"=DATE(Settings!$B$3,{m},1)",cat,amt,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,B{r},Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f'=IF(E{r}<0,"Over Budget","Within Budget")',f"=IFERROR(D{r}/C{r},0)"])
+        ws.append([f"=DATE(Settings!$B$3,{m},1)",cat,amt,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,B{r},Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))+IF(B{r}="Salaries",SUMIFS(Payroll!$I$3:$I$204,Payroll!$A$3:$A$204,">="&A{r},Payroll!$A$3:$A$204,"<"&EDATE(A{r},1)),0)',f"=C{r}-D{r}",f'=IF(E{r}<0,"Over Budget","Within Budget")',f"=IFERROR(D{r}/C{r},0)"])
         ws.cell(r,1).number_format="mmm yyyy"
         for c in (3,4,5): ws.cell(r,c).number_format=CUR_FMT
         ws.cell(r,7).number_format="0.0%"
@@ -424,7 +438,7 @@ for m in range(1,13):
     ws.append([
         f"=DATE(Settings!$B$3,{m},1)",
         f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
-        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',
+        f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))+SUMIFS(Payroll!$I$3:$I$204,Payroll!$A$3:$A$204,">="&A{r},Payroll!$A$3:$A$204,"<"&EDATE(A{r},1))',
         f'=SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&A{r},Inventory!$A$5:$A$207,"<"&EDATE(A{r},1))',
         f'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",B{r}-C{r}-D{r})',
         f'=IF(ISNUMBER(E{r}),IFERROR(E{r}/B{r},0),"REVIEW INPUTS")',
@@ -446,7 +460,7 @@ title(ws,"A1:F1","CASH FLOW")
 ws.append(["Month","Opening Cash","Cash In","Cash Out","Net Movement","Closing Cash"]);header(ws,2,6)
 for m in range(1,13):
     r=m+2
-    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f"=B{r}+E{r}"])
+    ws.append([f"=DATE(Settings!$B$3,{m},1)","=Settings!$B$6" if m==1 else f"=F{r-1}",f"='Profit & Loss'!B{r}",f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$A$3:$A$1004,">="&A{r},Transactions!$A$3:$A$1004,"<"&EDATE(A{r},1))+SUMIFS(Payroll!$H$3:$H$204,Payroll!$A$3:$A$204,">="&A{r},Payroll!$A$3:$A$204,"<"&EDATE(A{r},1))',f"=C{r}-D{r}",f"=B{r}+E{r}"])
     ws.cell(r,1).number_format="mmm yyyy"
     for c in range(2,7):ws.cell(r,c).number_format=CUR_FMT
 table(ws,"CashFlowTable","A2:F14")
@@ -467,7 +481,7 @@ for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].nu
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
-cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<"&($D$4+1)),0)')]
+cards=[("A6","TOTAL INCOME",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))'),("D6","OPERATING EXPENSES",'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&$B$4,Transactions!$A$3:$A$1004,"<"&($D$4+1))+IF(OR($F$4="All",$F$4="Salaries"),SUMIFS(Payroll!$I$3:$I$204,Payroll!$A$3:$A$204,">="&$B$4,Payroll!$A$3:$A$204,"<"&($D$4+1)),0)'),("G6","FILTERED NET RESULT",'=IF(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,"REVIEW INPUTS",A7-D7-A13)'),("J6","AR OUTSTANDING",'=SUM(Receivables!$H$3:$H$204)'),("A9","AP OUTSTANDING",'=SUM(Payables!$H$3:$H$204)'),("D9","PAYROLL NET",'=SUM(Payroll!$H$3:$H$204)'),("G9","EST. TAX BALANCE",'=SUM(Tax!$H$5:$H$16)'),("J9","INVENTORY VALUE",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)'),("A12","INVENTORY COGS",'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&$B$4,Inventory!$A$5:$A$207,"<"&($D$4+1)),0)')]
 for labelcell,label,formula in cards:
     r=ws[labelcell].row;c=ws[labelcell].column
     end_col = 12 if labelcell == "A12" else c + 1
