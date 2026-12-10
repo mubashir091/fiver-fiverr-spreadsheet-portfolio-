@@ -72,7 +72,7 @@ class SampleReconciliationTests(unittest.TestCase):
 
     def test_journal_is_not_auto_posted_from_registers(self):
         ws = self.wb["Journal"]
-        self.assertEqual(ws["A5"].value, __import__("datetime").date(2026, 1, 3))
+        self.assertEqual(ws["A5"].value.date(), __import__("datetime").date(2026, 1, 3))
         self.assertFalse(any(isinstance(ws.cell(r, 5).value, str) and "Payroll!" in ws.cell(r, 5).value for r in range(5, 505)))
 
 
