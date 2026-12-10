@@ -349,6 +349,26 @@ for r in range(3,205):
     ws.cell(r,6).number_format="0.0%"
     for c in (5,7,8,9): ws.cell(r,c).number_format=CUR_FMT
 table(ws,"PayrollTable","A2:J204")
+# Clearly labeled totals sit outside the input table, preserving all 202 entry rows.
+ws.merge_cells("A205:D205")
+ws["A205"]="PAYROLL TOTALS"
+for cell, formula in {
+    "E205": "=SUM(E3:E204)",
+    "G205": "=SUM(G3:G204)",
+    "H205": "=SUM(H3:H204)",
+    "I205": "=SUM(I3:I204)",
+}.items():
+    ws[cell] = formula
+    ws[cell].number_format = CUR_FMT
+    ws[cell].alignment = Alignment(horizontal="center", vertical="center")
+ws["J205"] = "Totals for all entered payroll records"
+for cell in ws[205]:
+    cell.fill = PatternFill("solid", fgColor=NAVY)
+    cell.font = Font(bold=True, color=WHITE)
+    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+for cell in ("E205", "G205", "H205", "I205"):
+    ws[cell].number_format = CUR_FMT
+ws.row_dimensions[205].height = 30
 dv=DataValidation(type="decimal",operator="between",formula1="0",formula2="1",allow_blank=True)
 ws.add_data_validation(dv);dv.add("F3:F204")
 widths(ws,{"A":16,"B":15,"C":24,"D":17,"E":17,"F":17,"G":17,"H":17,"I":18,"J":30})
@@ -658,7 +678,7 @@ print_settings = {
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
     "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
     "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{bank_last}"},
-    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payroll_last}"},
+    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": [f"A1:J{payroll_last}", "A205:J205"]},
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
     "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:M{inventory_last}"},
     "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{transactions_last}"},
