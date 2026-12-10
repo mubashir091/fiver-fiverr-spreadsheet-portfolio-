@@ -89,7 +89,7 @@ for ws in wb.worksheets:
 
 # SETTINGS
 ws = sheets["Settings"]
-title(ws, "A1:D1", "BUSINESS SETTINGS")
+title(ws, "A1:H1", "BUSINESS SETTINGS")
 for r in [["Setting", "Value", "Description"], ["Reporting Year", YEAR, "Change to the business reporting year."], ["Currency Code", CURRENCY, "Three-letter ISO currency code, e.g. USD, PKR, GBP."], ["Default Tax Rate", TAX_RATE, "Editable demonstration rate; verify local rules before use."], ["Opening Cash Balance", 5000, "Opening cash/bank amount for the reporting year."], ["Business Name", BUSINESS_NAME, "Replace with the client business name."], ["Data Capacity", "Transactions: 1,000 rows; Journal: 500 lines; AR/AP: 200 rows.", "Import or paste client data into the prepared input tables."]]:
     ws.append(r)
 header(ws, 2, 3)
@@ -130,7 +130,7 @@ opening_cash_validation = DataValidation(
 )
 ws.add_data_validation(opening_cash_validation)
 opening_cash_validation.add("B6")
-widths(ws, {"A":20,"B":22,"C":50,"E":18,"F":18,"G":18,"H":18})
+widths(ws, {"A":18,"B":20,"C":36,"E":16,"F":17,"G":16,"H":17})
 for row_number in range(3, 8):
     ws.cell(row_number, 3).alignment = Alignment(wrap_text=True, vertical="center")
     ws.row_dimensions[row_number].height = 30
@@ -243,7 +243,11 @@ ws.row_dimensions[505].height = 24
 dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:$B$14\")", allow_blank=True)
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
-widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
+widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":18,"G":18,"H":19})
+# Keep monetary values and period labels visually separated in both worksheet and print views.
+for row_number in range(3, 506):
+    ws.cell(row_number, 6).alignment = Alignment(horizontal="right", vertical="center", indent=1)
+    ws.cell(row_number, 7).alignment = Alignment(horizontal="left", vertical="center", indent=1)
 # Center the date and journal reference independently for easier scanning in print and on screen.
 for row_number in range(5, 505):
     ws.cell(row_number, 1).alignment = Alignment(horizontal="center", vertical="center")
@@ -599,8 +603,16 @@ ws["A2"]="Interactive management overview | Change filters and Settings to custo
 ws.merge_cells("A2:L2")
 for cell,val in [("A4","Start Date"),("B4",date(YEAR,1,1)),("C4","End Date"),("D4",date(YEAR,12,31)),("E4","Category"),("F4","All")]:
     ws[cell]=val
-for c in ("A4","C4","E4"):ws[c].font=Font(bold=True,color=WHITE);ws[c].fill=PatternFill("solid",fgColor=TEAL)
-for c in ("B4","D4","F4"):ws[c].fill=PatternFill("solid",fgColor=LIGHT);ws[c].number_format=DATE_FMT if c in ("B4","D4") else "General"
+for c in ("A4","C4","E4"):
+    ws[c].font=Font(bold=True,color=WHITE,size=9)
+    ws[c].fill=PatternFill("solid",fgColor=TEAL)
+    ws[c].alignment=Alignment(horizontal="center",vertical="center",wrap_text=True,indent=1)
+for c in ("B4","D4","F4"):
+    ws[c].fill=PatternFill("solid",fgColor=LIGHT)
+    ws[c].number_format=DATE_FMT if c in ("B4","D4") else "General"
+    ws[c].alignment=Alignment(horizontal="center",vertical="center",indent=1)
+    ws[c].font=Font(bold=True,size=9)
+ws.row_dimensions[4].height=32
 dv=DataValidation(type="list",formula1="=FinanceDashboardCategories",allow_blank=False);ws.add_data_validation(dv);dv.add("F4")
 # Dates use Settings year bounds rather than hardcoded year.
 ws["B4"]=date(YEAR,1,1);ws["D4"]=date(YEAR,12,31)
