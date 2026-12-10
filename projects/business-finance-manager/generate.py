@@ -244,6 +244,10 @@ dv = DataValidation(type="list", formula1="=INDIRECT(\"'Chart of Accounts'!$B$3:
 ws.add_data_validation(dv); dv.add("D5:D504")
 ws.conditional_formatting.add("H5:H504", FormulaRule(formula=['$H5="CHECK"'], fill=PatternFill("solid", fgColor="FCE4D6")))
 widths(ws, {"A":16,"B":15,"C":32,"D":28,"E":17,"F":17,"G":16,"H":18})
+# Center the date and journal reference independently for easier scanning in print and on screen.
+for row_number in range(5, 505):
+    ws.cell(row_number, 1).alignment = Alignment(horizontal="center", vertical="center")
+    ws.cell(row_number, 2).alignment = Alignment(horizontal="center", vertical="center")
 
 # AR / AP
 def payment_balance_formula(row):
