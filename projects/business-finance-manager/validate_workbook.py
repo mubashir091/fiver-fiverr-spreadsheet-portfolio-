@@ -93,6 +93,8 @@ for cell, expected in {
 }.items():
     assert payroll[cell].value == expected, f"Payroll totals formula missing or changed in {cell}"
 assert payroll["J205"].value == "Totals for all entered payroll records", "Payroll totals explanation is missing"
+actual_payroll_print_area = str(payroll.print_area or "").replace("$", "").replace("[", "").replace("]", "").replace("'", "")
+assert actual_payroll_print_area.endswith("A1:J205"), f"Payroll print area should include totals exactly once; got {payroll.print_area!r}"
 assert payroll.row_dimensions[205].height >= 28, "Payroll totals row needs readable height"
 assert payroll["E205"].fill.fgColor.rgb[-6:] == "17365D", "Payroll totals row should use the navy summary style"
 assert any("C5:C16" in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), "Tax rate validation is missing"
