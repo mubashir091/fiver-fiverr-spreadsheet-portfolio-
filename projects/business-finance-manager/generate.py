@@ -185,7 +185,13 @@ journal = [
 (date(YEAR,1,2),"J007","Inventory supplier invoice","Inventory",1420,0),
 (date(YEAR,1,2),"J007","Inventory supplier invoice","Accounts Payable",0,1420),
 (date(YEAR,2,2),"J008","Inventory supplier payment","Accounts Payable",1420,0),
-(date(YEAR,2,2),"J008","Inventory supplier payment","Bank",0,1420)]
+(date(YEAR,2,2),"J008","Inventory supplier payment","Bank",0,1420),
+(date(YEAR,1,31),"J009","January payroll","Payroll Expense",2500,0),
+(date(YEAR,1,31),"J009","January payroll","Bank",0,2375),
+(date(YEAR,1,31),"J009","January payroll","Tax Payable",0,125),
+(date(YEAR,2,28),"J010","February payroll","Payroll Expense",2500,0),
+(date(YEAR,2,28),"J010","February payroll","Bank",0,2375),
+(date(YEAR,2,28),"J010","February payroll","Tax Payable",0,125)]
 for i, rec in enumerate(journal, 5):
     ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',journal_entry_check_formula(i)])
 for i in range(5,505):
