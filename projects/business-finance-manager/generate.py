@@ -669,7 +669,7 @@ journal_last = last_input_row("Journal", 5, range(1, 7), 16, scan_to=504)
 receivables_last = last_input_row("Receivables", 3, range(1, 8), 4)
 payables_last = last_input_row("Payables", 3, range(1, 8), 4)
 bank_last = last_input_row("Bank Statement", 3, range(1, 7), 2)
-payroll_last = last_input_row("Payroll", 3, range(1, 7), 4)
+payroll_last = last_input_row("Payroll", 3, range(1, 7), 4, scan_to=204)
 inventory_last = last_input_row("Inventory", 5, range(1, 7), 9)
 transactions_last = last_input_row("Transactions", 3, range(1, 8), 5)
 
