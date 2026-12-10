@@ -665,7 +665,7 @@ print_settings = {
     "Monthly Budget": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G86", "fit_to_height": 2},
     "Profit & Loss": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:G16"},
     "Cash Flow": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:F14"},
-    "Instructions": {"orientation": "portrait", "repeat_rows": "1:1"},
+    "Instructions": {"orientation": "landscape", "repeat_rows": "1:1", "print_area": "A1:F31", "fit_to_height": 1},
 }
 apply_workbook_theme(
     wb,
