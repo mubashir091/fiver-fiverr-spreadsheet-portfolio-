@@ -224,6 +224,17 @@ assert actual_dashboard_print_area.endswith("A1:L32"), (
     "Dashboard print area should exclude helper data below the report; "
     f"got {wb['Dashboard'].print_area!r}"
 )
+
+assert "A1:H1" in {str(rng) for rng in wb["Settings"].merged_cells.ranges}, "Settings title must span all eight printed columns"
+assert wb["Settings"].column_dimensions["C"].width <= 36, "Settings description column should be constrained to preserve readable print scaling"
+assert wb["Dashboard"]["A4"].alignment.wrap_text and wb["Dashboard"]["A4"].alignment.indent >= 1, "Dashboard filter labels need print-safe spacing"
+for cell in ("B4", "D4", "F4"):
+    assert wb["Dashboard"][cell].alignment.horizontal == "center" and wb["Dashboard"][cell].alignment.indent >= 1, f"Dashboard filter value {cell} needs print-safe spacing"
+assert wb["Dashboard"].row_dimensions[4].height >= 32, "Dashboard filter strip needs enough height"
+assert wb["Journal"].column_dimensions["F"].width >= 18 and wb["Journal"].column_dimensions["G"].width >= 18, "Journal Credit and Period columns need additional separation"
+assert wb["Journal"]["F5"].alignment.horizontal == "right" and wb["Journal"]["F5"].alignment.indent >= 1, "Journal Credit values should be right-aligned with padding"
+assert wb["Journal"]["G5"].alignment.horizontal == "left" and wb["Journal"]["G5"].alignment.indent >= 1, "Journal Period values should be left-aligned with padding"
+
 assert wb["Dashboard"]._charts and len(wb["Dashboard"]._charts[0].ser) == 3, (
     "Existing three-series Dashboard chart must remain intact"
 )
