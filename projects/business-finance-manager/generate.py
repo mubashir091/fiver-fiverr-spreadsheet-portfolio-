@@ -689,13 +689,12 @@ def build_pdf(path):
                 exp+=amount;bymonth[dt.month][1]+=amount
     payroll_net=0.0
     for payroll_row in book["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
-        pay_date, net_pay, employer_cost = payroll_row[0], payroll_row[7], payroll_row[8]
-        if isinstance(pay_date, (date, datetime)) and pay_date.year == yr:
-            if isinstance(net_pay, (int, float)):
-                payroll_net += float(net_pay)
-            if isinstance(employer_cost, (int, float)):
-                exp += float(employer_cost)
-                bymonth[pay_date.month][1] += float(employer_cost)
+        pay_date, gross_pay, deduction_rate = payroll_row[0], payroll_row[4], payroll_row[5]
+        if isinstance(pay_date, (date, datetime)) and pay_date.year == yr and isinstance(gross_pay, (int, float)):
+            rate = float(deduction_rate) if isinstance(deduction_rate, (int, float)) else 0.0
+            payroll_net += float(gross_pay) * (1 - rate)
+            exp += float(gross_pay)
+            bymonth[pay_date.month][1] += float(gross_pay)
     tax_estimate=inc*float(settings["B5"].value or 0)
     inventory_rows=[row[:6] for row in book["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)]
     cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr,sales_category=str(settings["G3"].value or "Sales"))
