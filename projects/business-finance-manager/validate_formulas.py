@@ -539,7 +539,7 @@ def main():
                 ("Dashboard", "G7", 3510.0),
                 ("Dashboard", "J10", 1130.0),
                 ("Dashboard", "A13", 290.0),
-                ("Dashboard", "D38", 290.0),
+                ("Dashboard", "D37", 290.0),
                 ("Profit & Loss", "D4", 290.0),
                 ("Profit & Loss", "E4", 4610.0),
             ],
