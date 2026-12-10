@@ -44,6 +44,23 @@ class SampleReconciliationTests(unittest.TestCase):
         self.assertEqual(refs["TX004"][4], 1420)
         self.assertEqual(refs["TX005"][4], 1800)
 
+    def test_inventory_sample_movements_start_at_first_input_row(self):
+        ws = self.wb["Inventory"]
+        records = [
+            tuple(ws.iter_rows(min_row=row, max_row=row, values_only=True))[0]
+            for row in range(5, 10)
+        ]
+        self.assertEqual(
+            [(row[1], row[2], row[3], row[4], row[5]) for row in records],
+            [
+                ("SKU-001", "Widget", "Purchase", 100, 8),
+                ("SKU-002", "Cable", "Purchase", 40, 3),
+                ("SKU-001", "Widget", "Purchase", 50, 10),
+                ("SKU-001", "Widget", "Sale", 20, 0),
+                ("SKU-002", "Cable", "Sale", 10, 0),
+            ],
+        )
+
     def test_payroll_flows_into_pnl_budget_dashboard_and_cash_flow(self):
         pl = self.wb["Profit & Loss"]
         budget = self.wb["Monthly Budget"]
