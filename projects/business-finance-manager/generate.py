@@ -511,6 +511,8 @@ for row_number,(label,register_formula,journal_formula,guidance) in enumerate(co
         ws.cell(row_number,col).number_format=CUR_FMT
     ws.cell(row_number,6).alignment=Alignment(wrap_text=True,vertical="top")
     ws.row_dimensions[row_number].height=34
+# Inventory value is not reliable while any movement validation warning exists.
+ws["E11"]='=IF(OR(SUMPRODUCT((Inventory!$K$5:$K$207<>"")*(Inventory!$K$5:$K$207<>"OK"))>0,ABS(D11)>=0.01),"CHECK","OK")'
 ws["A16"]="Overall Status"
 ws["B16"]='=COUNTIF(E5:E14,"CHECK")'
 ws["C16"]="checks"
