@@ -104,7 +104,7 @@ def run_payment_scenario(temp_root):
 def set_journal_bank_scenario(path):
     wb = load_workbook(path)
     journal = wb["Journal"]
-    for row in range(17, 22):
+    for row in range(17, 27):
         for col in range(1, 7):
             journal.cell(row, col).value = None
     journal_rows = [
