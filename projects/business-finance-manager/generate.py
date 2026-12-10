@@ -804,17 +804,23 @@ for sh in wb.worksheets:
 for sheet_name in ("Receivables", "Payables"):
     sh = wb[sheet_name]
     for row_number in range(3, 205):
-        for column in ("D", "E", "F", "H", "I"):
+        for column, horizontal in {
+            "D": "right", "E": "left", "F": "right", "H": "right", "I": "left"
+        }.items():
             cell = sh[f"{column}{row_number}"]
             alignment = copy(cell.alignment)
+            alignment.horizontal = horizontal
             alignment.indent = 1
             cell.alignment = alignment
 
 payroll = wb["Payroll"]
 for row_number in range(3, 205):
-    for column in ("A", "B", "I", "J"):
+    for column, horizontal in {
+        "A": "right", "B": "left", "I": "right", "J": "left"
+    }.items():
         cell = payroll[f"{column}{row_number}"]
         alignment = copy(cell.alignment)
+        alignment.horizontal = horizontal
         alignment.indent = 1
         cell.alignment = alignment
 
