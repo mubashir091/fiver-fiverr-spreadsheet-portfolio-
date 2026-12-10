@@ -134,10 +134,10 @@ widths(ws, {"A":18,"B":22,"C":38,"E":16,"F":17,"G":16,"H":17})
 for row_number in range(3, 8):
     ws.cell(row_number, 2).alignment = Alignment(vertical="center", indent=1)
     ws.cell(row_number, 3).alignment = Alignment(wrap_text=True, vertical="center", indent=2)
+    ws.row_dimensions[row_number].height = 30
 # The numeric Reporting Year is right-aligned by Excel; add extra internal padding
 # so its final digit does not visually touch the Description column in print.
 ws["B3"].alignment = Alignment(horizontal="right", vertical="center", indent=3)
-    ws.row_dimensions[row_number].height = 30
 ws["B8"].alignment = Alignment(wrap_text=True, vertical="center")
 ws["C8"].alignment = Alignment(wrap_text=True, vertical="center")
 ws.row_dimensions[8].height = 42
