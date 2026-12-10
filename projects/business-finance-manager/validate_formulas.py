@@ -194,6 +194,10 @@ def set_inventory_cogs_scenario(path, category="All", sales_category="Sales", in
     for row_number, movement in enumerate(movements, start=5):
         for col, value in enumerate(movement, start=1):
             inv.cell(row_number, col).value = value
+    payroll = wb["Payroll"]
+    for row in range(3, 205):
+        for col in range(1, 7):
+            payroll.cell(row, col).value = None
     tx = wb["Transactions"]
     for row in range(3, 1005):
         for col in range(1, 8):
