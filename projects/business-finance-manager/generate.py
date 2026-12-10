@@ -682,7 +682,7 @@ print_settings = {
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
     "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
     "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{bank_last}"},
-    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:J205"},
+    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": [f"A1:J{payroll_last}", "A205:J205"]},
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
     "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:M{inventory_last}"},
     "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{transactions_last}"},
