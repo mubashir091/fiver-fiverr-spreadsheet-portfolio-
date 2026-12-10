@@ -130,7 +130,9 @@ opening_cash_validation = DataValidation(
 )
 ws.add_data_validation(opening_cash_validation)
 opening_cash_validation.add("B6")
-widths(ws, {"A":25,"B":22,"C":75,"E":30,"F":30,"G":25,"H":29})
+widths(ws, {"A":22,"B":18,"C":48,"E":22,"F":22,"G":20,"H":22})
+for row_number in range(3, 9):
+    ws.row_dimensions[row_number].height = 30
 
 # CHART OF ACCOUNTS
 ws = sheets["Chart of Accounts"]
@@ -454,6 +456,7 @@ for m in range(1,13):
     for c in (2,3,4,5):ws.cell(r,c).number_format=CUR_FMT
     for c in (6,7):ws.cell(r,c).number_format="0.0%"
 table(ws,"PLTable","A2:G14")
+widths(ws, {"A":18, "B":18, "C":24, "D":18, "E":18, "F":18, "G":18})
 ws.merge_cells("A16:G16")
 pl_note = "Inventory purchase cash transactions matching Settings > Inventory Purchase Category are excluded from operating expenses; COGS is recognized when stock is sold. Net Profit, Profit Margin and Expense Ratio display REVIEW INPUTS if Inventory validation warnings exist."
 ws["A16"] = pl_note
