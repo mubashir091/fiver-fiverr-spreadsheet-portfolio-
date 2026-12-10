@@ -26,14 +26,14 @@ income,expenses=totals["income"],totals["expenses"]
 payroll_net_by_month={m:0.0 for m in range(1,13)}
 payroll_cost_by_month={m:0.0 for m in range(1,13)}
 for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
- pay_date,net_pay,employer_cost=row[0],row[7],row[8]
+ pay_date,gross_pay,deduction_rate=row[0],row[4],row[5]
  if not isinstance(pay_date,date) or pay_date.year!=year: continue
  if start_date and pay_date<start_date or end_date and pay_date>end_date: continue
  if category not in ("All","Salaries"): continue
- if isinstance(net_pay,(int,float)) and not isinstance(net_pay,bool):
-  payroll_net_by_month[pay_date.month]+=float(net_pay)
- if isinstance(employer_cost,(int,float)) and not isinstance(employer_cost,bool):
-  payroll_cost_by_month[pay_date.month]+=float(employer_cost)
+ if isinstance(gross_pay,(int,float)) and not isinstance(gross_pay,bool):
+  rate=float(deduction_rate) if isinstance(deduction_rate,(int,float)) and not isinstance(deduction_rate,bool) else 0.0
+  payroll_net_by_month[pay_date.month]+=float(gross_pay)*(1-rate)
+  payroll_cost_by_month[pay_date.month]+=float(gross_pay)
 for m in range(1,13):
  monthly[m][1]+=payroll_cost_by_month[m]
 expenses+=sum(payroll_cost_by_month.values())
