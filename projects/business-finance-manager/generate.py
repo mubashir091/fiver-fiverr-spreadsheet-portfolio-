@@ -497,7 +497,8 @@ controls=[
 ("Payroll employer cost","=SUM(Payroll!$I$3:$I$204)",'=SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$F$5:$F$504)',"Post gross employer cost to Payroll Expense in the Journal."),
 ("Inventory value",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)','=SUMIF(Journal!$D$5:$D$504,"Inventory",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Inventory",Journal!$F$5:$F$504)',"Post inventory purchases and cost of goods sold to the Journal."),
 ("Inventory COGS","=SUM(Inventory!$H$5:$H$207)",'=SUMIF(Journal!$D$5:$D$504,"Cost of Goods Sold",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Cost of Goods Sold",Journal!$F$5:$F$504)',"Post the inventory COGS total to Cost of Goods Sold in the Journal."),
-("Operating expenses","=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,\"Expense\",Transactions!$C$3:$C$1004,\"<>\"&Settings!$H$3)+SUM(Payroll!$I$3:$I$204)",'=SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$F$5:$F$504)+SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$F$5:$F$504)',"Sample check covers Rent and Payroll Expense accounts; extend the mapping when new expense accounts are added.")
+("Operating expenses","=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,\"Expense\",Transactions!$C$3:$C$1004,\"<>\"&Settings!$H$3)+SUM(Payroll!$I$3:$I$204)",'=SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$F$5:$F$504)+SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$F$5:$F$504)',"Sample check covers Rent and Payroll Expense accounts; extend the mapping when new expense accounts are added."),
+("Payroll withholding","=SUM(Payroll!$G$3:$G$204)",'=SUMIF(Journal!$D$5:$D$504,"Tax Payable",Journal!$F$5:$F$504)-SUMIF(Journal!$D$5:$D$504,"Tax Payable",Journal!$E$5:$E$504)',"Tax Payable represents payroll withholding in this sample; use separate liability accounts for other tax types.")
 ]
 for row_number,(label,register_formula,journal_formula,guidance) in enumerate(controls,5):
     ws.cell(row_number,1,label)
@@ -510,16 +511,16 @@ for row_number,(label,register_formula,journal_formula,guidance) in enumerate(co
         ws.cell(row_number,col).number_format=CUR_FMT
     ws.cell(row_number,6).alignment=Alignment(wrap_text=True,vertical="top")
     ws.row_dimensions[row_number].height=34
-ws["A15"]="Overall Status"
-ws["B15"]='=COUNTIF(E5:E13,"CHECK")'
-ws["C15"]="checks"
-ws["D15"]='=IF(B15=0,"ALL CHECKS PASS","REVIEW DIFFERENCES")'
-ws.merge_cells("D15:F15")
-for cell in ws[15]:
+ws["A16"]="Overall Status"
+ws["B16"]='=COUNTIF(E5:E14,"CHECK")'
+ws["C16"]="checks"
+ws["D16"]='=IF(B16=0,"ALL CHECKS PASS","REVIEW DIFFERENCES")'
+ws.merge_cells("D16:F16")
+for cell in ws[16]:
     cell.fill=PatternFill("solid",fgColor=NAVY)
     cell.font=Font(bold=True,color=WHITE)
     cell.alignment=Alignment(horizontal="center",vertical="center",wrap_text=True)
-ws.row_dimensions[15].height=28
+ws.row_dimensions[16].height=28
 widths(ws,{"A":25,"B":23,"C":24,"D":18,"E":16,"F":68})
 
 # DASHBOARD filters and KPIs
@@ -645,7 +646,7 @@ transactions_last = last_input_row("Transactions", 3, range(1, 8), 5)
 print_settings = {
     "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32", "fit_to_height": 1},
     "Settings": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:H12"},
-    "Reconciliation": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:F15", "fit_to_height": 1},
+    "Reconciliation": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:F16", "fit_to_height": 1},
     "Chart of Accounts": {"orientation": "portrait", "repeat_rows": "2:2", "print_area": "A1:D14"},
     "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last}"},
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
