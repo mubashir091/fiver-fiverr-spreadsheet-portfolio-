@@ -528,7 +528,7 @@ for row_number,(label,register_formula,journal_formula,guidance) in enumerate(co
     ws.cell(row_number,1,label)
     ws.cell(row_number,2,register_formula)
     ws.cell(row_number,3,journal_formula)
-    ws.cell(row_number,4,f"=B{row_number}-C{row_number}")
+    ws.cell(row_number,4,f'=IF(ABS(B{row_number}-C{row_number})<0.01,0,ROUND(B{row_number}-C{row_number},2))')
     ws.cell(row_number,5,f'=IF(ABS(D{row_number})<0.01,"OK","CHECK")')
     ws.cell(row_number,6,guidance)
     for col in (2,3,4):
