@@ -507,7 +507,7 @@ for m in range(1,13):
     r=m+35
     ws.cell(r,1,f"=DATE(YEAR($B$4),{m},1)")
     ws.cell(r,2,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Income",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1))')
-    ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1))')
+    ws.cell(r,3,f'=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,"Expense",Transactions!$C$3:$C$1004,IF($F$4="All","*",$F$4),Transactions!$C$3:$C$1004,"<>"&Settings!$H$3,Transactions!$A$3:$A$1004,">="&MAX($B$4,A{r}),Transactions!$A$3:$A$1004,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1))+IF(OR($F$4="All",$F$4="Salaries"),SUMIFS(Payroll!$I$3:$I$204,Payroll!$A$3:$A$204,">="&MAX($B$4,A{r}),Payroll!$A$3:$A$204,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1)),0)')
     ws.cell(r,4,f'=IF(OR($F$4="All",$F$4=Settings!$G$3),SUMIFS(Inventory!$H$5:$H$207,Inventory!$A$5:$A$207,">="&MAX($B$4,A{r}),Inventory!$A$5:$A$207,"<"&MIN($D$4+1,EOMONTH(A{r},0)+1)),0)')
     ws.cell(r,1).number_format="mmm"
     for col in (2,3,4): ws.cell(r,col).number_format=CUR_FMT
