@@ -82,7 +82,7 @@ def widths(ws, values):
 wb = Workbook()
 dash = wb.active
 dash.title = "Dashboard"
-names = ["Settings", "Chart of Accounts", "Journal", "Receivables", "Payables", "Bank Statement", "Payroll", "Tax", "Inventory", "Transactions", "Monthly Budget", "Profit & Loss", "Cash Flow", "Instructions"]
+names = ["Settings", "Chart of Accounts", "Journal", "Receivables", "Payables", "Bank Statement", "Payroll", "Tax", "Inventory", "Transactions", "Monthly Budget", "Profit & Loss", "Cash Flow", "Instructions", "Reconciliation"]
 sheets = {n: wb.create_sheet(n) for n in names}
 for ws in wb.worksheets:
     setup(ws)
@@ -193,7 +193,9 @@ journal = [
 (date(YEAR,1,31),"J009","January payroll","Tax Payable",0,125),
 (date(YEAR,2,28),"J010","February payroll","Payroll Expense",2500,0),
 (date(YEAR,2,28),"J010","February payroll","Bank",0,2375),
-(date(YEAR,2,28),"J010","February payroll","Tax Payable",0,125)]
+(date(YEAR,2,28),"J010","February payroll","Tax Payable",0,125),
+(date(YEAR,2,2),"J011","Inventory cost of goods sold","Cost of Goods Sold",203.3333333333,0),
+(date(YEAR,2,2),"J011","Inventory cost of goods sold","Inventory",0,203.3333333333)]
 for i, rec in enumerate(journal, 5):
     ws.append(list(rec)+[f'=IF(A{i}="","",TEXT(A{i},"mmm yyyy"))',journal_entry_check_formula(i)])
 for i in range(5,505):
@@ -477,6 +479,49 @@ table(ws,"CashFlowTable","A2:F14")
 widths(ws,{"A":18,"B":22,"C":18,"D":18,"E":22,"F":22})
 ws.row_dimensions[2].height = 32
 
+# RECONCILIATION: operational registers remain manual, but key balances are compared
+# with the manually maintained double-entry Journal.
+ws=sheets["Reconciliation"]
+title(ws,"A1:F1","REGISTER & JOURNAL RECONCILIATION")
+ws["A2"]="These checks compare the management registers and cash report with manual Journal postings. They never create or change Journal entries."
+ws.merge_cells("A2:F2")
+for j,value in enumerate(["Control","Register / Report Total","Journal / Ledger Total","Difference","Status","Review Guidance"],1):
+    ws.cell(4,j,value)
+header(ws,4,6)
+controls=[
+("Journal debit / credit totals","=Journal!E505","=Journal!F505","Total debits must equal total credits."),
+("Bank closing balance","='Cash Flow'!F14",'=SUMIF(Journal!$D$5:$D$504,"Bank",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Bank",Journal!$F$5:$F$504)',"Compare year-end Cash Flow closing cash with the Journal Bank balance."),
+("Income","=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,\"Income\")",'=SUMIF(Journal!$D$5:$D$504,"Sales Revenue",Journal!$F$5:$F$504)+SUMIF(Journal!$D$5:$D$504,"Service Revenue",Journal!$F$5:$F$504)',"Compare cash income records with posted revenue accounts."),
+("Receivables","=SUM(Receivables!$H$3:$H$204)",'=SUMIF(Journal!$D$5:$D$504,"Accounts Receivable",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Accounts Receivable",Journal!$F$5:$F$504)',"Outstanding invoice register should agree with the Journal receivable balance."),
+("Payables","=SUM(Payables!$H$3:$H$204)",'=SUMIF(Journal!$D$5:$D$504,"Accounts Payable",Journal!$F$5:$F$504)-SUMIF(Journal!$D$5:$D$504,"Accounts Payable",Journal!$E$5:$E$504)',"Outstanding bill register should agree with the Journal payable balance."),
+("Payroll employer cost","=SUM(Payroll!$I$3:$I$204)",'=SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$F$5:$F$504)',"Post gross employer cost to Payroll Expense in the Journal."),
+("Inventory value",'=SUMPRODUCT((Inventory!$D$5:$D$207="Purchase")*Inventory!$L$5:$L$207)-SUM(Inventory!$H$5:$H$207)','=SUMIF(Journal!$D$5:$D$504,"Inventory",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Inventory",Journal!$F$5:$F$504)',"Post inventory purchases and cost of goods sold to the Journal."),
+("Inventory COGS","=SUM(Inventory!$H$5:$H$207)",'=SUMIF(Journal!$D$5:$D$504,"Cost of Goods Sold",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Cost of Goods Sold",Journal!$F$5:$F$504)',"Post the inventory COGS total to Cost of Goods Sold in the Journal."),
+("Operating expenses","=SUMIFS(Transactions!$E$3:$E$1004,Transactions!$B$3:$B$1004,\"Expense\",Transactions!$C$3:$C$1004,\"<>\"&Settings!$H$3)+SUM(Payroll!$I$3:$I$204)",'=SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Rent Expense",Journal!$F$5:$F$504)+SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$E$5:$E$504)-SUMIF(Journal!$D$5:$D$504,"Payroll Expense",Journal!$F$5:$F$504)',"Sample check covers Rent and Payroll Expense accounts; extend the mapping when new expense accounts are added.")
+]
+for row_number,(label,register_formula,journal_formula,guidance) in enumerate(controls,5):
+    ws.cell(row_number,1,label)
+    ws.cell(row_number,2,register_formula)
+    ws.cell(row_number,3,journal_formula)
+    ws.cell(row_number,4,f"=B{row_number}-C{row_number}")
+    ws.cell(row_number,5,f'=IF(ABS(D{row_number})<0.01,"OK","CHECK")')
+    ws.cell(row_number,6,guidance)
+    for col in (2,3,4):
+        ws.cell(row_number,col).number_format=CUR_FMT
+    ws.cell(row_number,6).alignment=Alignment(wrap_text=True,vertical="top")
+    ws.row_dimensions[row_number].height=34
+ws["A15"]="Overall Status"
+ws["B15"]='=COUNTIF(E5:E13,"CHECK")'
+ws["C15"]="checks"
+ws["D15"]='=IF(B15=0,"ALL CHECKS PASS","REVIEW DIFFERENCES")'
+ws.merge_cells("D15:F15")
+for cell in ws[15]:
+    cell.fill=PatternFill("solid",fgColor=NAVY)
+    cell.font=Font(bold=True,color=WHITE)
+    cell.alignment=Alignment(horizontal="center",vertical="center",wrap_text=True)
+ws.row_dimensions[15].height=28
+widths(ws,{"A":25,"B":23,"C":24,"D":18,"E":16,"F":68})
+
 # DASHBOARD filters and KPIs
 ws=dash
 title(ws,"A1:L1","BUSINESS FINANCE MANAGER | V2")
@@ -600,6 +645,7 @@ transactions_last = last_input_row("Transactions", 3, range(1, 8), 5)
 print_settings = {
     "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "print_area": "A1:L32", "fit_to_height": 1},
     "Settings": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": "A1:H12"},
+    "Reconciliation": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:F15", "fit_to_height": 1},
     "Chart of Accounts": {"orientation": "portrait", "repeat_rows": "2:2", "print_area": "A1:D14"},
     "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last}"},
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
@@ -622,6 +668,7 @@ apply_workbook_theme(
                  "Transactions", "Monthly Budget"),
     report_sheets=("Profit & Loss", "Cash Flow"),
     guide_sheets=("Instructions",),
+    report_sheets=("Profit & Loss", "Cash Flow", "Reconciliation"),
     print_settings=print_settings,
 )
 
@@ -640,7 +687,7 @@ freeze_positions = {
     "Journal": "A5", "Receivables": "A3", "Payables": "A3",
     "Bank Statement": "A3", "Payroll": "A3", "Tax": "A5",
     "Inventory": "A5", "Transactions": "A3", "Monthly Budget": "A3",
-    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3",
+    "Profit & Loss": "A3", "Cash Flow": "A3", "Instructions": "A3", "Reconciliation": "A5",
 }
 for sheet_name, freeze_cell in freeze_positions.items():
     wb[sheet_name].freeze_panes = freeze_cell
@@ -651,7 +698,7 @@ header_rows = {
     "Receivables": (2,), "Payables": (2,), "Bank Statement": (2,),
     "Payroll": (2,), "Tax": (4,), "Inventory": (4,),
     "Transactions": (2,), "Monthly Budget": (2,),
-    "Profit & Loss": (2,), "Cash Flow": (2,), "Dashboard": (35,),
+    "Profit & Loss": (2,), "Cash Flow": (2,), "Dashboard": (35,), "Reconciliation": (4,),
 }
 for sheet_name, rows in header_rows.items():
     sh = wb[sheet_name]
