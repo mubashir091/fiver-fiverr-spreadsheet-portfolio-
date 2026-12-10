@@ -351,7 +351,7 @@ print(
 # Protect calculated cells while keeping all intended data-entry areas editable.
 # No password is set: users can unprotect a sheet for deliberate advanced work.
 from copy import copy
-from openpyxl.worksheet.cell_range import CellRange
+from openpyxl.utils.cell import range_boundaries
 
 editable_ranges = {
     "Dashboard": ["B4", "D4", "F4"],
@@ -384,7 +384,11 @@ for sheet_name, ranges in editable_ranges.items():
 
     # Unlock only approved input cells, including the prepared blank entry rows.
     for cell_range in ranges:
-        for row in sh[cell_range]:
+        min_col, min_row, max_col, max_row = range_boundaries(cell_range)
+        for row in sh.iter_rows(
+            min_row=min_row, max_row=max_row,
+            min_col=min_col, max_col=max_col,
+        ):
             for cell in row:
                 protection = copy(cell.protection)
                 protection.locked = False
