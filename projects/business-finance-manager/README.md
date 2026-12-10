@@ -81,6 +81,7 @@ V2 FEATURES
 - The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not automatically generated from the Journal. Keep the Journal manually updated and reconcile both views. The sample records are aligned, but future entries require deliberate manual posting in the Journal and their relevant registers.
 - Monthly Cash Flow with opening, inflow, outflow and closing cash. Cash Flow includes the full cash amount of Inventory purchases; Profit & Loss excludes those purchases from operating expenses and recognizes their cost through COGS when sold.
 - The cash transaction register is the cash-flow input for non-payroll cash movements. The sample cash records now include both rent payments, the consulting receipt, product sales and the inventory supplier payment. Payroll net pay is pulled directly from Payroll into Cash Flow and must not be duplicated in Transactions. Inventory purchases use the Inventory category and are excluded from P&L operating expenses; COGS is recognized from Inventory sale rows.
+- Reconciliation compares Journal debits/credits, Bank closing balance, income, AR, AP, payroll employer cost and withholding, inventory value, COGS and mapped operating expenses. It flags differences but never posts entries automatically. Extend the expense-account mapping when new expense accounts are added.
 
 11. PDF report
 - The generator creates an initial PDF summary.
@@ -108,6 +109,7 @@ WORKBOOK SHEETS
 | Profit & Loss | Monthly income and expense summary |
 | Cash Flow | Monthly cash movement |
 | Instructions | Usage guide, assumptions and limitations |
+| Reconciliation | Live comparisons between key registers, reports and Journal balances |
 
 GENERATE FILES
 --------------
@@ -136,7 +138,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown and row-level debit/credit checks, bank statement amount/reference checks, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard and P&L inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, configurable inventory purchase-category exclusion, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation, tax estimates and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases, monthly COGS and P&L calculations, Dashboard category behavior, cash-flow treatment of stock purchases, AR/AP balances and edge cases, journal debit/credit rules and bank statement amount/reference rules. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown and row-level debit/credit checks, bank statement amount/reference checks, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard and P&L inventory warning behavior, input validations, balanced sample journal entries and register-to-Journal reconciliation controls. test_finance_logic.py covers year/date/category filters, weighted-average costing, configurable inventory purchase-category exclusion, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation, tax estimates and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases, monthly COGS and P&L calculations, Dashboard category behavior, cash-flow treatment of stock purchases, AR/AP balances and edge cases, journal debit/credit rules and bank statement amount/reference rules. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
