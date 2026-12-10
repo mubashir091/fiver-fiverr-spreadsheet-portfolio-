@@ -346,3 +346,56 @@ print(
     "Applied inventory input/status safeguards, AR/AP payment controls, "
     "transaction validation and dashboard date-range validation."
 )
+
+
+# Protect calculated cells while keeping all intended data-entry areas editable.
+# No password is set: users can unprotect a sheet for deliberate advanced work.
+from copy import copy
+from openpyxl.worksheet.cell_range import CellRange
+
+editable_ranges = {
+    "Dashboard": ["B4", "D4", "F4"],
+    "Settings": ["B3:B7", "E3:E12", "G3:H3"],
+    "Chart of Accounts": ["A3:D14"],
+    "Journal": ["A5:F504"],
+    "Receivables": ["A3:G204", "J3:J204"],
+    "Payables": ["A3:G204", "J3:J204"],
+    "Bank Statement": ["A3:F202"],
+    "Payroll": ["A3:F204", "J3:J204"],
+    "Tax": ["E5:E16", "G5:G16"],
+    "Inventory": ["A5:F207"],
+    "Transactions": ["A3:G1004"],
+    "Monthly Budget": ["B3:C86"],
+    "Profit & Loss": [],
+    "Cash Flow": [],
+    "Instructions": [],
+    "Reconciliation": [],
+}
+
+for sheet_name, ranges in editable_ranges.items():
+    sh = wb[sheet_name]
+    # Explicitly lock every used cell first, including formula and report cells.
+    for row in sh.iter_rows():
+        for cell in row:
+            protection = copy(cell.protection)
+            protection.locked = True
+            protection.hidden = False
+            cell.protection = protection
+
+    # Unlock only approved input cells, including the prepared blank entry rows.
+    for cell_range in ranges:
+        for row in sh[cell_range]:
+            for cell in row:
+                protection = copy(cell.protection)
+                protection.locked = False
+                protection.hidden = False
+                cell.protection = protection
+
+    sh.protection.sheet = True
+    # Existing table filters remain usable; sorting is blocked to avoid breaking
+    # chronological inventory costing and other row-dependent workflows.
+    sh.protection.autoFilter = False
+    sh.protection.sort = True
+
+wb.save(BOOK)
+print("Protected calculated cells on all 16 sheets; approved input ranges remain editable.")
