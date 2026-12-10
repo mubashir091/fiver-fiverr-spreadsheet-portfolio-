@@ -329,4 +329,4 @@ for sheet_name, row_number, expected in (
             f"{sheet_name}!{column}{row_number} needs print-safe separation"
         )
 
-print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
+print("Validation passed: workbook integrity, 16 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
