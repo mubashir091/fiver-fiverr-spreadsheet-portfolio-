@@ -78,6 +78,7 @@ V2 FEATURES
 - Cash transaction register with input dropdowns.
 - Monthly planned-versus-actual budget.
 - Monthly Profit & Loss with separate operating expenses and Inventory COGS, net profit and ratios. Inventory purchase cash transactions should use the configured Inventory Purchase Category in the Transactions sheet; they are excluded from operating expenses so the cost is recognized once, when stock is sold.
+- The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not automatically generated from the Journal. Keep the Journal manually updated and reconcile both views. The sample records are aligned, but future entries require deliberate manual posting in the Journal and their relevant registers.
 - Monthly Cash Flow with opening, inflow, outflow and closing cash. Cash Flow includes the full cash amount of Inventory purchases; Profit & Loss excludes those purchases from operating expenses and recognizes their cost through COGS when sold.
 - The cash transaction register is the cash-flow input for non-payroll cash movements. The sample cash records now include both rent payments, the consulting receipt, product sales and the inventory supplier payment. Payroll net pay is pulled directly from Payroll into Cash Flow and must not be duplicated in Transactions. Inventory purchases use the Inventory category and are excluded from P&L operating expenses; COGS is recognized from Inventory sale rows.
 
