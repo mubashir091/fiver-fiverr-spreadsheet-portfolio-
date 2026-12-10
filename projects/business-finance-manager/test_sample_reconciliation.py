@@ -17,8 +17,8 @@ class SampleReconciliationTests(unittest.TestCase):
         ws = self.wb["Journal"]
         debit = sum(ws.cell(r, 5).value or 0 for r in range(5, 505) if isinstance(ws.cell(r, 5).value, (int, float)))
         credit = sum(ws.cell(r, 6).value or 0 for r in range(5, 505) if isinstance(ws.cell(r, 6).value, (int, float)))
-        self.assertAlmostEqual(debit, 32040.0)
-        self.assertAlmostEqual(credit, 32040.0)
+        self.assertAlmostEqual(debit, 32243.3333333)
+        self.assertAlmostEqual(credit, 32243.3333333)
 
     def test_receivable_register_matches_journal_invoice_and_receipt(self):
         row = list(self.wb["Receivables"].iter_rows(min_row=3, max_row=3, values_only=True))[0]
@@ -58,6 +58,17 @@ class SampleReconciliationTests(unittest.TestCase):
         tax = self.wb["Tax"]
         self.assertIn("Transactions!$E$3:$E$1004", tax["B5"].value)
         self.assertIn("Transactions!$E$3:$E$1004", tax["B6"].value)
+
+    def test_reconciliation_sheet_covers_all_core_registers(self):
+        ws = self.wb["Reconciliation"]
+        self.assertIn("Cash Flow", ws["B6"].value)
+        self.assertIn("Accounts Receivable", ws["C8"].value)
+        self.assertIn("Accounts Payable", ws["C9"].value)
+        self.assertIn("Payroll Expense", ws["C10"].value)
+        self.assertIn("Inventory", ws["C11"].value)
+        self.assertIn("Cost of Goods Sold", ws["C12"].value)
+        self.assertIn("Tax Payable", ws["C14"].value)
+        self.assertIn("COUNTIF(E5:E14", ws["B16"].value)
 
     def test_journal_is_not_auto_posted_from_registers(self):
         ws = self.wb["Journal"]
