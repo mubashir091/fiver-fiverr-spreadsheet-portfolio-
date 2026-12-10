@@ -373,6 +373,44 @@ for cell in ws[205]:
 for cell in ("E205", "G205", "H205", "I205"):
     ws[cell].number_format = CUR_FMT
 ws.row_dimensions[205].height = 30
+
+# A useful second-page summary replaces the nearly empty totals-only print page.
+ws.merge_cells("A207:J207")
+ws["A207"] = "PAYROLL SUMMARY"
+ws["A207"].font = Font(bold=True, color=WHITE, size=15)
+ws["A207"].fill = PatternFill("solid", fgColor=NAVY)
+ws["A207"].alignment = Alignment(horizontal="left", vertical="center")
+ws.row_dimensions[207].height = 30
+ws.merge_cells("A208:J208")
+ws["A208"] = "Live summary of the payroll records entered in the register above."
+ws["A208"].font = Font(italic=True, color=GREY)
+ws["A208"].alignment = Alignment(vertical="center", wrap_text=True)
+ws.row_dimensions[208].height = 24
+summary_cards = [
+    ("A210:C210", "Payroll Records", "D210:E210", '=COUNTIF(A3:A204,"<>")', "0"),
+    ("F210:G210", "Gross Pay", "H210:J210", "=E205", CUR_FMT),
+    ("A212:C212", "Total Deductions", "D212:E212", "=G205", CUR_FMT),
+    ("F212:G212", "Net Pay", "H212:J212", "=H205", CUR_FMT),
+    ("A214:C214", "Employer Cost", "D214:E214", "=I205", CUR_FMT),
+    ("F214:G214", "Average Net Pay", "H214:J214", '=IFERROR(H205/COUNTIF(A3:A204,"<>"),0)', CUR_FMT),
+]
+for label_range, label_text, value_range, formula, number_format in summary_cards:
+    ws.merge_cells(label_range)
+    ws.merge_cells(value_range)
+    label_cell = ws[label_range.split(":")[0]]
+    value_cell = ws[value_range.split(":")[0]]
+    label_cell.value = label_text
+    label_cell.font = Font(bold=True, color=WHITE)
+    label_cell.fill = PatternFill("solid", fgColor=BLUE)
+    label_cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    value_cell.value = formula
+    value_cell.font = Font(bold=True, color=NAVY, size=13)
+    value_cell.fill = PatternFill("solid", fgColor=PALE)
+    value_cell.alignment = Alignment(horizontal="center", vertical="center")
+    value_cell.number_format = number_format
+for summary_row in (210, 212, 214):
+    ws.row_dimensions[summary_row].height = 32
+
 dv=DataValidation(type="decimal",operator="between",formula1="0",formula2="1",allow_blank=True)
 ws.add_data_validation(dv);dv.add("F3:F204")
 widths(ws,{"A":16,"B":15,"C":24,"D":17,"E":17,"F":17,"G":17,"H":17,"I":18,"J":30})
@@ -682,7 +720,7 @@ print_settings = {
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
     "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
     "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{bank_last}"},
-    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": [f"A1:J{payroll_last}", "A205:J205"]},
+    "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": [f"A1:J{payroll_last}", "A207:J214"]},
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
     "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:M{inventory_last}"},
     "Transactions": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{transactions_last}"},
