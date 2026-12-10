@@ -230,6 +230,7 @@ assert wb["Settings"].column_dimensions["C"].width >= 38, "Settings description 
 for row_number in range(3, 8):
     assert wb["Settings"].cell(row_number, 2).alignment.indent >= 1, f"Settings value B{row_number} needs padding"
     assert wb["Settings"].cell(row_number, 3).alignment.indent >= 2, f"Settings description C{row_number} needs separation"
+assert wb["Settings"]["B3"].alignment.horizontal == "right" and wb["Settings"]["B3"].alignment.indent >= 3, "Reporting Year value needs extra right-side print separation"
 assert wb["Dashboard"]["A4"].alignment.wrap_text and wb["Dashboard"]["A4"].alignment.indent >= 1, "Dashboard filter labels need print-safe spacing"
 for cell in ("B4", "D4", "F4"):
     assert wb["Dashboard"][cell].alignment.horizontal == "center" and wb["Dashboard"][cell].alignment.indent >= 1, f"Dashboard filter value {cell} needs print-safe spacing"
