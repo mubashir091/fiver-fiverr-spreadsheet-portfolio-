@@ -81,6 +81,20 @@ for cell_range in ("D3:D202", "E3:E202"):
 assert "CHECK AMOUNT" in wb["Bank Statement"]["G3"].value and "MISSING BANK REF" in wb["Bank Statement"]["G3"].value, "Bank statement amount/reference checks are missing"
 assert "COUNTIF(Journal!$B$5:$B$504,F3)" in wb["Bank Statement"]["G3"].value and "JOURNAL REF NOT FOUND" in wb["Bank Statement"]["G3"].value, "Bank statement must verify that a manually entered Journal Ref exists"
 assert any("E3:E204" in str(dv.sqref) for dv in wb["Payroll"].data_validations.dataValidation), "Payroll gross pay validation is missing"
+payroll = wb["Payroll"]
+assert payroll.tables["PayrollTable"].ref == "A2:J204", "Payroll input table must retain all 202 entry rows"
+assert payroll["A205"].value == "PAYROLL TOTALS", "Visible Payroll totals label is missing"
+assert "A3:D205" in {str(rng) for rng in payroll.merged_cells.ranges} or "A205:D205" in {str(rng) for rng in payroll.merged_cells.ranges}, "Payroll totals label must span the first four columns"
+for cell, expected in {
+    "E205": "=SUM(E3:E204)",
+    "G205": "=SUM(G3:G204)",
+    "H205": "=SUM(H3:H204)",
+    "I205": "=SUM(I3:I204)",
+}.items():
+    assert payroll[cell].value == expected, f"Payroll totals formula missing or changed in {cell}"
+assert payroll["J205"].value == "Totals for all entered payroll records", "Payroll totals explanation is missing"
+assert payroll.row_dimensions[205].height >= 28, "Payroll totals row needs readable height"
+assert payroll["E205"].fill.fgColor.rgb[-6:] == "17365D", "Payroll totals row should use the navy summary style"
 assert any("C5:C16" in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), "Tax rate validation is missing"
 for cell_range in ("B5:B16", "E5:E16", "G5:G16"):
     assert any(cell_range in str(dv.sqref) for dv in wb["Tax"].data_validations.dataValidation), f"Tax amount validation is missing for {cell_range}"
