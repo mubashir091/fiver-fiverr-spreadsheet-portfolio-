@@ -22,6 +22,21 @@ inventory_rows=list(wb["Inventory"].iter_rows(min_row=5,max_row=207,values_only=
 cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,year,start_date,end_date,category,sales_category)
 business_name=escape(business_name); display_category=escape(category)
 income,expenses=totals["income"],totals["expenses"]
+# Payroll employer cost belongs in P&L; net pay belongs in cash flow.
+payroll_net_by_month={m:0.0 for m in range(1,13)}
+payroll_cost_by_month={m:0.0 for m in range(1,13)}
+for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
+ pay_date,net_pay,employer_cost=row[0],row[7],row[8]
+ if not isinstance(pay_date,date) or pay_date.year!=year: continue
+ if start_date and pay_date<start_date or end_date and pay_date>end_date: continue
+ if category not in ("All","Salaries"): continue
+ if isinstance(net_pay,(int,float)) and not isinstance(net_pay,bool):
+  payroll_net_by_month[pay_date.month]+=float(net_pay)
+ if isinstance(employer_cost,(int,float)) and not isinstance(employer_cost,bool):
+  payroll_cost_by_month[pay_date.month]+=float(employer_cost)
+for m in range(1,13):
+ monthly[m][1]+=payroll_cost_by_month[m]
+expenses+=sum(payroll_cost_by_month.values())
 net_result=income-expenses-cogs_total
 def outstanding(sheet):
  total=0.0
@@ -39,10 +54,25 @@ for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
  g,rate=row[4],row[5]
  if isinstance(g,(int,float)): gross+=g; deductions+=g*(rate if isinstance(rate,(int,float)) else 0)
 net_pay=gross-deductions
-tax_balance=calculate_tax_balance(
- wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True),
- wb["Settings"]["B5"].value,
-)
+# The generated Tax base is linked to monthly transaction income. Resolve that
+# formula here because this PDF exporter reads formula cells, not cached results.
+tax_balance=0.0
+tax_rows=list(wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True))
+for month_index,tax_row in enumerate(tax_rows, start=1):
+ base=monthly_income=0.0
+ tx_month=0.0
+ for tx_row in wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True):
+  dt,kind,cat,desc,amount,*rest=(list(tx_row)+[None]*7)[:7]
+  if isinstance(dt,date) and dt.year==year and dt.month==month_index and kind=="Income" and isinstance(amount,(int,float)):
+   tx_month+=float(amount)
+ raw_base=tax_row[1] if len(tax_row)>1 else None
+ base=float(raw_base) if isinstance(raw_base,(int,float)) and not isinstance(raw_base,bool) else tx_month
+ raw_rate=tax_row[2] if len(tax_row)>2 else None
+ rate=float(raw_rate) if isinstance(raw_rate,(int,float)) and not isinstance(raw_rate,bool) else float(wb["Settings"]["B5"].value or 0)
+ input_tax=tax_row[4] if len(tax_row)>4 and isinstance(tax_row[4],(int,float)) else 0
+ paid=tax_row[6] if len(tax_row)>6 and isinstance(tax_row[6],(int,float)) else 0
+ if 0<=rate<=1 and input_tax>=0 and paid>=0:
+  tax_balance+=base*rate-input_tax-paid
 inventory_issues=validate_inventory(inventory_rows)
 inventory=value_inventory(inventory_rows); inventory_value=sum(x["value"] for x in inventory.values())
 inventory_value_display = f"{currency} {inventory_value:,.2f}" if not inventory_issues else "REVIEW INPUTS"
