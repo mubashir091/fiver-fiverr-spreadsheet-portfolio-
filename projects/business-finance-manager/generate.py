@@ -799,6 +799,25 @@ for sh in wb.worksheets:
     sh.oddFooter.right.text = "Business Finance Manager"
     sh.oddFooter.right.size = 8
 
+# Add small print-safe indents where adjacent values were touching in PDF output.
+# This changes presentation only; formulas, input ranges and sheet structure stay intact.
+for sheet_name in ("Receivables", "Payables"):
+    sh = wb[sheet_name]
+    for row_number in range(3, 205):
+        for column in ("D", "E", "F", "H", "I"):
+            cell = sh[f"{column}{row_number}"]
+            alignment = copy(cell.alignment)
+            alignment.indent = 1
+            cell.alignment = alignment
+
+payroll = wb["Payroll"]
+for row_number in range(3, 205):
+    for column in ("A", "B", "I", "J"):
+        cell = payroll[f"{column}{row_number}"]
+        alignment = copy(cell.alignment)
+        alignment.indent = 1
+        cell.alignment = alignment
+
 wb.calculation=CalcProperties(calcMode="auto",fullCalcOnLoad=True,forceFullCalc=True)
 wb.save(XLSX)
 
