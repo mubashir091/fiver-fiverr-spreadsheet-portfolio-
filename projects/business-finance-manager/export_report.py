@@ -7,13 +7,13 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from finance_logic import summarize_transactions, summarize_inventory_cogs, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows, calculate_tax_balance
+from finance_logic import normalize_report_date, summarize_transactions, summarize_inventory_cogs, value_inventory, validate_currency_code, validate_inventory, validate_transaction_rows, validate_payment_rows, calculate_tax_balance
 BASE=Path(__file__).resolve().parent
 BOOK=BASE/"output"/"business_finance_manager.xlsx"; PDF=BASE/"output"/"business_finance_report.pdf"
 if not BOOK.exists(): raise FileNotFoundError(f"Workbook not found: {BOOK}. Run generate.py first.")
 wb=load_workbook(BOOK,data_only=False); year=int(wb["Settings"]["B3"].value or date.today().year); currency=validate_currency_code(wb["Settings"]["B4"].value or "USD")
 business_name=str(wb["Settings"]["B7"].value or "Business")
-start_date=wb["Dashboard"]["B4"].value or date(year,1,1); end_date=wb["Dashboard"]["D4"].value or date(year,12,31)
+start_date=normalize_report_date(wb["Dashboard"]["B4"].value or date(year,1,1)); end_date=normalize_report_date(wb["Dashboard"]["D4"].value or date(year,12,31))
 category=str(wb["Dashboard"]["F4"].value or "All")
 sales_category=str(wb["Settings"]["G3"].value or "Sales")
 inventory_category=str(wb["Settings"]["H3"].value or "Inventory")
@@ -27,13 +27,14 @@ payroll_net_by_month={m:0.0 for m in range(1,13)}
 payroll_cost_by_month={m:0.0 for m in range(1,13)}
 for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
  pay_date,gross_pay,deduction_rate=row[0],row[4],row[5]
- if not isinstance(pay_date,date) or pay_date.year!=year: continue
- if start_date and pay_date<start_date or end_date and pay_date>end_date: continue
+ pay_day=normalize_report_date(pay_date)
+ if pay_day is None or pay_day.year!=year: continue
+ if start_date and pay_day<start_date or end_date and pay_day>end_date: continue
  if category not in ("All","Salaries"): continue
  if isinstance(gross_pay,(int,float)) and not isinstance(gross_pay,bool):
   rate=float(deduction_rate) if isinstance(deduction_rate,(int,float)) and not isinstance(deduction_rate,bool) else 0.0
-  payroll_net_by_month[pay_date.month]+=float(gross_pay)*(1-rate)
-  payroll_cost_by_month[pay_date.month]+=float(gross_pay)
+  payroll_net_by_month[pay_day.month]+=float(gross_pay)*(1-rate)
+  payroll_cost_by_month[pay_day.month]+=float(gross_pay)
 for m in range(1,13):
  monthly[m][1]+=payroll_cost_by_month[m]
 expenses+=sum(payroll_cost_by_month.values())
