@@ -412,6 +412,20 @@ def run_scenario(temp_root, name, movements, checks):
                     f"{name}: {sheet_name}!{cell_ref} expected {expected!r}, got {actual!r}"
                 )
 
+        if name == "editable_current_value":
+            expected_summary = {
+                "A3": "TOTAL REMAINING QTY: 150 units",
+                "D3": "TOTAL STOCK VALUE: USD 1,130.00",
+                "G3": "TOTAL COGS: USD 290.00",
+                "J3": "VALIDATION: ALL CLEAR",
+            }
+            for cell_ref, expected in expected_summary.items():
+                actual = inventory[cell_ref].value
+                if actual != expected:
+                    raise AssertionError(
+                        f"editable_current_value: Inventory!{cell_ref} expected {expected!r}, got {actual!r}"
+                    )
+
         if name == "oversell_recovery":
             net_stock_value = sum(
                 (inventory.cell(row, 12).value or 0)
@@ -510,6 +524,26 @@ def main():
         raise RuntimeError("LibreOffice is required for this formula-recalculation check.")
 
     scenarios = [
+        (
+            "editable_current_value",
+            [
+                (date(2026, 1, 2), "SKU-001", "Widget", "Purchase", 100, 8),
+                (date(2026, 1, 4), "SKU-002", "Cable", "Purchase", 40, 3),
+                (date(2026, 2, 2), "SKU-001", "Widget", "Purchase", 50, 10),
+                (date(2026, 2, 2), "SKU-001", "Widget", "Sale", 30, 0),
+                (date(2026, 2, 2), "SKU-002", "Cable", "Sale", 10, 0),
+            ],
+            [
+                ("Inventory", "M8", 1040.0),
+                ("Inventory", "M9", 90.0),
+                ("Dashboard", "G7", 3510.0),
+                ("Dashboard", "J10", 1130.0),
+                ("Dashboard", "A13", 290.0),
+                ("Dashboard", "D38", 290.0),
+                ("Profit & Loss", "D4", 290.0),
+                ("Profit & Loss", "E4", 4610.0),
+            ],
+        ),
         (
             "weighted_average",
             [
