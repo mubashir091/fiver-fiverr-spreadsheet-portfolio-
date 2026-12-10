@@ -666,9 +666,8 @@ apply_workbook_theme(
     data_sheets=("Settings", "Chart of Accounts", "Journal", "Receivables",
                  "Payables", "Bank Statement", "Payroll", "Tax", "Inventory",
                  "Transactions", "Monthly Budget"),
-    report_sheets=("Profit & Loss", "Cash Flow"),
-    guide_sheets=("Instructions",),
     report_sheets=("Profit & Loss", "Cash Flow", "Reconciliation"),
+    guide_sheets=("Instructions",),
     print_settings=print_settings,
 )
 
