@@ -234,4 +234,50 @@ assert "Cost of Goods Sold" in recon["C12"].value, "Inventory COGS reconciliatio
 assert "Tax Payable" in recon["C14"].value, "Payroll withholding reconciliation missing"
 assert "COUNTIF(E5:E14" in recon["B16"].value and "ALL CHECKS PASS" in recon["D16"].value, "Overall reconciliation status missing"
 
+
+
+# Formula protection regression checks: input cells stay editable; calculations stay locked.
+expected_editable = {
+    "Dashboard": ["B4", "D4", "F4"],
+    "Settings": ["B3", "B4", "B5", "B6", "B7", "E3", "E12", "G3", "H3"],
+    "Chart of Accounts": ["A3", "D14"],
+    "Journal": ["A5", "F504"],
+    "Receivables": ["A3", "G204", "J3", "J204"],
+    "Payables": ["A3", "G204", "J3", "J204"],
+    "Bank Statement": ["A3", "F202"],
+    "Payroll": ["A3", "F204", "J3", "J204"],
+    "Tax": ["E5", "G16"],
+    "Inventory": ["A5", "F207"],
+    "Transactions": ["A3", "G1004"],
+    "Monthly Budget": ["B3", "C86"],
+}
+for sheet_name, cells in expected_editable.items():
+    sh = wb[sheet_name]
+    assert sh.protection.sheet, f"{sheet_name} must protect calculated cells"
+    assert sh.protection.autoFilter is False, f"{sheet_name} must allow existing table filters"
+    for address in cells:
+        assert sh[address].protection.locked is False, f"{sheet_name}!{address} must remain editable"
+
+for sheet_name in required - set(expected_editable):
+    assert wb[sheet_name].protection.sheet, f"{sheet_name} must be protected"
+
+protected_formula_cells = {
+    "Dashboard": ["A7", "D7", "G7", "J7"],
+    "Settings": ["F4", "F13"],
+    "Journal": ["G5", "H5", "E505", "H505"],
+    "Receivables": ["H3", "I3"],
+    "Payables": ["H3", "I3"],
+    "Bank Statement": ["G3"],
+    "Payroll": ["G3", "H3", "I3"],
+    "Tax": ["A5", "B5", "C5", "D5", "F5", "H5"],
+    "Inventory": ["G5", "H5", "I5", "J5", "K5", "L5", "M5"],
+    "Monthly Budget": ["A3", "D3", "E3", "F3", "G3"],
+    "Profit & Loss": ["A3", "B3", "C3", "D3", "E3", "F3", "G3"],
+    "Cash Flow": ["A3", "B3", "C3", "D3", "E3", "F3"],
+    "Reconciliation": ["B5", "C5", "D5", "E5", "B16", "D16"],
+}
+for sheet_name, cells in protected_formula_cells.items():
+    for address in cells:
+        assert wb[sheet_name][address].protection.locked, f"{sheet_name}!{address} must be locked"
+
 print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
