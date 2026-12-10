@@ -687,6 +687,16 @@ def build_pdf(path):
                 inc+=amount;bymonth[dt.month][0]+=amount
             elif typ=="Expense" and cat!=str(settings["H3"].value or "Inventory"):
                 exp+=amount;bymonth[dt.month][1]+=amount
+    payroll_net=0.0
+    for payroll_row in book["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
+        pay_date, net_pay, employer_cost = payroll_row[0], payroll_row[7], payroll_row[8]
+        if isinstance(pay_date, (date, datetime)) and pay_date.year == yr:
+            if isinstance(net_pay, (int, float)):
+                payroll_net += float(net_pay)
+            if isinstance(employer_cost, (int, float)):
+                exp += float(employer_cost)
+                bymonth[pay_date.month][1] += float(employer_cost)
+    tax_estimate=inc*float(settings["B5"].value or 0)
     inventory_rows=[row[:6] for row in book["Inventory"].iter_rows(min_row=5,max_row=207,values_only=True)]
     cogs_total,cogs_monthly=summarize_inventory_cogs(inventory_rows,yr,sales_category=str(settings["G3"].value or "Sales"))
     for month,amount in cogs_monthly.items(): bymonth[month][2]=amount
@@ -698,9 +708,9 @@ def build_pdf(path):
     doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=14*mm,leftMargin=14*mm,topMargin=14*mm,bottomMargin=14*mm)
     business_name = escape(str(settings["B7"].value or "Business"))
     story=[Paragraph(f"{business_name} | Finance Report",styles["T"]),Paragraph(f"Reporting year: {yr} | Currency: {curr} | Generated from workbook input rows",styles["Normal"]),Spacer(1,7*mm)]
-    k=PDFTable([["Income","Operating Expenses","Inventory COGS","Net Profit","AR Outstanding","AP Outstanding"],[money(inc),money(exp),money(cogs_total),money(inc-exp-cogs_total),money(ar),money(ap)]],colWidths=[39*mm]*6)
+    k=PDFTable([["Income","Operating Expenses","Inventory COGS","Net Profit","AR Outstanding","AP Outstanding","Payroll Net","Tax Estimate"],[money(inc),money(exp),money(cogs_total),money(inc-exp-cogs_total),money(ar),money(ap),money(payroll_net),money(tax_estimate)]],colWidths=[33*mm]*8)
     k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),8)]))
-    story += [k,Spacer(1,4*mm),Paragraph(f"Inventory purchases categorized as {escape(str(settings['H3'].value or 'Inventory'))} are excluded from operating expenses. Their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
+    story += [k,Spacer(1,4*mm),Paragraph(f"Payroll employer cost is included in operating expenses; payroll net pay is shown separately. The tax estimate applies the configurable Settings rate to transaction income and must be reviewed for local rules. Inventory purchases categorized as {escape(str(settings['H3'].value or 'Inventory'))} are excluded from operating expenses; their cost is recognized as COGS when units are sold. Inventory movements must be entered in date order. The Journal is a separate manually maintained ledger.",styles["Normal"]),Spacer(1,5*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
     rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
     for m in range(1,13):
         a,b,cogs=bymonth[m];rows.append([date(yr,m,1).strftime("%b"),money(a),money(b),money(cogs),money(a-b-cogs)])
