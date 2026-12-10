@@ -430,6 +430,52 @@ def run_scenario(temp_root, name, movements, checks):
         wb.close()
 
 
+def run_sample_reconciliation_scenario(temp_root):
+    scenario_dir = temp_root / "sample_reconciliation"
+    scenario_dir.mkdir()
+    recalculated = recalculate_with_libreoffice(
+        SOURCE, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        checks = [
+            ("Dashboard", "A7", 12400.0),
+            ("Dashboard", "D7", 8600.0),
+            ("Dashboard", "G7", 3596.6666667),
+            ("Dashboard", "J7", 0.0),
+            ("Dashboard", "A10", 0.0),
+            ("Dashboard", "D10", 4750.0),
+            ("Dashboard", "G10", 1240.0),
+            ("Dashboard", "A13", 203.3333333),
+            ("Profit & Loss", "C3", 4300.0),
+            ("Profit & Loss", "E3", -1100.0),
+            ("Profit & Loss", "C4", 4300.0),
+            ("Profit & Loss", "E4", 4696.6666667),
+            ("Cash Flow", "D3", 4175.0),
+            ("Cash Flow", "F3", 4025.0),
+            ("Cash Flow", "D4", 5595.0),
+            ("Cash Flow", "F4", 7630.0),
+            ("Monthly Budget", "D5", 2500.0),
+            ("Monthly Budget", "D12", 2500.0),
+            ("Tax", "B5", 3200.0),
+            ("Tax", "B6", 9200.0),
+            ("Tax", "H5", 320.0),
+            ("Tax", "H6", 920.0),
+            ("Journal", "E505", 32040.0),
+            ("Journal", "F505", 32040.0),
+        ]
+        for sheet_name, cell_ref, expected in checks:
+            actual = wb[sheet_name][cell_ref].value
+            if actual is None or abs(float(actual) - expected) > 0.01:
+                raise AssertionError(
+                    f"Sample reconciliation: {sheet_name}!{cell_ref} expected {expected}, got {actual!r}"
+                )
+        if wb["Journal"]["H505"].value != "BALANCED":
+            raise AssertionError("Sample Journal must remain balanced after all manual sample postings.")
+    finally:
+        wb.close()
+
+
 def main():
     if not SOURCE.is_file():
         raise FileNotFoundError(f"Workbook not found: {SOURCE}. Run generate.py and apply_input_safeguards.py first.")
@@ -559,13 +605,14 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="finance-formula-check-") as directory:
         temp_root = Path(directory)
+        run_sample_reconciliation_scenario(temp_root)
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
         run_payment_scenario(temp_root)
         run_journal_bank_scenario(temp_root)
         run_inventory_cogs_scenario(temp_root)
 
-    print("Finance formula checks passed: inventory costing and COGS integration, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
+    print("Finance formula checks passed: reconciled sample registers, payroll/P&L/budget/cash-flow integration, linked tax base, inventory costing and COGS integration, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
 
 
 if __name__ == "__main__":
