@@ -303,4 +303,13 @@ for sheet_name, cells in protected_formula_cells.items():
     for address in cells:
         assert wb[sheet_name][address].protection.locked, f"{sheet_name}!{address} must be locked"
 
+# Print-spacing regression checks for the four audited sheets.
+for sheet_name in ("Receivables", "Payables"):
+    sh = wb[sheet_name]
+    for address in ("D3", "E3", "F3", "H3", "I3"):
+        assert sh[address].alignment.indent >= 1, f"{sheet_name}!{address} needs print-safe separation"
+payroll = wb["Payroll"]
+for address in ("A3", "B3", "I3", "J3"):
+    assert payroll[address].alignment.indent >= 1, f"Payroll!{address} needs print-safe separation"
+
 print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
