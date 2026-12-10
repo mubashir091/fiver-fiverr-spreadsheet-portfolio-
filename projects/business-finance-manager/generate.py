@@ -130,9 +130,10 @@ opening_cash_validation = DataValidation(
 )
 ws.add_data_validation(opening_cash_validation)
 opening_cash_validation.add("B6")
-widths(ws, {"A":18,"B":20,"C":36,"E":16,"F":17,"G":16,"H":17})
+widths(ws, {"A":18,"B":22,"C":38,"E":16,"F":17,"G":16,"H":17})
 for row_number in range(3, 8):
-    ws.cell(row_number, 3).alignment = Alignment(wrap_text=True, vertical="center")
+    ws.cell(row_number, 2).alignment = Alignment(vertical="center", indent=1)
+    ws.cell(row_number, 3).alignment = Alignment(wrap_text=True, vertical="center", indent=2)
     ws.row_dimensions[row_number].height = 30
 ws["B8"].alignment = Alignment(wrap_text=True, vertical="center")
 ws["C8"].alignment = Alignment(wrap_text=True, vertical="center")
