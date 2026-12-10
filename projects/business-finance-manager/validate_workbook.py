@@ -316,4 +316,17 @@ for address, horizontal in {
 }.items():
     assert payroll[address].alignment.horizontal == horizontal and payroll[address].alignment.indent >= 1, f"Payroll!{address} needs print-safe separation"
 
+# Group 3 print-spacing regression checks.
+for sheet_name, row_number, expected in (
+    ("Inventory", 5, {"A": "right", "B": "left"}),
+    ("Transactions", 3, {"A": "right", "B": "left", "E": "right", "F": "left"}),
+    ("Monthly Budget", 3, {"A": "right", "B": "left", "E": "right", "F": "left"}),
+):
+    sh = wb[sheet_name]
+    for column, horizontal in expected.items():
+        cell = sh[f"{column}{row_number}"]
+        assert cell.alignment.horizontal == horizontal and cell.alignment.indent >= 1, (
+            f"{sheet_name}!{column}{row_number} needs print-safe separation"
+        )
+
 print("Validation passed: workbook integrity, 15 sheets, finance formulas, inputs, chart, shared tab styling, individual freeze panes, print orientations and repeated headings.")
