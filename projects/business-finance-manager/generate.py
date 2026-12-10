@@ -130,9 +130,13 @@ opening_cash_validation = DataValidation(
 )
 ws.add_data_validation(opening_cash_validation)
 opening_cash_validation.add("B6")
-widths(ws, {"A":22,"B":18,"C":48,"E":22,"F":22,"G":20,"H":22})
-for row_number in range(3, 9):
+widths(ws, {"A":20,"B":22,"C":50,"E":18,"F":18,"G":18,"H":18})
+for row_number in range(3, 8):
+    ws.cell(row_number, 3).alignment = Alignment(wrap_text=True, vertical="center")
     ws.row_dimensions[row_number].height = 30
+ws["B8"].alignment = Alignment(wrap_text=True, vertical="center")
+ws["C8"].alignment = Alignment(wrap_text=True, vertical="center")
+ws.row_dimensions[8].height = 42
 
 # CHART OF ACCOUNTS
 ws = sheets["Chart of Accounts"]
@@ -595,8 +599,7 @@ guide=[
 ("Tax","Taxable Sales/Income defaults to monthly income from Transactions. Review and adjust the base for exemptions, non-taxable income and local tax rules; eligible input tax and payments remain manual inputs. Default rate is linked to Settings. This is a configurable estimate only, not a tax filing calculation."),
 ("Inventory","Enter purchases and sales chronologically. Weighted-average unit cost and cost of goods sold are calculated by row and independently per SKU. Sale COGS flows into monthly Profit & Loss and Dashboard. Record the actual inventory cash payment in Transactions using the Inventory Purchase Category; it is excluded from operating expenses and included in Cash Flow. Manually post inventory purchases and period COGS to the Journal; the sample supplier bill/payment and COGS have entries J007/J008/J011. Avoid negative stock; returns and write-offs need additional controls."),
 ("Dashboard and reports","Dashboard includes editable date filters, a category dropdown linked to Settings, and summary KPIs. The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not generated automatically from Journal. Keep the manually maintained Journal updated and reconcile it to the registers. Payroll employer cost is included in operating expenses for All and Salaries views; payroll net pay is included in Cash Flow. Inventory purchase cash payments are excluded from operating expenses and inventory COGS is recognized when stock is sold. Taxable base defaults to transaction income but must be reviewed for local tax treatment. Run export_report.py after editing the workbook to rebuild the PDF from current input rows."),
-("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use."),
-("Reconciliation","Review the Reconciliation sheet after entering or changing records. It compares key register/report totals with manual Journal balances and flags differences; it never posts entries automatically. The sample expense check maps Rent Expense and Payroll Expense. Add or map new expense accounts before relying on that check for customized categories. Bank Statement matching remains a separate manual reference check."),
+("Important","This is a management template, not certified accounting, tax, payroll, audit or banking software. Verify accounting treatment, tax rules, payroll law, inventory assumptions and formulas with qualified professionals before business use. Review the Reconciliation sheet after changing records; it compares key registers and reports with the manual Journal and flags differences without posting entries. Extend its sample expense/revenue account mappings when you add accounts. Bank Statement matching remains a separate manual reference check."),
 ]
 r=3
 for h,b in guide:
@@ -654,7 +657,7 @@ print_settings = {
     "Journal": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:H{journal_last}"},
     "Receivables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{receivables_last}"},
     "Payables": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payables_last}"},
-    "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:I{bank_last}"},
+    "Bank Statement": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:G{bank_last}"},
     "Payroll": {"orientation": "landscape", "repeat_rows": "2:2", "print_area": f"A1:J{payroll_last}"},
     "Tax": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": "A1:H16"},
     "Inventory": {"orientation": "landscape", "repeat_rows": "4:4", "print_area": f"A1:L{inventory_last}"},
