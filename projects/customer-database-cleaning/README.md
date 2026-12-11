@@ -93,7 +93,7 @@ Records are not merged based on similar names or email addresses alone.
 
 ### 4. Missing Information
 
-- Identified missing names, emails, and cities.
+- Identified missing names, emails, cities, and phone numbers.
 - Flagged missing information for review.
 - Did not invent or guess missing customer details.
 
