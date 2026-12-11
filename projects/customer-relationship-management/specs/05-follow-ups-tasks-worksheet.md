@@ -89,7 +89,7 @@ The Activity Task ID relationship is many Activities to one Task. The Task's Com
 
 ## CRM record relationships
 
-A Task must link to at least one valid CRM record: Lead ID, Customer ID or Deal ID. Internal-only Tasks without a customer/opportunity link are outside this first-release CRM task register; if a client needs general staff/project task management, that should be treated as a separately scoped extension rather than quietly broadening this sheet.
+A Task should link to at least one valid CRM record: Lead ID, Customer ID or Deal ID. However, a Task whose configured Task Type is **Internal Action** may be saved without a CRM-record link; do not force users to invent a Lead, Customer or Deal just to record legitimate internal work. Other Task Types require at least one valid CRM-record link. Internal-only Tasks remain simple action records and do not contribute to Lead/Customer follow-up summaries.
 
 - A Task may link to a Lead before conversion and must retain its Lead ID after conversion.
 - After Lead conversion, add the resulting Customer ID to the Task where applicable. Do not replace the Lead ID.
@@ -137,7 +137,7 @@ A Task must link to at least one valid CRM record: Lead ID, Customer ID or Deal 
 - The warning must identify the suspected matching Task. The user may keep both if they represent distinct actions.
 - Never silently merge, overwrite or delete a Task based only on a possible duplicate warning.
 - Task Title, Task Type, Status, Priority and Created Date are required.
-- At least one valid Lead ID, Customer ID or Deal ID is required.
+- At least one valid Lead ID, Customer ID or Deal ID is required for every Task Type except Internal Action. Internal Action Tasks may have no CRM-record link; if links are supplied, they must still be valid and consistent.
 - All populated Lead, Customer and Deal IDs must exist and their relationships must agree.
 - Completion Activity ID, when supplied, must exist, be Completed, point back to this Task through Activity Task ID and have consistent CRM links.
 - Due Date, Due Time and Reminder Date must be valid when supplied. Due Time requires Due Date.
@@ -202,7 +202,7 @@ Task Details and Completion Notes must contain only information necessary to com
 
 ## Acceptance checks before this sheet is considered complete
 
-1. A Task can be created for a valid Lead, Customer or Deal; a Task without at least one valid CRM-record link is blocked.
+1. A Task can be created for a valid Lead, Customer or Deal. An Internal Action Task may be created without a CRM-record link; other Task Types without at least one valid CRM-record link are blocked.
 2. Tasks receive unique permanent TASK IDs that remain unchanged after sorting, filtering, row insertion and deletion.
 3. Imported valid IDs are preserved; duplicate IDs are blocked and reported; new IDs are allocated without reusing retired IDs.
 4. Required fields, configured Task Types, Status, Priority and owner values are validated.
