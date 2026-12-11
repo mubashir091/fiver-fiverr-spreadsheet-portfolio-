@@ -31,3 +31,7 @@ IDs are stored as values alongside their records; they are never calculated from
 ## Compatibility note
 
 Automated Python and LibreOffice checks do not replace opening, sorting, filtering, editing, saving, and reopening the final workbook in desktop Microsoft Excel and WPS. Do not advertise an untested feature as compatible.
+
+## Specification source of truth
+
+The approved CRM product specifications and client-facing project documentation live in `../customer-relationship-management/`. This directory is the implementation package: shared Python services, workbook generation and automated tests. Follow the approved specifications as the behavior source of truth; do not create a competing product specification here. See [the modular architecture and foundation plan](../customer-relationship-management/specs/00-modular-architecture.md).
