@@ -117,6 +117,23 @@ def validate_import_batch(
             raise TypeError(f"Staged rows for {entity_key!r} must be a sequence of record mappings.")
 
     existing = _existing_records(context)
+    required_entities = {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}
+    record_source = context.get("records", {}) if isinstance(context, Mapping) else {}
+    registry_source = context.get("issued_ids", {}) if isinstance(context, Mapping) else {}
+    missing_records = required_entities - set(record_source) if isinstance(record_source, Mapping) else required_entities
+    missing_registry = required_entities - set(registry_source) if isinstance(registry_source, Mapping) else required_entities
+    if missing_records:
+        batch_issues.append(ValidationIssue("Import Context", "incomplete_record_context",
+            "Existing record snapshots must be supplied for all six CRM entities; missing: "
+            + ", ".join(sorted(missing_records)) + "."))
+    if missing_registry:
+        batch_issues.append(ValidationIssue("Import Context", "incomplete_issued_registry",
+            "Issued-ID registry snapshots must be supplied for all six CRM entities; missing: "
+            + ", ".join(sorted(missing_registry)) + "."))
+    if not isinstance(context, Mapping) or "import_batch_ids" not in context:
+        batch_issues.append(ValidationIssue("Import Context", "missing_batch_history",
+            "Import batch history must be supplied to prevent Batch ID reuse."))
+
     staged = {key: list(rows) for key, rows in staged_records.items()}
     combined = {key: list(rows) for key, rows in existing.items()}
     for key, rows in staged.items():
