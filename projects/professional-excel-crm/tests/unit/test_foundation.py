@@ -602,5 +602,13 @@ class TestStableWorkflowOptionKeys(unittest.TestCase):
         self.assertEqual(validate_choice("No Longer Pursuing", "Status", options), [])
         self.assertEqual(validate_choice("Converted", "Status", options)[0].code, "invalid_choice")
 
+    def test_renamed_workflow_labels_without_stable_keys_are_blocked(self):
+        record = {"Lead ID": "LEAD-0301", "Date Added": "2026-05-01", "Lead Source": "Referral",
+                  "Status": "No Longer Pursuing", "Priority": "High", "Company": "Example Ltd",
+                  "Last Updated Date": "2026-05-01"}
+        choices = {"Status": ("Prospect", "Contacted", "Qualified", "Unqualified", "Converted", "No Longer Pursuing")}
+        codes = {issue.code for issue in validate_record("leads", record, choices=choices)}
+        self.assertIn("stable_option_key_required", codes)
+
 if __name__ == "__main__":
     unittest.main()

@@ -455,6 +455,20 @@ def validate_record(
     required = set(definition.required_fields)
     for field, allowed in workflow_choices.items():
         if field in definition.columns:
+            if field in WORKFLOW_OPTION_LABELS and field in (choices or {}):
+                stable_options = isinstance(allowed, Mapping) or (
+                    isinstance(allowed, (list, tuple)) and allowed
+                    and all(isinstance(item, Mapping) and item.get("key") and item.get("label") for item in allowed)
+                )
+                if not stable_options:
+                    known = {value.casefold() for value in WORKFLOW_OPTION_LABELS[field].values()}
+                    known.update(key.casefold() for key in WORKFLOW_OPTION_LABELS[field])
+                    configured_values = {str(value).strip().casefold() for value in allowed}
+                    if not configured_values.issubset(known):
+                        _add_issue(issues, ValidationIssue(
+                            field, "stable_option_key_required",
+                            f"{field} display labels may be renamed only through stable-key option mappings; plain string choices cannot safely redefine workflow states."
+                        ))
             issues.extend(validate_choice(record.get(field), field, allowed, allow_blank=field not in required))
 
     for field in _DATE_FIELDS.get(entity_key, ()):
