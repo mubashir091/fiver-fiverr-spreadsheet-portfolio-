@@ -1,24 +1,11 @@
 """Unit tests for CRM configuration, IDs, schema, and validation."""
-
 import unittest
-
 from config import ID_PREFIXES, RECORD_CAPACITIES
-from core.ids import (
-    find_duplicate_ids,
-    format_record_id,
-    generate_id_pool,
-    next_record_id,
-    validate_id_pool,
-)
-from core.validation import (
-    find_duplicate_values,
-    normalize_email,
-    normalize_phone,
-    validate_choice,
-    validate_email_format,
-    validate_non_negative_number,
-    validate_required_fields,
-)
+from core.ids import (find_duplicate_ids, format_record_id, generate_id_pool,
+                      next_record_id, validate_id_pool)
+from core.validation import (find_duplicate_values, normalize_email, normalize_phone,
+                             validate_choice, validate_email_format,
+                             validate_non_negative_number, validate_required_fields)
 from schema import ENTITY_DEFINITIONS, get_entity_definition
 
 
@@ -29,10 +16,46 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         for key, definition in ENTITY_DEFINITIONS.items():
             self.assertEqual(definition.capacity, RECORD_CAPACITIES[key])
             self.assertEqual(definition.id_prefix, ID_PREFIXES[key])
+            self.assertEqual(definition.columns[0], definition.id_header)
+            self.assertEqual(len(definition.columns), len(set(definition.columns)))
+            self.assertTrue(set(definition.required_fields).issubset(definition.columns))
+            self.assertTrue(set(definition.calculated_fields).issubset(definition.columns))
+            self.assertTrue(set(definition.system_managed_fields).issubset(definition.columns))
 
     def test_unknown_entity_has_helpful_error(self):
         with self.assertRaisesRegex(KeyError, "Unknown CRM entity"):
             get_entity_definition("companies")
+
+    def test_approved_columns_replace_legacy_headers(self):
+        leads = get_entity_definition("leads")
+        self.assertIn("First Name", leads.columns)
+        self.assertIn("Status", leads.columns)
+        self.assertNotIn("Contact Name", leads.columns)
+        self.assertNotIn("Lead Status", leads.columns)
+        self.assertIn("Activity Details", get_entity_definition("activities").columns)
+        self.assertIn("Duration (Minutes)", get_entity_definition("activities").columns)
+        self.assertIn("Period Start Date", get_entity_definition("sales_targets").columns)
+
+    def test_task_due_date_is_optional(self):
+        tasks = get_entity_definition("tasks")
+        self.assertIn("Due Date", tasks.columns)
+        self.assertNotIn("Due Date", tasks.required_fields)
+        self.assertIn("Due Time", tasks.columns)
+
+    def test_conditional_requirements_are_explicit(self):
+        leads = get_entity_definition("leads")
+        customers = get_entity_definition("customers")
+        deals = get_entity_definition("deals")
+        activities = get_entity_definition("activities")
+        tasks = get_entity_definition("tasks")
+        self.assertIn(("First Name", "Last Name", "Company"), leads.at_least_one_groups)
+        self.assertTrue(any(r.when_field == "Customer Type" and r.when_values == ("Business",)
+                            and r.required_fields == ("Company",) for r in customers.conditional_requirements))
+        self.assertIn(("Lead ID", "Customer ID"), deals.at_least_one_groups)
+        self.assertIn(("Lead ID", "Customer ID", "Deal ID"), activities.at_least_one_groups)
+        self.assertTrue(any(r.when_field == "Task Type" and r.when_not_values == ("Internal Action",)
+                            and r.at_least_one_fields == ("Lead ID", "Customer ID", "Deal ID")
+                            for r in tasks.conditional_requirements))
 
 
 class TestPermanentIDs(unittest.TestCase):
