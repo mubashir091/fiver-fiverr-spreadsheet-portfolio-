@@ -28,7 +28,8 @@ V1 is a separate earlier workbook and has its own sheet layout.
 - Dashboard filters for date, product, region and sales representative.
 - Two dashboard charts: monthly revenue/profit and the top 10 products by revenue.
 - Distinct-order counting that handles multiple line items belonging to one order.
-- Structured Sales Data table and formula columns prepared for up to 2,000 data rows.
+- Structured Sales Data table and formula columns prepared for up to 2,000 data rows, with separate input/calculated visual cues.
+- Print-ready Sales Data layout that fits all 15 columns across the page. Its default print area covers the current sample rows; expand the print area when additional records are added.
 - Up to 50 products, regions and sales representatives in the editable Lists sheet.
 - PDF report from V1.
 
@@ -53,7 +54,7 @@ V2 uses formula-driven distinct-order calculations, so dashboard KPIs and analys
 1. Open the **Dashboard** sheet and select the date range and optional filters.
 2. Review the KPI cards, monthly trend and top 10 product chart.
 3. Review the analysis sheets for detailed breakdowns.
-4. Add new sales records in the next blank row of **Sales Data**, up to the prepared 2,000-row capacity.
+4. Add new sales records in the next blank row of **Sales Data**, up to the prepared 2,000-row capacity. Columns A:J are inputs and K:O are calculated fields. Before printing added records, expand the Sales Data print area to include the last populated row.
 5. If a record uses a new product, region or representative, add that exact name to the next blank row in the matching column of **Lists**.
 6. Keep calculated columns K:O intact; they contain prefilled formulas.
 7. To extend the monthly timeline beyond the months in the original CSV, update the source CSV and regenerate V2.
