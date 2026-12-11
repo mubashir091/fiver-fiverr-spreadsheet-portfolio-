@@ -134,6 +134,14 @@ def validate_record_entry(
             + ", ".join(sorted(missing_registry)) + "."))
 
     record_id = record.get(definition.id_header)
+    if operation == "create" and not is_blank(record_id):
+        reserved_source = context.get("reserved_ids", {}) if isinstance(context, Mapping) else {}
+        reserved_for_entity = reserved_source.get(entity_key, ()) if isinstance(reserved_source, Mapping) else ()
+        if str(record_id).strip().upper() not in {
+            str(value).strip().upper() for value in (reserved_for_entity or ())
+        }:
+            issues.append(ValidationIssue(definition.id_header, "id_not_reserved",
+                "New records must use an ID reserved by the permanent registry; manually entered IDs are not accepted."))
     if operation == "update" and not is_blank(record_id):
         existing_rows = record_source.get(entity_key, ()) if isinstance(record_source, Mapping) else ()
         if isinstance(existing_rows, Mapping):
