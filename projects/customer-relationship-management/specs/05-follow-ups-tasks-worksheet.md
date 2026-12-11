@@ -23,7 +23,7 @@ Use one standard Excel Table for the task register, with one task per row. Keep 
 | 2 | Task Title | Text | User entry | Required; concise action-oriented description. |
 | 3 | Task Details | Long text | User entry | Optional; instructions, context or expected result. |
 | 4 | Task Type | Dropdown | Settings-managed list | Required; examples: Follow-up, Call, Email, Meeting Preparation, Send Proposal, Internal Action, Other. Client-customizable. |
-| 5 | Status | Dropdown | User entry / controlled workflow | Required; default values: To Do, In Progress, Waiting, Completed, Cancelled. |
+| 5 | Task Status | Dropdown | User entry / controlled workflow | Required; default values: To Do, In Progress, Waiting, Completed, Cancelled. |
 | 6 | Priority | Dropdown | User entry | Required; default values: High, Medium, Low. Client-customizable. |
 | 7 | Created Date | Date | Fixed value captured at record creation | Required valid date; must not be a volatile TODAY()/NOW() formula. |
 | 8 | Due Date | Date | User entry | Optional; valid date when supplied. An undated open Task remains visible but must be flagged because it cannot appear in date-based follow-up views. |
@@ -136,27 +136,29 @@ A Task should link to at least one valid CRM record: Lead ID, Customer ID or Dea
 - A possible duplicate warning may be raised when the same related record, normalized Task Title and Due Date match an existing open Task. This is a review warning, not automatic rejection.
 - The warning must identify the suspected matching Task. The user may keep both if they represent distinct actions.
 - Never silently merge, overwrite or delete a Task based only on a possible duplicate warning.
-- Task Title, Task Type, Status, Priority and Created Date are required.
+- Task Title, Task Type, Task Status, Priority and Created Date are required.
 - At least one valid Lead ID, Customer ID or Deal ID is required for every Task Type except Internal Action. Internal Action Tasks may have no CRM-record link; if links are supplied, they must still be valid and consistent.
 - All populated Lead, Customer and Deal IDs must exist and their relationships must agree.
 - Completion Activity ID, when supplied, must exist, be Completed, point back to this Task through Activity Task ID and have consistent CRM links.
 - Due Date, Due Time and Reminder Date must be valid when supplied. Due Time requires Due Date.
 - Last Completed Date must be blank before first completion and a valid date on/after Created Date once completed. When a Task is reopened, preserve its most recent completion date as history.
 - Last Updated Date must be a valid date on/after Created Date and refreshed through the controlled update workflow when the record is edited.
-- Status, Priority, Task Type and Assigned To must use configured values when dropdowns are enabled.
+- Task Status, Priority, Task Type and Assigned To must use configured values when dropdowns are enabled.
 - Invalid or missing relationship IDs must be flagged and excluded from affected follow-up summaries until corrected.
 - Do not block a legitimate Task merely because its linked Lead, Customer or Deal is now inactive, lost or closed.
 
 ## ID allocation and fixed-date rules
 
 - Task IDs use the shared permanent text ID system, for example TASK-0001, TASK-0002 and so on.
-- Allocate IDs through the shared persistent ID service or approved controlled entry/import helper. Write each issued ID as a fixed value.
-- Never derive IDs from row numbers, sort order, visible row count, filtered views or a volatile formula.
-- Never reuse an ID, including after cancellation, deletion or archiving. Preserve issued-ID history.
+- Allocate IDs through a shared persistent ID service or approved controlled entry/import helper backed by a monotonic sequence counter and a durable issued-ID registry. Write each issued ID as a fixed value.
+- The sequence counter and issued-ID registry must be stored independently of the visible task rows, so sorting, filtering, deletion, archiving or removing the highest-numbered Task cannot make an issued ID available again.
+- Never derive IDs from row numbers, sort order, visible row count, filtered views or a scan of currently visible rows alone.
+- Never reuse an ID, including after cancellation, deletion or archiving. Preserve issued-ID history in the durable registry.
 - Imported valid Task IDs may be preserved. Duplicate IDs must be blocked and reported. Imported rows without IDs receive new IDs through the same allocator.
 - Created Date is captured as a fixed value when the record is committed through the controlled entry/import workflow.
 - Last Completed Date is captured as a fixed value when the Task is marked Completed, not as a TODAY() formula that changes later.
 - Last Updated Date is refreshed through the controlled update workflow on meaningful edits. Direct Excel edits without an approved helper require manual updating; do not claim ordinary macro-free formulas can reliably detect every edit.
+- The current foundation helper that chooses the next ID by scanning existing IDs is not sufficient by itself to guarantee that deleted or erased highest-numbered IDs are never reused. The modular architecture must add and test a persistent counter/issued-ID registry before claiming this guarantee.
 - The exact implementation mechanism will be selected in the modular architecture and tested in Excel. Do not claim automatic ID allocation or timestamping until it has been implemented and verified.
 
 ## Usability and presentation
@@ -203,9 +205,9 @@ Task Details and Completion Notes must contain only information necessary to com
 ## Acceptance checks before this sheet is considered complete
 
 1. A Task can be created for a valid Lead, Customer or Deal. An Internal Action Task may be created without a CRM-record link; other Task Types without at least one valid CRM-record link are blocked.
-2. Tasks receive unique permanent TASK IDs that remain unchanged after sorting, filtering, row insertion and deletion.
+2. Tasks receive unique permanent TASK IDs that remain unchanged after sorting, filtering, row insertion and deletion; deleting or archiving the highest-numbered Task must not allow its ID to be reused.
 3. Imported valid IDs are preserved; duplicate IDs are blocked and reported; new IDs are allocated without reusing retired IDs.
-4. Required fields, configured Task Types, Status, Priority and owner values are validated.
+4. Required fields, configured Task Types, Task Task Status, Priority and owner values are validated.
 5. All populated Lead, Customer and Deal IDs must exist and agree with the related Deal and Lead-conversion relationships.
 6. A Task linked to a Lead retains its Lead ID after conversion and can receive the correct Customer ID without losing history.
 7. To Do, In Progress and Waiting are treated as open; Completed and Cancelled are treated as closed.
