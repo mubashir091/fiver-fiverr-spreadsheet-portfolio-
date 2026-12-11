@@ -66,7 +66,7 @@ def validate(project):
         workbook = load_workbook(workbook_path, data_only=False)
         try:
             dashboard = workbook["Dashboard"]
-            if dashboard.print_area != ["'Dashboard'!$A$1:$H$33"]:
+            if dashboard.print_area != "'Dashboard'!$A$1:$H$33":
                 raise AssertionError("Dashboard print area must include the full dashboard and chart.")
             if dashboard.page_setup.orientation != "landscape" or dashboard.page_setup.fitToWidth != 1 or dashboard.page_setup.fitToHeight != 1:
                 raise AssertionError("Dashboard must fit on one landscape A4 page.")
