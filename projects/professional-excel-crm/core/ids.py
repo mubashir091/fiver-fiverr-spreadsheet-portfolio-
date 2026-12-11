@@ -498,9 +498,22 @@ class SQLiteIDRegistry:
             ).fetchone()
             return int(row["next_sequence"])
 
-    def validation_context(self) -> dict[str, dict[str, list[str]]]:
-        """Return the issued-ID registry in the shared validator's context shape."""
-        return {"issued_ids": self.list_issued_ids()}
+    def validation_context(
+        self,
+        *,
+        exclude_reserved: Mapping[str, str] | None = None,
+    ) -> dict[str, dict[str, list[str]]]:
+        """Return registry context; optionally omit the current draft's own reservation."""
+        issued = self.list_issued_ids()
+        for entity_key, record_id in (exclude_reserved or {}).items():
+            self._entity_prefix(entity_key)
+            canonical = record_id.strip().upper()
+            if self.get_state(entity_key, canonical) != "reserved":
+                raise ReservationStateError(
+                    f"{canonical} is not an active reservation and cannot be excluded from validation."
+                )
+            issued[entity_key] = [value for value in issued[entity_key] if value != canonical]
+        return {"issued_ids": issued}
 
     def integrity_check(self) -> list[str]:
         with closing(self._connect()) as connection:
