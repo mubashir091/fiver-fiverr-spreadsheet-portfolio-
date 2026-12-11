@@ -429,12 +429,18 @@ class SQLiteIDRegistry:
                 for entity_key, ids in prepared.items():
                     for record_id, sequence in ids:
                         existing = connection.execute(
-                            "SELECT sequence FROM issued_ids WHERE entity_key=? AND record_id=?",
+                            "SELECT sequence,state FROM issued_ids WHERE entity_key=? AND record_id=?",
                             (entity_key, record_id),
                         ).fetchone()
                         if existing:
                             if int(existing["sequence"]) != sequence:
                                 raise IDRegistryError(f"Registry sequence mismatch for {record_id}.")
+                            if existing["state"] in {"reserved", "abandoned"}:
+                                connection.execute(
+                                    """UPDATE issued_ids SET state='issued', updated_at=CURRENT_TIMESTAMP
+                                       WHERE entity_key=? AND record_id=?""",
+                                    (entity_key, record_id),
+                                )
                             continue
                         connection.execute(
                             "INSERT INTO issued_ids(entity_key,record_id,sequence,state) VALUES(?,?,?,'issued')",
