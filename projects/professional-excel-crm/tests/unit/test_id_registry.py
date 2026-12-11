@@ -1,5 +1,5 @@
 """Persistence and non-reuse tests for the permanent CRM ID registry."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 import shutil
 import tempfile
@@ -32,6 +32,10 @@ from core.imports import (
 
 
 ENTITIES = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+
+def _reserve_in_separate_process(database_path):
+    return SQLiteIDRegistry(database_path).reserve_id("leads")
+
 ID_HEADERS = {
     "leads": "Lead ID",
     "customers": "Customer ID",
@@ -132,6 +136,13 @@ class TestSQLiteIDRegistry(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         sequences = sorted(int(value.split("-")[1]) for value in ids)
         self.assertEqual(sequences, list(range(1, 33)))
+
+    def test_concurrent_processes_share_one_transactional_counter(self):
+        with ProcessPoolExecutor(max_workers=4) as executor:
+            ids = list(executor.map(_reserve_in_separate_process, [str(self.database)] * 12))
+        self.assertEqual(len(ids), len(set(ids)))
+        sequences = sorted(int(value.split("-")[1]) for value in ids)
+        self.assertEqual(sequences, list(range(1, 13)))
 
     def test_sequence_width_expands_without_rewriting_old_ids(self):
         self.registry.register_imported_id("leads", "LEAD-9999")
