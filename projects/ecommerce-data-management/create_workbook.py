@@ -150,6 +150,22 @@ def apply_borders(sheet):
             if cell.value is not None:
                 cell.border = Border(bottom=thin)
 
+def configure_print(sheet, print_area, repeat_rows=None, fit_height=0):
+    sheet.print_area = print_area
+    sheet.page_setup.orientation = "landscape"
+    sheet.page_setup.paperSize = sheet.PAPERSIZE_A4
+    sheet.sheet_properties.pageSetUpPr.fitToPage = True
+    sheet.page_setup.fitToWidth = 1
+    sheet.page_setup.fitToHeight = fit_height
+    sheet.page_margins.left = 0.25
+    sheet.page_margins.right = 0.25
+    sheet.page_margins.top = 0.4
+    sheet.page_margins.bottom = 0.4
+    sheet.print_options.horizontalCentered = True
+    if repeat_rows:
+        sheet.print_title_rows = repeat_rows
+
+
 
 def build_catalogue(wb, products):
     ws = wb.active
@@ -202,6 +218,7 @@ def build_catalogue(wb, products):
     ws.freeze_panes = "A5"
     ws.sheet_view.showGridLines = False
     apply_borders(ws)
+    configure_print(ws, f"A1:G{last_row}", repeat_rows="$1:$4")
 
     return last_row
 
@@ -265,6 +282,7 @@ def build_inventory(wb, last_row):
     ws.freeze_panes = "A5"
     ws.sheet_view.showGridLines = False
     apply_borders(ws)
+    configure_print(ws, f"A1:G{last_row}", repeat_rows="$1:$4")
 
 
 def add_kpi_card(ws, label_range, value_range, label, formula,
@@ -408,6 +426,7 @@ def build_dashboard(wb, products, last_row):
     ws.freeze_panes = "A4"
     ws.sheet_view.showGridLines = False
     apply_borders(ws)
+    configure_print(ws, "A1:H33", fit_height=1)
 
 
 def build_instructions(wb):
@@ -463,6 +482,7 @@ def build_instructions(wb):
 
     ws.sheet_view.showGridLines = False
     apply_borders(ws)
+    configure_print(ws, "A1:B11", fit_height=1)
 
 
 def main():
