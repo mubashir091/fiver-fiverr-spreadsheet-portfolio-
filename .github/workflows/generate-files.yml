@@ -134,6 +134,7 @@ jobs:
             projects/sales-performance-dashboard/sales_performance_dashboard.xlsx
             projects/sales-performance-dashboard/sales_performance_dashboard.pdf
             projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx
+            projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.pdf
           if-no-files-found: error
 
       - name: Generate Business Finance Manager
