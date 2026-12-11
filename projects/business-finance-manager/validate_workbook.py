@@ -288,7 +288,7 @@ for sheet_name in required - set(expected_editable):
     assert wb[sheet_name].protection.sheet, f"{sheet_name} must be protected"
 
 protected_formula_cells = {
-    "Dashboard": ["A7", "D7", "G7", "J7"],
+    "Dashboard": ["A7", "D7", "G7", "J7", "D10", "G10"],
     "Settings": ["F4", "F13"],
     "Journal": ["G5", "H5", "E505", "H505"],
     "Receivables": ["H3", "I3"],
