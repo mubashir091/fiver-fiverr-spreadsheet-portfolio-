@@ -6,7 +6,11 @@ owned by a later, controlled workbook/helper workflow.
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from core.validation import ValidationIssue, validate_record
+from core.validation import ValidationIssue, is_blank, validate_record
+from schema import get_entity_definition
+
+
+_ENTITY_KEYS = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
 
 
 @dataclass(frozen=True)
@@ -55,6 +59,7 @@ def validate_record_entry(
     if operation not in {"create", "update"}:
         raise ValueError("operation must be 'create' or 'update'.")
 
+    definition = get_entity_definition(entity_key)
     issues = validate_record(
         entity_key,
         record,
@@ -65,4 +70,29 @@ def validate_record_entry(
         today=today,
         allow_existing_id=(operation == "update"),
     )
+
+    record_source = context.get("records", {}) if isinstance(context, Mapping) else {}
+    registry_source = context.get("issued_ids", {}) if isinstance(context, Mapping) else {}
+    if not isinstance(record_source, Mapping) or entity_key not in record_source:
+        issues.append(ValidationIssue("Record Context", "missing_record_context",
+            f"Existing {entity_key} records must be supplied for safe duplicate and relationship checks."))
+    if not isinstance(registry_source, Mapping) or entity_key not in registry_source:
+        issues.append(ValidationIssue("Record Context", "missing_issued_registry",
+            f"The issued-ID registry for {entity_key} must be supplied to prevent ID reuse."))
+
+    record_id = record.get(definition.id_header)
+    if operation == "update" and not is_blank(record_id):
+        existing_rows = record_source.get(entity_key, ()) if isinstance(record_source, Mapping) else ()
+        if isinstance(existing_rows, Mapping):
+            existing_rows = existing_rows.values()
+        wanted = str(record_id).strip().casefold()
+        found = any(
+            isinstance(existing, Mapping)
+            and str(existing.get(definition.id_header, "")).strip().casefold() == wanted
+            for existing in existing_rows
+        )
+        if not found:
+            issues.append(ValidationIssue(definition.id_header, "record_not_found",
+                "An update must retain the ID of an existing record; the supplied ID was not found."))
+
     return RecordEntryResult(entity_key, operation, tuple(issues))
