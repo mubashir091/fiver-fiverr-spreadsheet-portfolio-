@@ -515,15 +515,23 @@ class SQLiteIDRegistry:
     ) -> dict[str, dict[str, list[str]]]:
         """Return registry context; optionally omit the current draft's own reservation."""
         issued = self.list_issued_ids()
+        reserved: dict[str, list[str]] = {key: [] for key in ID_PREFIXES}
+        for entity_key in ID_PREFIXES:
+            with closing(self._connect()) as connection:
+                rows = connection.execute(
+                    "SELECT record_id FROM issued_ids WHERE entity_key=? AND state='reserved' ORDER BY sequence",
+                    (entity_key,),
+                ).fetchall()
+                reserved[entity_key] = [row["record_id"] for row in rows]
         for entity_key, record_id in (exclude_reserved or {}).items():
             self._entity_prefix(entity_key)
             canonical = record_id.strip().upper()
-            if self.get_state(entity_key, canonical) != "reserved":
+            if canonical not in reserved[entity_key]:
                 raise ReservationStateError(
-                    f"{canonical} is not an active reservation and cannot be excluded from validation."
+                    f"{canonical} is not an active reservation and cannot be excluded from duplicate validation."
                 )
             issued[entity_key] = [value for value in issued[entity_key] if value != canonical]
-        return {"issued_ids": issued}
+        return {"issued_ids": issued, "reserved_ids": reserved}
 
     def integrity_check(self) -> list[str]:
         with closing(self._connect()) as connection:
