@@ -18,6 +18,7 @@ from core.ids import (
     format_record_id,
 )
 from core.record_entry import (
+    build_record_entry_validation_context,
     reserve_record_entry_id,
     confirm_record_entry_saved,
     abandon_record_entry_id,
@@ -144,6 +145,8 @@ class TestSQLiteIDRegistry(unittest.TestCase):
         context = self.registry.validation_context()
         self.assertEqual(context["issued_ids"]["leads"], [reserved, abandoned])
         self.assertEqual(set(context["issued_ids"]), set(ENTITIES))
+        self.assertEqual(set(context["reserved_ids"]), set(ENTITIES))
+        self.assertEqual(context["reserved_ids"]["leads"], [reserved])
 
     def test_backup_is_consistent_and_reopenable(self):
         self.registry.register_imported_id("sales_targets", "TGT-0008")
@@ -254,8 +257,10 @@ class TestIDRegistryWorkflowConnections(unittest.TestCase):
             "Priority": "High", "Company": "Registry Test Ltd", "Last Updated Date": "2026-04-01",
         }, self.registry)
         self.assertEqual(draft["Lead ID"], "LEAD-0001")
-        context = {"records": self._empty_records(), **self.registry.validation_context(
-            exclude_reserved={"leads": draft["Lead ID"]})}
+        context = build_record_entry_validation_context(
+            self._empty_records(), self.registry,
+            reserved_entity="leads", reserved_record_id=draft["Lead ID"],
+        )
         result = validate_record_entry("leads", draft, context=context)
         self.assertTrue(result.is_valid, result.errors)
         confirm_record_entry_saved("leads", draft, self.registry)
@@ -271,6 +276,20 @@ class TestIDRegistryWorkflowConnections(unittest.TestCase):
     def test_new_record_entry_cannot_supply_its_own_id(self):
         with self.assertRaises(ValueError):
             reserve_record_entry_id("leads", {"Lead ID": "LEAD-0999"}, self.registry)
+
+    def test_manually_entered_new_id_without_reservation_is_blocked(self):
+        record = self._valid_lead("LEAD-0001")
+        context = build_record_entry_validation_context(self._empty_records(), self.registry)
+        result = validate_record_entry("leads", record, context=context)
+        self.assertIn("id_not_reserved", {issue.code for issue in result.errors})
+
+    def test_update_requires_id_to_exist_in_permanent_registry(self):
+        record = self._valid_lead("LEAD-0001")
+        context = build_record_entry_validation_context(
+            {**self._empty_records(), "leads": [record]}, self.registry
+        )
+        result = validate_record_entry("leads", record, operation="update", context=context)
+        self.assertIn("id_missing_from_registry", {issue.code for issue in result.errors})
 
     def test_import_validation_context_comes_from_persistent_registry(self):
         context = build_import_validation_context(self._empty_records(), self.registry)
