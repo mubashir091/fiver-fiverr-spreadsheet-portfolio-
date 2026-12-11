@@ -37,6 +37,13 @@ This workbook provides a structured system for organizing product information, m
 - Stock health summary
 - Category performance chart
 
+### Print and PDF Output
+- Dashboard is set to one landscape A4 page, including its chart.
+- Product Catalogue and Inventory Tracker print in landscape, fit to one page wide, with the title and column headings repeated on continuation pages.
+- Instructions print on one landscape A4 page.
+- The GitHub Actions workflow exports a PDF preview alongside the Excel workbook.
+- If products are added after generation, update the table/formula ranges as described below and extend the relevant print area before printing so the new rows are included.
+
 ### 4. Instructions
 - Workbook usage guidance
 - Explanation of inventory calculations
@@ -65,7 +72,7 @@ The GitHub Actions workflow can:
 4. Generate the Excel workbook.
 5. Save the generated workbook as a downloadable artifact.
 
-The generated workbook is saved at `output/ecommerce_inventory_dashboard.xlsx` and is available as a downloadable GitHub Actions artifact. The project root does not contain the current generated workbook.
+The generated workbook and PDF preview are saved in `projects/ecommerce-data-management/output/` and are available as a downloadable GitHub Actions artifact. The project root does not contain the current generated files.
 
 ## Project Structure
 
