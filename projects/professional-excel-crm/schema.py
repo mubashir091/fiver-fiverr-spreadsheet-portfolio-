@@ -51,7 +51,7 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
                  "Estimated Value", "Qualification Notes", "Last Contact Date",
                  "Next Follow-up Date", "Customer ID", "Conversion Date", "Lost Reason",
                  "Last Updated Date"),
-        required_fields=("Lead ID", "Date Added", "Last Updated Date"),
+        required_fields=("Lead ID", "Date Added", "Lead Source", "Status", "Priority", "Last Updated Date"),
         calculated_fields=("Last Contact Date", "Next Follow-up Date"),
         system_managed_fields=("Lead ID", "Last Updated Date"),
         at_least_one_groups=(("First Name", "Last Name", "Company"),),
