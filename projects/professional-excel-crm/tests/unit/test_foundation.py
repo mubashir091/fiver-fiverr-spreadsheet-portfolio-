@@ -284,3 +284,38 @@ class TestValidationIntegrity(unittest.TestCase):
                 "Completion Activity ID": "ACT-0001"}
         codes = {(x.field, x.code) for x in validate_record("tasks", task, context=context)}
         self.assertIn(("Completion Activity ID", "activity_not_completed"), codes)
+
+
+class TestValidationBoundaries(unittest.TestCase):
+    def test_sales_target_can_omit_won_deals_target(self):
+        record = {"Target ID": "TGT-0001", "Target Name": "Monthly sales", "Target Owner": "Owner 1",
+                  "Target Scope": "Individual", "Period Type": "Monthly", "Period Start Date": "2026-03-01",
+                  "Period End Date": "2026-03-31", "Sales Target": "5000", "Last Updated Date": "2026-03-01"}
+        issues = validate_record("sales_targets", record)
+        self.assertNotIn(("Won Deals Target", "required"), {(x.field, x.code) for x in issues})
+
+    def test_target_scope_and_period_type_are_validated(self):
+        record = {"Target ID": "TGT-0002", "Target Name": "Target", "Target Owner": "Owner 1",
+                  "Target Scope": "Department", "Period Type": "Weekly", "Period Start Date": "2026-03-01",
+                  "Period End Date": "2026-03-31", "Sales Target": "5000", "Last Updated Date": "2026-03-01"}
+        invalid = {(x.field, x.code) for x in validate_record("sales_targets", record)}
+        self.assertIn(("Target Scope", "invalid_choice"), invalid)
+        self.assertIn(("Period Type", "invalid_choice"), invalid)
+
+    def test_undated_open_task_is_warning_not_required_error_without_due_time(self):
+        record = {"Task ID": "TASK-0003", "Task Title": "Internal admin", "Task Type": "Internal Action",
+                  "Task Status": "To Do", "Priority": "Medium", "Created Date": "2026-03-01",
+                  "Last Updated Date": "2026-03-01"}
+        issues = validate_record("tasks", record)
+        codes = {(x.field, x.code) for x in issues}
+        self.assertIn(("Due Date", "open_task_undated"), codes)
+        self.assertNotIn(("Due Date", "required"), codes)
+
+    def test_explicit_date_format_is_supported_without_guessing(self):
+        record = {"Lead ID": "LEAD-0009", "Date Added": "31/03/2026", "Lead Source": "Referral",
+                  "Status": "New", "Priority": "High", "Last Updated Date": "31/03/2026",
+                  "Company": "Example Ltd"}
+        self.assertIn(("Date Added", "invalid_date"),
+                      {(x.field, x.code) for x in validate_record("leads", record)})
+        self.assertNotIn(("Date Added", "invalid_date"),
+                         {(x.field, x.code) for x in validate_record("leads", record, date_format="%d/%m/%Y")})
