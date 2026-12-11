@@ -2,6 +2,7 @@
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 import shutil
+import sqlite3
 import tempfile
 import unittest
 
@@ -171,6 +172,36 @@ class TestSQLiteIDRegistry(unittest.TestCase):
         self.registry.reserve_id("leads")
         self.registry.register_imported_id("customers", "CUST-0020")
         self.assertEqual(self.registry.integrity_check(), ["ok"])
+
+    def test_version_one_registry_upgrades_without_losing_issued_ids(self):
+        legacy_path = Path(self.temp_dir.name) / "legacy.sqlite3"
+        connection = sqlite3.connect(legacy_path)
+        connection.executescript("""
+            CREATE TABLE registry_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO registry_meta(key,value) VALUES('schema_version','1');
+            CREATE TABLE entity_counters (
+                entity_key TEXT PRIMARY KEY,
+                next_sequence INTEGER NOT NULL CHECK(next_sequence >= 1)
+            );
+            CREATE TABLE issued_ids (
+                entity_key TEXT NOT NULL,
+                record_id TEXT NOT NULL,
+                sequence INTEGER NOT NULL CHECK(sequence >= 1),
+                state TEXT NOT NULL CHECK(state IN ('reserved','issued','imported','abandoned')),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY(entity_key, record_id),
+                UNIQUE(entity_key, sequence)
+            );
+            INSERT INTO entity_counters(entity_key,next_sequence) VALUES('leads',8);
+            INSERT INTO issued_ids(entity_key,record_id,sequence,state)
+                VALUES('leads','LEAD-0007',7,'issued');
+        """)
+        connection.close()
+        upgraded = SQLiteIDRegistry(legacy_path)
+        self.assertEqual(upgraded.list_issued_ids("leads"), ["LEAD-0007"])
+        self.assertEqual(upgraded.reserve_id("leads"), "LEAD-0008")
+        self.assertEqual(upgraded.list_import_batch_ids(), [])
 
     def test_in_memory_registry_is_rejected(self):
         with self.assertRaises(ValueError):
