@@ -77,7 +77,7 @@ def validate(project):
                 if sheet.print_title_rows != "$1:$4":
                     raise AssertionError(f"{sheet_name} must repeat title and column headings.")
             guide = workbook["Instructions"]
-            if guide.print_area != ["'Instructions'!$A$1:$B$11"] or guide.page_setup.fitToHeight != 1:
+            if guide.print_area != "'Instructions'!$A$1:$B$11" or guide.page_setup.fitToHeight != 1:
                 raise AssertionError("Instructions must print on one page using columns A:B.")
         finally:
             workbook.close()
