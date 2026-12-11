@@ -73,12 +73,16 @@ def validate_record_entry(
 
     record_source = context.get("records", {}) if isinstance(context, Mapping) else {}
     registry_source = context.get("issued_ids", {}) if isinstance(context, Mapping) else {}
-    if not isinstance(record_source, Mapping) or entity_key not in record_source:
-        issues.append(ValidationIssue("Record Context", "missing_record_context",
-            f"Existing {entity_key} records must be supplied for safe duplicate and relationship checks."))
-    if not isinstance(registry_source, Mapping) or entity_key not in registry_source:
-        issues.append(ValidationIssue("Record Context", "missing_issued_registry",
-            f"The issued-ID registry for {entity_key} must be supplied to prevent ID reuse."))
+    missing_records = set(_ENTITY_KEYS) - set(record_source) if isinstance(record_source, Mapping) else set(_ENTITY_KEYS)
+    missing_registry = set(_ENTITY_KEYS) - set(registry_source) if isinstance(registry_source, Mapping) else set(_ENTITY_KEYS)
+    if missing_records:
+        issues.append(ValidationIssue("Record Context", "incomplete_record_context",
+            "Existing record snapshots for all six CRM entities are required; missing: "
+            + ", ".join(sorted(missing_records)) + "."))
+    if missing_registry:
+        issues.append(ValidationIssue("Record Context", "incomplete_issued_registry",
+            "Issued-ID registry snapshots for all six CRM entities are required; missing: "
+            + ", ".join(sorted(missing_registry)) + "."))
 
     record_id = record.get(definition.id_header)
     if operation == "update" and not is_blank(record_id):
