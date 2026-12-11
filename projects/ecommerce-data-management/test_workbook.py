@@ -69,7 +69,7 @@ class EcommerceWorkbookTests(unittest.TestCase):
                 len(check["Product Catalogue"].data_validations.dataValidation), 2
             )
             self.assertEqual(check["Product Catalogue"].freeze_panes, "A5")
-            self.assertEqual(check["Dashboard"].print_area, ["'Dashboard'!$A$1:$H$33"])
+            self.assertEqual(check["Dashboard"].print_area, "'Dashboard'!$A$1:$H$33")
             self.assertEqual(check["Dashboard"].page_setup.orientation, "landscape")
             self.assertEqual(check["Dashboard"].page_setup.fitToWidth, 1)
             self.assertEqual(check["Dashboard"].page_setup.fitToHeight, 1)
