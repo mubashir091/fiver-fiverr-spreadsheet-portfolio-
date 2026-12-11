@@ -73,6 +73,12 @@ jobs:
             output/PDF/customer_database*.pdf
           if-no-files-found: error
 
+      - name: Install LibreOffice for spreadsheet recalculation and PDF export
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
       - name: Test E-commerce workbook generation and input validation
         if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         working-directory: projects/ecommerce-data-management
@@ -99,12 +105,6 @@ jobs:
           name: ecommerce-data-management-files
           path: projects/ecommerce-data-management/output/
           if-no-files-found: error
-
-      - name: Install LibreOffice for spreadsheet recalculation and PDF export
-        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libreoffice-calc
 
       - name: Generate Sales Performance Dashboard
         if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
