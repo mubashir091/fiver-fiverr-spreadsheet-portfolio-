@@ -109,6 +109,8 @@ DEFAULT_WORKFLOW_CHOICES = {
     "Deal Stage": ("Discovery", "Qualified", "Proposal", "Negotiation", "Closed Won", "Closed Lost"),
     "Activity Status": ("Completed", "Planned", "Cancelled"),
     "Task Status": ("To Do", "In Progress", "Waiting", "Completed", "Cancelled"),
+    "Target Scope": ("Individual", "Team"),
+    "Period Type": ("Monthly", "Quarterly", "Annual", "Custom"),
 }
 
 _DATE_FIELDS = {
@@ -377,19 +379,21 @@ def validate_record(
                 f"{field} must be a valid date; use ISO YYYY-MM-DD or supply an explicit date format."))
 
     numeric_rules = {
-        "leads": {"Estimated Value": "non_negative"},
-        "deals": {"Deal Value": "non_negative"},
-        "activities": {"Duration (Minutes)": "integer"},
-        "sales_targets": {"Sales Target": "positive", "Won Deals Target": "positive_integer"},
+        "leads": {"Estimated Value": ("non_negative", True)},
+        "deals": {"Deal Value": ("non_negative", True)},
+        "activities": {"Duration (Minutes)": ("integer", True)},
+        "sales_targets": {"Sales Target": ("positive", False), "Won Deals Target": ("positive_integer", True)},
     }
-    for field, rule in numeric_rules.get(entity_key, {}).items():
+    for field, (rule, optional) in numeric_rules.get(entity_key, {}).items():
         value = record.get(field)
         if rule == "non_negative":
             issues.extend(validate_non_negative_number(value, field))
         elif rule == "integer":
             issues.extend(validate_non_negative_number(value, field, must_be_integer=True))
         elif rule in ("positive", "positive_integer"):
-            issues.extend(validate_non_negative_number(value, field, allow_blank=False,
+            if is_blank(value) and optional:
+                continue
+            issues.extend(validate_non_negative_number(value, field, allow_blank=optional,
                                                        must_be_integer=rule == "positive_integer"))
             if not is_blank(value):
                 try:
