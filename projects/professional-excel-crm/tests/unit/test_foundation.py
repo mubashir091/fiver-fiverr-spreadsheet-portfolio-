@@ -529,5 +529,31 @@ class TestImportBatchWorkflow(unittest.TestCase):
             choices={"leads": {"Lead Source": ("Partner",)}, "customers": {"Customer Type": ("Business",)}}, context=self._context())
         self.assertTrue(batch.is_valid)
 
+class TestActivityDuplicateReview(unittest.TestCase):
+    def test_activity_duplicate_warning_uses_related_record_date_type_and_normalized_subject(self):
+        context = {"records": {"activities": [{
+            "Activity ID": "ACT-0100", "Lead ID": "LEAD-0001", "Customer ID": "", "Deal ID": "",
+            "Activity Date": "2026-05-01", "Activity Type": "Call", "Subject": "Discuss proposal"
+        }]}}
+        record = {"Activity ID": "ACT-0101", "Lead ID": "lead-0001", "Activity Date": "2026-05-01",
+                  "Activity Type": "call", "Subject": "  Discuss   Proposal  "}
+        issues = validate_record("activities", record, context=context)
+        match = next(issue for issue in issues if issue.code == "possible_duplicate_activity")
+        self.assertEqual(match.severity, "warning")
+        self.assertIn("ACT-0100", match.message)
+
+    def test_activity_duplicate_review_does_not_flag_different_date_or_related_record(self):
+        context = {"records": {"activities": [{
+            "Activity ID": "ACT-0100", "Lead ID": "LEAD-0001", "Activity Date": "2026-05-01",
+            "Activity Type": "Call", "Subject": "Discuss proposal"
+        }]}}
+        different_date = {"Activity ID": "ACT-0101", "Lead ID": "LEAD-0001", "Activity Date": "2026-05-02",
+                          "Activity Type": "Call", "Subject": "Discuss proposal"}
+        different_lead = {"Activity ID": "ACT-0102", "Lead ID": "LEAD-0002", "Activity Date": "2026-05-01",
+                          "Activity Type": "Call", "Subject": "Discuss proposal"}
+        for record in (different_date, different_lead):
+            self.assertNotIn("possible_duplicate_activity",
+                {issue.code for issue in validate_record("activities", record, context=context)})
+
 if __name__ == "__main__":
     unittest.main()
