@@ -1,6 +1,9 @@
 name: Generate Selected Portfolio Project
 
 on:
+  push:
+    branches:
+      - portfolio-design-system
   pull_request:
     branches:
       - main
