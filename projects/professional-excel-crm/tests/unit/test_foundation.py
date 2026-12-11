@@ -37,19 +37,19 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
 
 class TestPermanentIDs(unittest.TestCase):
     def test_format_and_generate_pool(self):
-        self.assertEqual(format_record_id("led", 1), "LED-0001")
-        self.assertEqual(generate_id_pool("CUS", 3), ["CUS-0001", "CUS-0002", "CUS-0003"])
+        self.assertEqual(format_record_id("lead", 1), "LEAD-0001")
+        self.assertEqual(generate_id_pool("CUST", 3), ["CUST-0001", "CUST-0002", "CUST-0003"])
 
     def test_next_id_uses_highest_existing_number(self):
-        self.assertEqual(next_record_id(["LED-0001", "LED-0008", "CUS-0020"], "LED"), "LED-0009")
+        self.assertEqual(next_record_id(["LEAD-0001", "LEAD-0008", "CUST-0020"], "LEAD"), "LEAD-0009")
 
     def test_next_id_does_not_use_row_position(self):
-        self.assertEqual(next_record_id(["LED-0003", "LED-0001", "LED-0002"], "LED"), "LED-0004")
+        self.assertEqual(next_record_id(["LEAD-0003", "LEAD-0001", "LEAD-0002"], "LEAD"), "LEAD-0004")
 
     def test_duplicate_and_pool_validation(self):
-        self.assertEqual(find_duplicate_ids(["LED-0001", "led-0001", "LED-0002"]), {"LED-0001"})
-        self.assertEqual(validate_id_pool(["LED-0001", "LED-0002"], "LED", 2), [])
-        self.assertTrue(validate_id_pool(["CUS-0001", "CUS-0001"], "LED", 2))
+        self.assertEqual(find_duplicate_ids(["LEAD-0001", "lead-0001", "LEAD-0002"]), {"LEAD-0001"})
+        self.assertEqual(validate_id_pool(["LEAD-0001", "LEAD-0002"], "LEAD", 2), [])
+        self.assertTrue(validate_id_pool(["CUST-0001", "CUST-0001"], "LEAD", 2))
 
 
 class TestRecordValidation(unittest.TestCase):
