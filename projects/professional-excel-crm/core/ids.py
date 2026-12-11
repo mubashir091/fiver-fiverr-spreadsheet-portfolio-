@@ -237,7 +237,12 @@ class SQLiteIDRegistry:
             raise InvalidRecordIDError(
                 f"Record ID must match {prefix}-{('0' * (ID_NUMBER_WIDTH - 1))}1 or a higher sequence."
             )
-        return int(match.group(1))
+        sequence = int(match.group(1))
+        if format_record_id(prefix, sequence) != record_id.strip().upper():
+            raise InvalidRecordIDError(
+                "Record ID must use the canonical minimum width; only sequences above the width expand."
+            )
+        return sequence
 
     @staticmethod
     def _advance_counter(connection: sqlite3.Connection, entity_key: str, sequence: int) -> None:
@@ -309,7 +314,7 @@ class SQLiteIDRegistry:
         write later fails, IDs remain consumed and the same batch can be safely
         reconciled without issuing them again.
         """
-        clean_batch_id = batch_id.strip() if isinstance(batch_id, str) else ""
+        clean_batch_id = batch_id.strip().upper() if isinstance(batch_id, str) else ""
         if not clean_batch_id:
             raise ValueError("A nonblank Batch ID is required.")
         prepared: list[tuple[str, str, int]] = []
