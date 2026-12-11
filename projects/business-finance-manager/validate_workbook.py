@@ -119,6 +119,8 @@ assert "Settings!$B$7" in wb["Dashboard"]["A1"].value,"Dashboard title should us
 assert any("FinanceDashboardCategories" in str(dv.formula1) for dv in wb["Dashboard"].data_validations.dataValidation),"Dashboard category filter should use editable Settings categories"
 assert any("FinanceCategories" in str(dv.formula1) for dv in wb["Transactions"].data_validations.dataValidation),"Transaction category dropdown should use editable Settings categories"
 assert "SUMIFS" in wb["Dashboard"]["A7"].value and "$B$4" in wb["Dashboard"]["A7"].value,"Dashboard KPI filters missing"
+assert "SUMIFS" in wb["Dashboard"]["D10"].value and "Payroll!$A$3:$A$204" in wb["Dashboard"]["D10"].value and "$B$4" in wb["Dashboard"]["D10"].value and "($D$4+1)" in wb["Dashboard"]["D10"].value, "Payroll Net KPI must follow the selected date range"
+assert "SUMIFS" in wb["Dashboard"]["G10"].value and "Tax!$A$5:$A$16" in wb["Dashboard"]["G10"].value and "$B$4" in wb["Dashboard"]["G10"].value and "($D$4+1)" in wb["Dashboard"]["G10"].value, "Estimated Tax Balance KPI must follow the selected date range"
 assert '($D$4+1)' in wb["Dashboard"]["A7"].value and '($D$4+1)' in wb["Dashboard"]["D7"].value and '($D$4+1)' in wb["Dashboard"]["A13"].value,"Dashboard end-date filters must include timestamps throughout the selected final day"
 assert "A7-D7-A13" in wb["Dashboard"]["G7"].value and "REVIEW INPUTS" in wb["Dashboard"]["G7"].value,"Dashboard filtered net result must subtract COGS and warn on invalid Inventory inputs"
 assert "SUMIFS" in wb["Dashboard"]["A13"].value and "Inventory!$H$5:$H$207" in wb["Dashboard"]["A13"].value,"Dashboard Inventory COGS KPI formula missing"
@@ -255,6 +257,7 @@ assert "Payroll" in recon["B10"].value and "Payroll Expense" in recon["C10"].val
 assert "Inventory" in recon["B11"].value and "Inventory" in recon["C11"].value, "Inventory value reconciliation missing"
 assert "Cost of Goods Sold" in recon["C12"].value, "Inventory COGS reconciliation missing"
 assert "Tax Payable" in recon["C14"].value, "Payroll withholding reconciliation missing"
+assert recon["A16"].value == "Failed Checks", "Reconciliation count must be clearly labeled as failed checks"
 assert "COUNTIF(E5:E14" in recon["B16"].value and "ALL CHECKS PASS" in recon["D16"].value, "Overall reconciliation status missing"
 
 
