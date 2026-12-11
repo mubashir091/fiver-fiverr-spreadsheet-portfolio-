@@ -1,0 +1,42 @@
+name: Test CRM Foundation
+
+on:
+  push:
+    branches:
+      - crm-foundation
+    paths:
+      - "projects/professional-excel-crm/**"
+      - ".github/workflows/test-crm-foundation.yml"
+  pull_request:
+    paths:
+      - "projects/professional-excel-crm/**"
+      - ".github/workflows/test-crm-foundation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crm-foundation-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: projects/professional-excel-crm
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile CRM foundation
+        run: python -m compileall -q .
+
+      - name: Run CRM foundation unit tests
+        run: python -m unittest discover -s tests -v
