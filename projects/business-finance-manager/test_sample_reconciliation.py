@@ -73,6 +73,12 @@ class SampleReconciliationTests(unittest.TestCase):
         self.assertIn("Payroll!$A$3:$A$204", dashboard["D10"].value)
         self.assertIn("Tax!$A$5:$A$16", dashboard["G10"].value)
 
+    def test_pdf_payroll_and_tax_kpis_follow_dashboard_period(self):
+        exporter = (BASE / "export_report.py").read_text(encoding="utf-8")
+        self.assertIn("net_pay=sum(payroll_net_by_month.values())", exporter)
+        self.assertIn("tax_period=date(year,month_index,1)", exporter)
+        self.assertIn("if start_date and tax_period<start_date or end_date and tax_period>end_date: continue", exporter)
+
     def test_tax_base_defaults_to_monthly_transaction_income(self):
         tax = self.wb["Tax"]
         self.assertIn("Transactions!$E$3:$E$1004", tax["B5"].value)
