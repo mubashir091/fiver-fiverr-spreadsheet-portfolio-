@@ -79,11 +79,11 @@ Explain the following end-to-end sequence, with short numbered steps and one sma
 5. Explain that Closed Won Deal Value is the Stage 6 bookings basis for Actual Won Sales; it is not proof of payment or accounting revenue recognition.
 
 ### D. Record Activities and Tasks
-1. Record an interaction in Activities with its date, type, status, direction, outcome and relevant Lead, Customer or Deal link.
+1. Record an interaction in Activities with its date, type, status, direction, outcome and at least one valid Lead ID, Customer ID or Deal ID. A Task ID alone is not a sufficient CRM-record link.
 2. Use Completed only when the interaction has occurred; Planned for future interactions; Cancelled when it will not take place.
 3. Create a Task for future work, assign it and link it to at least one relevant CRM record unless it is an allowed internal action.
 4. Due Date is optional. Explain that an open task without a Due Date is not included in Next Follow-up Date and should be reviewed.
-5. Complete a Task using the supported completion workflow and link a designated Completion Activity when required by the workbook.
+5. Complete a Task using the supported completion workflow. A Completion Activity link is optional; if one is supplied, it must point to a Completed Activity that links back to the Task and has consistent CRM-record links.
 6. Explain overdue and due-today indicators. Reminder Date is a planning field and does not itself send a notification.
 
 ### E. Review performance
