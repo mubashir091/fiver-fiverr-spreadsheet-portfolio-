@@ -67,8 +67,8 @@ class ImportBatchResult:
 
     @property
     def ready_for_confirmation(self) -> bool:
-        """Validation passed; explicit user confirmation is still required."""
-        return self.is_valid
+        """True only after errors are absent and warning review is complete."""
+        return self.is_valid and not self.requires_warning_review
 
 
 def _existing_records(context: Mapping[str, Any] | None) -> dict[str, list[Mapping[str, Any]]]:
@@ -106,7 +106,7 @@ def validate_import_batch(
     if is_blank(batch_id):
         batch_issues.append(ValidationIssue("Batch ID", "required", "A unique Batch ID is required."))
     elif context and str(batch_id).strip().casefold() in {
-        str(value).strip().casefold() for value in context.get("import_batch_ids", ())
+        str(value).strip().casefold() for value in (context.get("import_batch_ids", ()) or ())
     }:
         batch_issues.append(ValidationIssue("Batch ID", "duplicate_batch_id",
             f"Batch ID {batch_id} has already been used."))
