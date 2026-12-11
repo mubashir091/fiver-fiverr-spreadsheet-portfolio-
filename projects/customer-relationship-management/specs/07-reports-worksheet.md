@@ -243,9 +243,64 @@ Before implementation, reconcile this specification with:
 - Stage 8 Import & Validation: duplicate handling, invalid records, imported IDs, date validation and currency confirmation.
 - Stage 9 Settings: stable owners/teams, team membership history, configured values, reporting currency and report defaults.
 - Stage 10 Dashboard: avoid duplicating detailed report tables; Dashboard provides high-level summaries and interactive overview, while Reports provides detailed analysis.
-- Modular architecture/foundation: reusable report layout components, formulas, source-table references, filter logic, date/as-of handling, print configuration and tests.
+- Modular architecture/foundation: reusable report layout components, formulas, source-table references, filter logic, date/as-of handling, independent output capacity/overflow handling, refresh behavior, print configuration and tests.
 
 Any conflict between worksheet specifications must be resolved during the architecture review and approved before implementation. Do not silently change previously approved worksheet rules.
+
+## 9A. Audit 1 precision rules
+
+These rules clarify the approved report design and take precedence over less-specific wording elsewhere in this specification.
+
+### Lead cohort and conversion calculation
+- Use the Stage 1 field name **Date Added**; do not introduce a separate Lead Created Date field.
+- Display a controlled **as-of date**. A lead belongs to the selected cohort when its Date Added falls within the selected inclusive date range.
+- Count each valid, unique Lead ID once. Count a lead as converted by the as-of date only when its valid Customer ID and Conversion Date are present and the Conversion Date is on or before the as-of date. Current Status alone is not sufficient evidence of completed conversion.
+- Conversion rate = eligible leads from the selected Date Added cohort converted by the as-of date ÷ eligible leads in that cohort × 100.
+- If the cohort contains no eligible leads, display “No eligible leads” rather than a misleading 0%.
+- Report 2 uses exactly the same cohort, as-of date, eligibility and conversion definition, grouped by Lead Source. Blank sources appear as “Unspecified”.
+
+### Weighted pipeline calculation
+- If included, each eligible open deal's weighted value = Deal Value × Probability.
+- Probability must use the representation and valid range defined by Stage 3. Do not guess whether the stored value is a percentage or decimal.
+- Include only valid, unique open deals with valid Deal Value and Probability. Exclude Closed Won and Closed Lost deals.
+- Label the result **Estimated Weighted Pipeline**, show reporting currency, and explain that it is an estimate—not actual sales, cash received or recognized revenue.
+- If Stage 3 does not provide a reliable probability value, omit the metric with a clear explanation rather than inventing a default.
+
+### Won/Lost eligibility and reconciliation
+- Use Actual Close Date and inclusive selected-period boundaries.
+- Count each valid, unique Deal ID once. A deal is eligible only when its current outcome is Closed Won or Closed Lost and its Actual Close Date and required deal fields pass approved validation.
+- Win rate = eligible Closed Won deals ÷ (eligible Closed Won + eligible Closed Lost deals) × 100. Open deals are excluded.
+- If no eligible closed deals exist, display “No eligible closed deals” rather than 0%.
+- Reconcile counts and values to eligible source Deal IDs in the detail table. Disclose invalid or duplicate exclusions.
+
+### Historical owner and team attribution
+- Sales Performance and Sales Targets reporting must use the exact stable Owner ID, Team ID, closure-time owner and effective-dated team membership rules approved in Stages 3 and 6.
+- Never infer historical ownership from a current display name or current team assignment.
+- Controlled corrections must use approved audit history. If reliable historical attribution is unavailable, flag the deal; do not silently assign it to the current owner/team.
+
+### Independent report output areas and capacity
+- Each of the nine report sections must have its own non-overlapping output area, unique report table name where a table is used, and report-specific filter controls.
+- Define and document supported output capacity for each report during implementation.
+- When results exceed capacity, show a visible overflow warning and the count of omitted/unrendered records. Never silently truncate or allow one report's output to overwrite another report's section, controls or formulas.
+- Sorting/filtering one report must not rearrange, hide or damage another report's section. If the selected Excel feature cannot guarantee independent behavior on one worksheet, choose a different tested layout/interaction method before implementation.
+
+### Source-record eligibility and duplicate policy
+- Follow each source worksheet's identity, duplicate and validation rules; use stable IDs rather than names for joins and distinct counts.
+- A record with a duplicate ID, broken required relationship, invalid required date, invalid required numeric value or failed mandatory validation must not silently contribute to a metric.
+- Show excluded-record counts and concise reasons where practical. Keep questionable records visible in a detail/quality view or provide a clear route to Import & Validation.
+- Distinguish numeric zero from no matching records, missing data, invalid data and unavailable calculations.
+- Reports are read-only and must never repair or modify source records.
+
+### Refresh and expansion behavior
+- For every report, implementation documentation must state whether results update automatically from formulas or require a documented refresh action.
+- Test editing an existing source record and adding a new source record within supported table/output capacity. Verify updates using the stated method.
+- Test the capacity boundary and overflow warning. Do not advertise refresh or expansion behavior until verified in supported Excel. WPS compatibility remains a separate test.
+
+### Selected-report printing
+- Each report must have a separately defined print area and a reliable way to print/export only that report, without requiring users to print the entire nine-report worksheet.
+- Document and test the chosen macro-free method in Excel. If dependable selected-report printing cannot be implemented, disclose the limitation and provide a safe manual print-area procedure rather than promising one-click printing.
+- Printed output includes report title, selected period, applied filters, reporting currency where relevant, and controlled as-of/generated date. Long tables continue across pages with repeated headings where supported; key columns must not be clipped.
+- Do not present a volatile formula as a permanent generated timestamp.
 
 ## 10. Acceptance checks
 
@@ -286,6 +341,15 @@ The implementation is not complete until the following are tested:
 33. Privacy checks confirm that unnecessary personal/confidential fields are not exposed.
 34. No unimplemented reminder, security, automatic refresh, or export feature is advertised as working.
 35. All nine reports reconcile to their source data in representative test scenarios.
+36. Lead cohort selection uses the Stage 1 Date Added field and a visible controlled as-of date.
+37. Lead conversion counts require a valid Customer ID and Conversion Date on or before the as-of date; Reports 1 and 2 use identical conversion logic.
+38. Weighted pipeline, when included, uses the Stage 3 probability representation and valid open deals only; otherwise the metric is omitted with an explanation.
+39. Won/Lost analysis uses valid unique closed deals and displays a no-eligible-records state when its denominator is zero.
+40. Historical owner/team results use stable IDs and closure-time history; missing history is flagged rather than guessed.
+41. Each report has an independent output area and tested capacity; overflow is visible and never silently truncated or written over another report.
+42. Invalid/duplicate source records follow documented eligibility rules, with visible exclusion warnings/counts and distinct zero, empty and invalid states.
+43. Editing and adding source records updates reports according to the documented refresh method; capacity-boundary behavior is tested.
+44. Each report can be printed/exported independently using a documented macro-free method; long output, headings, filters and page layout are verified.
 
 ## 11. Explicit first-release exclusions
 
