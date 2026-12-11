@@ -23,8 +23,8 @@ CAPACITY_WARNING_RATIO = 0.80
 # Prefixes are permanent identifiers; sequence numbers must never be derived
 # from worksheet row numbers.
 ID_PREFIXES = {
-    "leads": "LED",
-    "customers": "CUS",
+    "leads": "LEAD",
+    "customers": "CUST",
     "deals": "DEAL",
     "activities": "ACT",
     "tasks": "TASK",
