@@ -59,9 +59,29 @@ def validate(project):
         check_pdf(ROOT / "output/PDF/customer_database_report.pdf")
         check_pdf(ROOT / "output/PDF/customer_database_portfolio_showcase.pdf")
     elif project == "ecommerce-data-management":
-        check_xlsx(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx",
+        workbook_path = ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx"
+        check_xlsx(workbook_path,
                    ("Dashboard", "Product Catalogue", "Inventory Tracker", "Instructions"),
                    require_chart=True)
+        workbook = load_workbook(workbook_path, data_only=False)
+        try:
+            dashboard = workbook["Dashboard"]
+            if dashboard.print_area != ["'Dashboard'!$A$1:$H$33"]:
+                raise AssertionError("Dashboard print area must include the full dashboard and chart.")
+            if dashboard.page_setup.orientation != "landscape" or dashboard.page_setup.fitToWidth != 1 or dashboard.page_setup.fitToHeight != 1:
+                raise AssertionError("Dashboard must fit on one landscape A4 page.")
+            for sheet_name in ("Product Catalogue", "Inventory Tracker"):
+                sheet = workbook[sheet_name]
+                if sheet.page_setup.orientation != "landscape" or sheet.page_setup.fitToWidth != 1:
+                    raise AssertionError(f"{sheet_name} must fit to one page wide in landscape.")
+                if sheet.print_title_rows != "$1:$4":
+                    raise AssertionError(f"{sheet_name} must repeat title and column headings.")
+            guide = workbook["Instructions"]
+            if guide.print_area != ["'Instructions'!$A$1:$B$11"] or guide.page_setup.fitToHeight != 1:
+                raise AssertionError("Instructions must print on one page using columns A:B.")
+        finally:
+            workbook.close()
+        check_pdf(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.pdf")
     elif project == "sales-performance-dashboard":
         check_xlsx(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
