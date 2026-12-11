@@ -279,6 +279,28 @@ class SalesOrderCountTests(unittest.TestCase):
             chart_book.close()
 
 
+    def test_v2_sales_data_print_layout_and_input_calculated_distinction(self):
+        workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        workbook = load_workbook(workbook_path, data_only=False)
+        data = workbook['Sales Data']
+        self.assertEqual(str(data.print_area), "'Sales Data'!$A$1:$O$13")
+        self.assertEqual(data.page_setup.orientation, 'landscape')
+        self.assertEqual(data.page_setup.fitToWidth, 1)
+        self.assertEqual(data.page_setup.fitToHeight, 0)
+        self.assertTrue(data.sheet_properties.pageSetUpPr.fitToPage)
+        self.assertEqual(data.print_title_rows, '$1:$1')
+        self.assertEqual(data['A2'].fill.fgColor.rgb[-6:], 'F3F7FC')
+        self.assertEqual(data['J2001'].fill.fgColor.rgb[-6:], 'F3F7FC')
+        self.assertEqual(data['K2'].fill.fgColor.rgb[-6:], 'F1F7EE')
+        self.assertEqual(data['O2001'].fill.fgColor.rgb[-6:], 'F1F7EE')
+        self.assertEqual(data['A1'].fill.fgColor.rgb[-6:], '4472C4')
+        self.assertEqual(data['K1'].fill.fgColor.rgb[-6:], '548235')
+        self.assertEqual(data.tables['SalesTable'].ref, 'A1:O2001')
+        dashboard = workbook['Dashboard']
+        self.assertEqual(dashboard['A6'].value, 'Sales Rep')
+        workbook.close()
+
+
     def test_v2_analysis_and_instructions_have_compact_print_layouts(self):
         workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
         workbook = load_workbook(workbook_path, data_only=False)
