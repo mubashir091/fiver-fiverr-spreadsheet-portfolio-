@@ -18,6 +18,16 @@ from typing import Any
 from config import ID_NUMBER_WIDTH, ID_PREFIXES
 
 
+_ID_HEADERS = {
+    "leads": "Lead ID",
+    "customers": "Customer ID",
+    "deals": "Deal ID",
+    "activities": "Activity ID",
+    "tasks": "Task ID",
+    "sales_targets": "Target ID",
+}
+
+
 class IDRegistryError(RuntimeError):
     """Base error for persistent ID registry failures."""
 
@@ -307,10 +317,7 @@ class SQLiteIDRegistry:
         seen: set[tuple[str, str]] = set()
         for entity_key in sorted(records_by_entity):
             self._entity_prefix(entity_key)
-            header = {
-                "leads": "Lead ID", "customers": "Customer ID", "deals": "Deal ID",
-                "activities": "Activity ID", "tasks": "Task ID", "sales_targets": "Target ID",
-            }[entity_key]
+            header = _ID_HEADERS[entity_key]
             canonical_payload[entity_key] = []
             for record in records_by_entity[entity_key]:
                 if not isinstance(record, Mapping):
@@ -386,14 +393,17 @@ class SQLiteIDRegistry:
         known. Duplicate IDs within the supplied workbook are rejected. No
         existing ID is rewritten. Run only against the authoritative workbook.
         """
+        required_entities = set(ID_PREFIXES)
+        missing_entities = required_entities - set(records_by_entity)
+        if missing_entities:
+            raise ValueError(
+                "Bootstrap requires a complete snapshot of all six CRM entity tables; missing: "
+                + ", ".join(sorted(missing_entities)) + "."
+            )
         prepared: dict[str, list[tuple[str, int]]] = {}
         for entity_key, records in records_by_entity.items():
-            prefix = self._entity_prefix(entity_key)
-            del prefix
-            definition_id = {
-                "leads": "Lead ID", "customers": "Customer ID", "deals": "Deal ID",
-                "activities": "Activity ID", "tasks": "Task ID", "sales_targets": "Target ID",
-            }[entity_key]
+            self._entity_prefix(entity_key)
+            definition_id = _ID_HEADERS[entity_key]
             seen: set[str] = set()
             prepared[entity_key] = []
             for record in records:
