@@ -5,6 +5,8 @@ against existing records and the other rows in the same batch, producing a
 preview-ready result for a separate confirmation/commit workflow.
 """
 from dataclasses import dataclass
+import hashlib
+import json
 from typing import Any, Mapping, Sequence
 
 from core.validation import ValidationIssue, is_blank, validate_record
@@ -73,6 +75,19 @@ class ImportBatchResult:
         return self.is_valid and not self.requires_warning_review
 
 
+def _canonical_batch_payload(staged_records):
+    return {key: [dict(record) for record in staged_records[key]] for key in sorted(staged_records)}
+
+
+def _batch_payload_hash(staged_records):
+    encoded = json.dumps(_canonical_batch_payload(staged_records), sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _same_record(left, right):
+    return json.dumps(dict(left), sort_keys=True, separators=(",", ":"), default=str) == json.dumps(dict(right), sort_keys=True, separators=(",", ":"), default=str)
+
+
 def _existing_records(context: Mapping[str, Any] | None) -> dict[str, list[Mapping[str, Any]]]:
     if not context:
         return {}
@@ -101,6 +116,8 @@ def build_import_validation_context(
         "records": {key: list(existing_records[key]) for key in required},
         "issued_ids": registry.list_issued_ids(),
         "import_batch_ids": registry.list_import_batch_ids(),
+        "import_batch_hashes": registry.get_import_batch_hashes(),
+        "import_batch_items": registry.list_import_batch_items(),
     }
 
 
@@ -143,13 +160,9 @@ def validate_import_batch(
     and no records commit.
     """
     batch_issues: list[ValidationIssue] = []
-    if is_blank(batch_id):
+    clean_batch_id = str(batch_id).strip().upper() if not is_blank(batch_id) else ""
+    if not clean_batch_id:
         batch_issues.append(ValidationIssue("Batch ID", "required", "A unique Batch ID is required."))
-    elif context and str(batch_id).strip().casefold() in {
-        str(value).strip().casefold() for value in (context.get("import_batch_ids", ()) or ())
-    }:
-        batch_issues.append(ValidationIssue("Batch ID", "duplicate_batch_id",
-            f"Batch ID {batch_id} has already been used."))
 
     for entity_key, rows in staged_records.items():
         get_entity_definition(entity_key)
@@ -177,6 +190,48 @@ def validate_import_batch(
     staged = {key: list(rows) for key, rows in staged_records.items()}
     acknowledged = {(str(entity), int(row_number))
                     for entity, row_number in acknowledged_warning_rows}
+
+    retry_batch = False
+    retry_ids: dict[str, set[str]] = {}
+    if clean_batch_id and isinstance(context, Mapping):
+        known_hashes = context.get("import_batch_hashes", {}) or {}
+        if clean_batch_id in known_hashes:
+            if known_hashes[clean_batch_id] != _batch_payload_hash(staged):
+                batch_issues.append(ValidationIssue(
+                    "Batch ID", "duplicate_batch_id_changed",
+                    f"Batch ID {clean_batch_id} was already registered with different content."
+                ))
+            else:
+                retry_batch = True
+                retry_items = (context.get("import_batch_items", {}) or {}).get(clean_batch_id, {})
+                retry_ids = {
+                    entity: {str(value).strip().casefold() for value in values}
+                    for entity, values in retry_items.items()
+                }
+        elif clean_batch_id.casefold() in {
+            str(value).strip().casefold() for value in (context.get("import_batch_ids", ()) or ())
+        }:
+            batch_issues.append(ValidationIssue(
+                "Batch ID", "duplicate_batch_id",
+                f"Batch ID {clean_batch_id} has already been used; retry metadata is unavailable."
+            ))
+
+    if retry_batch:
+        for entity_key, records in staged.items():
+            id_field = get_entity_definition(entity_key).id_header
+            existing_by_id = {
+                str(row.get(id_field, "")).strip().casefold(): row
+                for row in existing.get(entity_key, [])
+                if not is_blank(row.get(id_field))
+            }
+            for record in records:
+                record_id = str(record.get(id_field, "")).strip().casefold()
+                if record_id in existing_by_id and not _same_record(existing_by_id[record_id], record):
+                    batch_issues.append(ValidationIssue(
+                        id_field, "import_retry_record_mismatch",
+                        f"Existing {id_field} {record.get(id_field)} differs from the registered batch; manual reconciliation is required."
+                    ))
+
     combined = {key: list(rows) for key, rows in existing.items()}
     for key, rows in staged.items():
         combined.setdefault(key, []).extend(rows)
@@ -195,9 +250,20 @@ def validate_import_batch(
                 key: [
                     candidate for candidate in values
                     if not (key == entity_key and candidate is record)
+                    and not (
+                        retry_batch and key == entity_key
+                        and str(candidate.get(get_entity_definition(key).id_header, "")).strip().casefold()
+                            in retry_ids.get(key, set())
+                    )
                 ]
                 for key, values in combined.items()
             }
+            if retry_batch:
+                row_context["issued_ids"] = {
+                    key: [value for value in values
+                          if str(value).strip().casefold() not in retry_ids.get(key, set())]
+                    for key, values in (row_context.get("issued_ids", {}) or {}).items()
+                }
             issues = validate_record(
                 entity_key,
                 record,

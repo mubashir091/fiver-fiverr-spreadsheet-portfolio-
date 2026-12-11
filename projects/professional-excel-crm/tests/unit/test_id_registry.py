@@ -404,5 +404,55 @@ class TestIDRegistryWorkflowConnections(unittest.TestCase):
         self.assertTrue(reviewed.ready_for_confirmation)
         self.assertEqual(register_validated_import_batch(reviewed, self.registry), 1)
 
+    def test_import_adapter_allows_identical_registered_batch_retry(self):
+        records = {"leads": [self._valid_lead("LEAD-0070")] }
+        first = validate_import_batch(records, batch_id="BATCH-RETRY-001",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertTrue(first.ready_for_confirmation, first.batch_issues)
+        self.assertEqual(register_validated_import_batch(first, self.registry), 1)
+        retry = validate_import_batch(records, batch_id="batch-retry-001",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertTrue(retry.ready_for_confirmation, retry.batch_issues)
+        self.assertEqual(register_validated_import_batch(retry, self.registry), 0)
+
+    def test_import_adapter_rejects_changed_content_for_registered_batch(self):
+        record = self._valid_lead("LEAD-0071")
+        first = validate_import_batch({"leads": [record]}, batch_id="BATCH-RETRY-002",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertTrue(first.ready_for_confirmation, first.batch_issues)
+        register_validated_import_batch(first, self.registry)
+        changed = dict(record, Company="Changed Ltd")
+        retry = validate_import_batch({"leads": [changed]}, batch_id="BATCH-RETRY-002",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertFalse(retry.ready_for_confirmation)
+        self.assertIn("duplicate_batch_id_changed", {issue.code for issue in retry.batch_issues})
+
+    def test_import_adapter_reconciles_identical_rows_already_written(self):
+        record = self._valid_lead("LEAD-0072")
+        first = validate_import_batch({"leads": [record]}, batch_id="BATCH-RETRY-003",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertTrue(first.ready_for_confirmation, first.batch_issues)
+        register_validated_import_batch(first, self.registry)
+        saved = self._empty_records()
+        saved["leads"] = [dict(record)]
+        retry = validate_import_batch({"leads": [record]}, batch_id="BATCH-RETRY-003",
+            context=build_import_validation_context(saved, self.registry))
+        self.assertTrue(retry.ready_for_confirmation, retry.batch_issues)
+        self.assertEqual(register_validated_import_batch(retry, self.registry), 0)
+
+    def test_import_adapter_flags_rows_changed_after_registration(self):
+        record = self._valid_lead("LEAD-0073")
+        first = validate_import_batch({"leads": [record]}, batch_id="BATCH-RETRY-004",
+            context=build_import_validation_context(self._empty_records(), self.registry))
+        self.assertTrue(first.ready_for_confirmation, first.batch_issues)
+        register_validated_import_batch(first, self.registry)
+        changed_saved = dict(record, Company="Changed after import Ltd")
+        saved = self._empty_records()
+        saved["leads"] = [changed_saved]
+        retry = validate_import_batch({"leads": [record]}, batch_id="BATCH-RETRY-004",
+            context=build_import_validation_context(saved, self.registry))
+        self.assertFalse(retry.ready_for_confirmation)
+        self.assertIn("import_retry_record_mismatch", {issue.code for issue in retry.batch_issues})
+
 if __name__ == "__main__":
     unittest.main()

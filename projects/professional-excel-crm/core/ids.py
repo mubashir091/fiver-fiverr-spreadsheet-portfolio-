@@ -391,6 +391,24 @@ class SQLiteIDRegistry:
             ).fetchall()
             return [row["batch_id"] for row in rows]
 
+    def get_import_batch_hashes(self) -> dict[str, str]:
+        """Return immutable hashes used to recognize exact batch retries."""
+        with closing(self._connect()) as connection:
+            rows = connection.execute("SELECT batch_id, payload_hash FROM import_batches").fetchall()
+            return {row["batch_id"]: row["payload_hash"] for row in rows}
+
+    def list_import_batch_items(self) -> dict[str, dict[str, list[str]]]:
+        """Return record IDs permanently associated with each registered batch."""
+        result: dict[str, dict[str, list[str]]] = {}
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT batch_id, entity_key, record_id FROM import_batch_items "
+                "ORDER BY batch_id, entity_key, record_id"
+            ).fetchall()
+            for row in rows:
+                result.setdefault(row["batch_id"], {}).setdefault(row["entity_key"], []).append(row["record_id"])
+        return result
+
     def bootstrap_existing_ids(self, records_by_entity: Mapping[str, Iterable[Mapping[str, Any]]]) -> int:
         """One-time/idempotent migration of IDs already present in a workbook.
 
