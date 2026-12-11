@@ -30,11 +30,11 @@ for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
  pay_day=normalize_report_date(pay_date)
  if pay_day is None or pay_day.year!=year: continue
  if start_date and pay_day<start_date or end_date and pay_day>end_date: continue
- if category not in ("All","Salaries"): continue
  if isinstance(gross_pay,(int,float)) and not isinstance(gross_pay,bool):
   rate=float(deduction_rate) if isinstance(deduction_rate,(int,float)) and not isinstance(deduction_rate,bool) else 0.0
   payroll_net_by_month[pay_day.month]+=float(gross_pay)*(1-rate)
-  payroll_cost_by_month[pay_day.month]+=float(gross_pay)
+  if category in ("All","Salaries"):
+   payroll_cost_by_month[pay_day.month]+=float(gross_pay)
 for m in range(1,13):
  monthly[m][1]+=payroll_cost_by_month[m]
 expenses+=sum(payroll_cost_by_month.values())
@@ -50,16 +50,14 @@ def outstanding(sheet):
   total+=float(original)-float(paid)
  return total
 ar,ap=outstanding("Receivables"),outstanding("Payables")
-gross=deductions=0.0
-for row in wb["Payroll"].iter_rows(min_row=3,max_row=204,values_only=True):
- g,rate=row[4],row[5]
- if isinstance(g,(int,float)): gross+=g; deductions+=g*(rate if isinstance(rate,(int,float)) else 0)
-net_pay=gross-deductions
+net_pay=sum(payroll_net_by_month.values())
 # The generated Tax base is linked to monthly transaction income. Resolve that
 # formula here because this PDF exporter reads formula cells, not cached results.
 tax_balance=0.0
 tax_rows=list(wb["Tax"].iter_rows(min_row=5,max_row=16,values_only=True))
 for month_index,tax_row in enumerate(tax_rows, start=1):
+ tax_period=date(year,month_index,1)
+ if start_date and tax_period<start_date or end_date and tax_period>end_date: continue
  base=monthly_income=0.0
  tx_month=0.0
  for tx_row in wb["Transactions"].iter_rows(min_row=3,max_row=1004,values_only=True):
@@ -86,7 +84,7 @@ doc=SimpleDocTemplate(str(PDF),pagesize=landscape(A4),rightMargin=13*mm,leftMarg
 story=[Paragraph(f"{business_name} | Finance Report",styles["MainTitle"]),Paragraph(f"Reporting year: {year} | Currency: {escape(currency)} | Period: {start_date:%d %b %Y} to {end_date:%d %b %Y} | Category: {display_category}",styles["Normal"]),Spacer(1,6*mm)]
 k=Table([["Income","Operating Expenses","Inventory COGS","Net Profit","Receivables","Payables","Payroll Net","Tax Estimate","Inventory Value"],[money(income),money(expenses),money(cogs_total),net_result_display,money(ar),money(ap),money(net_pay),money(tax_balance),inventory_value_display]],colWidths=[28*mm]*9)
 k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#17365D")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("BACKGROUND",(0,1),(-1,1),colors.HexColor("#EAF2F8")),("FONTNAME",(0,0),(-1,-1),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),8),("ALIGN",(0,0),(-1,-1),"CENTER"),("GRID",(0,0),(-1,-1),0.4,colors.grey),("PADDING",(0,0),(-1,-1),7)]))
-story += [k,Spacer(1,4*mm),Paragraph(f"Income and operating expenses use the selected Dashboard date range and category. The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not generated from the Journal. Keep the manually maintained Journal updated and reconcile it to the operational registers. Inventory COGS uses the same date range and is included for All or the configured COGS Sales Category ({escape(sales_category)}); other category-only results are shown before COGS because inventory rows do not contain transaction categories. Inventory purchase transactions categorized as {escape(inventory_category)} are excluded from operating expenses to prevent double-counting. Receivables, payables, payroll, tax and inventory value KPIs are workbook-wide totals.",styles["Normal"]),Spacer(1,4*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
+story += [k,Spacer(1,4*mm),Paragraph(f"Income, operating expenses, payroll net pay, estimated tax and Inventory COGS use the selected Dashboard date range. Payroll employer cost is included in operating expenses for All and Salaries views. The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not generated from the Journal. Keep the manually maintained Journal updated and reconcile it to the operational registers. Inventory COGS is included for All or the configured COGS Sales Category ({escape(sales_category)}); other category-only results are shown before COGS because inventory rows do not contain transaction categories. Inventory purchase transactions categorized as {escape(inventory_category)} are excluded from operating expenses to prevent double-counting. Receivables, payables and inventory value KPIs remain current balances.",styles["Normal"]),Spacer(1,4*mm),Paragraph("Monthly Income, Operating Expenses & COGS",styles["Heading2"])]
 rows=[["Month","Income","Operating Expenses","Inventory COGS","Net Profit"]]
 for m in range(1,13):
  inc,exp=monthly[m]; cogs=cogs_monthly[m]
