@@ -48,13 +48,20 @@ def validate_non_negative_number(
 
 
 def validate_choice(
-    value: Any, field: str, choices: Iterable[str], *, allow_blank: bool = False
+    value: Any, field: str, choices: Iterable[str] | Mapping[str, str], *, allow_blank: bool = False
 ) -> list[ValidationIssue]:
     if is_blank(value):
         return [] if allow_blank else [ValidationIssue(field, "required", f"{field} is required.")]
-    allowed = tuple(choices)
-    if value not in allowed:
-        return [ValidationIssue(field, "invalid_choice", f"{field} must be one of: {', '.join(allowed)}.")]
+    if isinstance(choices, Mapping):
+        labels = tuple(str(label) for label in choices.values())
+        accepted = {str(key).strip().casefold() for key in choices}
+        accepted.update(label.strip().casefold() for label in labels)
+        display = labels
+    else:
+        display = tuple(str(item) for item in choices)
+        accepted = {item.strip().casefold() for item in display}
+    if str(value).strip().casefold() not in accepted:
+        return [ValidationIssue(field, "invalid_choice", f"{field} must be one of: {', '.join(display)}.")]
     return []
 
 
@@ -100,6 +107,52 @@ def find_duplicate_values(
         else:
             seen.add(normalized)
     return duplicates
+
+# Stable option keys are the identity; display labels may be customized in Settings.
+# Pass configurable options as {"stable_key": "Client-facing label"}. Legacy string
+# lists remain accepted for simple dropdowns, but must not be used to rename workflow states.
+WORKFLOW_OPTION_LABELS = {
+    "Status": {"new": "New", "contacted": "Contacted", "qualified": "Qualified",
+               "unqualified": "Unqualified", "converted": "Converted", "lost": "Lost"},
+    "Customer Type": {"individual": "Individual", "business": "Business"},
+    "Customer Status": {"active": "Active", "inactive": "Inactive", "on_hold": "On Hold"},
+    "Deal Stage": {"discovery": "Discovery", "qualified": "Qualified", "proposal": "Proposal",
+                    "negotiation": "Negotiation", "closed_won": "Closed Won", "closed_lost": "Closed Lost"},
+    "Activity Status": {"completed": "Completed", "planned": "Planned", "cancelled": "Cancelled"},
+    "Task Status": {"to_do": "To Do", "in_progress": "In Progress", "waiting": "Waiting",
+                     "completed": "Completed", "cancelled": "Cancelled"},
+    "Target Scope": {"individual": "Individual", "team": "Team"},
+    "Period Type": {"monthly": "Monthly", "quarterly": "Quarterly", "annual": "Annual", "custom": "Custom"},
+}
+
+
+def _workflow_record_with_canonical_labels(record: Mapping[str, Any], choices):
+    """Translate stable keys or configured labels to canonical workflow labels."""
+    normalized = dict(record)
+    configured = choices or {}
+    for field, defaults in WORKFLOW_OPTION_LABELS.items():
+        raw = record.get(field)
+        if is_blank(raw):
+            continue
+        option_map = configured.get(field, defaults) if isinstance(configured, Mapping) else defaults
+        if isinstance(option_map, Mapping):
+            pairs = {str(key).strip().casefold(): str(label) for key, label in option_map.items()}
+        elif isinstance(option_map, (list, tuple)) and option_map and all(isinstance(item, Mapping) for item in option_map):
+            pairs = {
+                str(item.get("key", "")).strip().casefold(): str(item.get("label", ""))
+                for item in option_map if item.get("key") and item.get("label")
+            }
+        else:
+            # Legacy label lists can still validate, but workflow labels retain
+            # their canonical meaning only when they match a known default.
+            pairs = {key: label for key, label in defaults.items()}
+        raw_key = str(raw).strip().casefold()
+        matched_key = next((key for key, label in pairs.items()
+                            if raw_key == key or raw_key == label.strip().casefold()), None)
+        if matched_key is not None and matched_key in defaults:
+            normalized[field] = defaults[matched_key]
+    return normalized
+
 
 # Stable workflow choices. Client-configurable lists are supplied by Settings.
 DEFAULT_WORKFLOW_CHOICES = {
@@ -347,6 +400,7 @@ def validate_record(
 
     definition = get_entity_definition(entity_key)
     issues = validate_required_fields(record, definition.required_fields)
+    workflow_record = _workflow_record_with_canonical_labels(record, choices)
     record_id = record.get(definition.id_header)
     if not is_blank(record_id):
         import re
@@ -376,7 +430,7 @@ def validate_record(
                 f"At least one of these fields is required: {', '.join(group)}."))
 
     for rule in definition.conditional_requirements:
-        if not _rule_active(rule, record):
+        if not _rule_active(rule, workflow_record):
             continue
         issues.extend(validate_required_fields(record, rule.required_fields))
         if rule.at_least_one_fields and all(is_blank(record.get(f)) for f in rule.at_least_one_fields):
@@ -442,7 +496,7 @@ def validate_record(
             _add_issue(issues, ValidationIssue("Activity Time", "invalid_time", "Activity Time must use HH:MM or HH:MM:SS."))
         activity_date = _parse_date(record.get("Activity Date"), date_format)
         current_day = today or date.today()
-        status = str(record.get("Activity Status", "")).strip()
+        status = str(workflow_record.get("Activity Status", "")).strip()
         if activity_date and status == "Completed" and activity_date > current_day:
             _add_issue(issues, ValidationIssue("Activity Date", "future_completed_activity",
                 "A Completed Activity has a future date; review it.", "warning"))
@@ -458,7 +512,7 @@ def validate_record(
     if entity_key == "tasks":
         if not is_blank(record.get("Due Time")) and not _parse_time(record.get("Due Time")):
             _add_issue(issues, ValidationIssue("Due Time", "invalid_time", "Due Time must use HH:MM or HH:MM:SS."))
-        if str(record.get("Task Status", "")).strip() in ("To Do", "In Progress", "Waiting") and is_blank(record.get("Due Date")):
+        if str(workflow_record.get("Task Status", "")).strip() in ("To Do", "In Progress", "Waiting") and is_blank(record.get("Due Date")):
             _add_issue(issues, ValidationIssue("Due Date", "open_task_undated",
                 "This open Task has no Due Date; add one if it needs a scheduled deadline.", "warning"))
 
@@ -477,7 +531,7 @@ def validate_record(
                 _add_issue(issues, ValidationIssue("Period End Date", "invalid_period_range",
                     "Period End Date must be on or after Period Start Date."))
             else:
-                period = str(record.get("Period Type", "")).strip()
+                period = str(workflow_record.get("Period Type", "")).strip()
                 expected = None
                 if period == "Monthly":
                     from calendar import monthrange
