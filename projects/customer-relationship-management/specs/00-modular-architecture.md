@@ -1,6 +1,6 @@
 # CRM Architecture Stage — Modular Architecture & Foundation Specification
 
-Status: Draft for review. This document records the architecture audit and proposed foundation design. No workbook-generation code or existing foundation files have been changed by this specification.
+Status: Approved architecture baseline, updated 12 Dec 2026. The original SQLite registry remains a tested single-file prototype only; subsequent user approval selects an Office Add-in with a central database as the production architecture. Implementation and compatibility remain incomplete until their tests pass.
 
 ## 1. Purpose and authority
 
@@ -289,16 +289,23 @@ The current code is a foundation only. Do not describe it as a complete CRM engi
 
 Do not start full workbook generation until Gates A and B have passed and the ID mechanism has been demonstrated. Do not merge to `main` or alter the existing portfolio design-system branch without explicit approval.
 
-## 15. Decisions requiring user confirmation before foundation code changes
+## 15. Decisions originally requiring confirmation — subsequently resolved
 
-1. **Folder roles:** Keep `customer-relationship-management` as the specification/documentation directory and `professional-excel-crm` as the implementation package, linked by READMEs. Recommended.
-2. **ID issuance:** Prototype both a controlled helper and a protected workbook-native reservation queue; select only after a working test demonstrates non-reuse. Recommended.
-3. **Backend storage:** Keep exactly 11 worksheets; first test protected backend tables/ranges within Settings rather than adding hidden support worksheets. Recommended.
-4. **Legacy values:** Remove unused fiscal-year, lead-scoring and monitoring defaults from active V1 config only after reference checks; isolate any still-used legacy behavior. Recommended.
-5. **Custom fields:** Treat five per record type as a test target, not a guaranteed deliverable. Recommended.
+The following decisions were later approved and supersede the earlier recommendations in this draft:
 
-No code change is authorized by this draft alone. Once these architecture decisions are approved, implement the foundation changes in small, separately tested commits on `crm-foundation`, with no changes to `main`.
+1. **Folder roles:** `customer-relationship-management` remains the authoritative specification and client-documentation directory; `professional-excel-crm` remains the implementation package. Their READMEs cross-link.
+2. **Worksheet boundary:** retain exactly 11 worksheets; no extra hidden support worksheets.
+3. **Production architecture:** use an Office Add-in inside Excel with Model B: the central database is authoritative for CRM records.
+4. **Multi-user access:** support multiple employees in one company workspace with server-side identity, workspace permissions and record authorization.
+5. **Record identity:** use `(Workspace ID, Entity ID)`; stable owner/team/option IDs are separate from editable display labels.
+6. **Synchronization:** add-in panel edits save after confirmation; direct worksheet edits synchronize only while the add-in is active and connected; inactive/offline changes are reconciled as pending on reconnect; conflicts are never silently overwritten.
+7. **Client platform scope:** Excel Desktop and Excel for the web are intended full clients, subject to proof-of-concept. Android is limited to viewing/basic workbook edits in V1. WPS receives secondary compatibility testing only; no central integration promise until proven.
+8. **SQLite registry:** retain as a local prototype and test fixture only. It is not the production multi-user ID authority.
+9. **Legacy settings:** perform repository-wide reference checks before removing or isolating unused fiscal-year, lead-scoring and monitoring defaults.
+10. **Custom fields:** five per record type remains a test target, not a guaranteed capacity.
 
+These approvals authorize small, independently tested foundation corrections on `crm-foundation`. They do not authorize production provider selection, hosting/deployment setup, changes to `main`, a merge or a claim that the Office Add-in is complete.
+ 
 ## 16. Permanent ID prototype evidence — 2026-12-11
 
 The approved Section 5 prototype comparison has been implemented and tested on `crm-foundation`.
@@ -337,4 +344,17 @@ This is a **single-authoritative-registry candidate**, not a universal multi-use
 - Restoring an older registry with a newer workbook can lose issuance history; restore matching workbook/registry backups and reconcile before continuing.
 - If IDs were deleted before bootstrap and no backup or registry history exists, those retired IDs cannot be reconstructed.
 
-The SQLite candidate is preferred for a controlled single-writer workflow, subject to final user approval of that deployment boundary. Do not claim automatic, tamper-proof or multi-user ID allocation. Keep import commits disabled until the workbook save/reconciliation path, production helper packaging and end-to-end retry tests are complete.
+The SQLite registry remains a tested local prototype only. The later approved production direction is a central database accessed through the Office Add-in; workspace-scoped ID issuance, authentication, authorization, record writes and conflict handling must be implemented and tested there. Keep imports disabled for production until the central transaction, workbook synchronization and retry/reconciliation path are implemented end to end.
+
+## 17. Approved Office Add-in synchronization rule — 12 Dec 2026
+
+The user approved the following behavior for the first release:
+
+- **Add-in panel edits:** after employee confirmation, send the change to the central database. Show Saved only after the service confirms success.
+- **Direct worksheet edits:** detect and synchronize automatically while the add-in is active and connected, subject to proof-of-concept event-coverage tests.
+- **Add-in inactive or offline:** an inactive add-in cannot update a status indicator. On reopen/reconnect, compare the workbook with its last synchronized state, identify unsynchronized changes, mark them pending and reconcile safely.
+- **Conflicts:** never silently overwrite another employee's changes. Use server-controlled record versions, preserve both versions and require an explicit resolution path.
+- **Retries:** use idempotency keys so repeated requests do not duplicate records or apply a change more than once.
+- **User-visible states:** distinguish Syncing, Saved, Sync Pending, Conflict and Failed.
+
+The next implementation milestone is a narrow proof of concept covering add-in loading, two-employee authentication/authorization, central create/update, direct-cell event detection, pending-change recovery, concurrent edits, conflict resolution, retry behavior, and Excel Desktop/Web restart and coauthoring. No production provider or hosting choice is implied by this approval.

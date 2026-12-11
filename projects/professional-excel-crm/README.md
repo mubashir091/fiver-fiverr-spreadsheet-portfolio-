@@ -1,10 +1,10 @@
 # Professional Excel CRM
 
-An Excel-first, customizable CRM for small businesses. Microsoft Excel is the primary target; WPS Office is a secondary compatibility target.
+An Excel-first, customizable CRM for small businesses. The approved product direction is a macro-free Excel workbook with an Office Add-in and a central database as the authoritative record store. Excel Desktop and Excel for the web are the intended primary clients, subject to proof-of-concept and compatibility testing.
 
 ## Project status
 
-Foundation stage. This project is being built in small, testable modules. The first release is a macro-free workbook; it is not a web app or an automated lead-sourcing service.
+Foundation prototype. The current Python modules validate records and demonstrate persistent ID behavior, but they are not a complete CRM, workbook integration, Office Add-in, central API or production database implementation. No production hosting provider or deployment model has been selected.
 
 ## Initial development setup
 
@@ -16,39 +16,43 @@ From this project directory, run the foundation unit tests:
 python -m unittest discover -s tests -v
 ```
 
-## Foundation design
+## Foundation modules
 
-- `config.py`: capacities, ID prefixes, scoring defaults, stage probabilities, and monitoring thresholds.
-- `schema.py`: shared entity identity and required-field metadata.
-- `core/ids.py`: row-independent ID formatting plus a transactional SQLite registry for durable reservations, imported IDs, batch history and backups.
-- `core/validation.py`: the single source of field, schema, duplicate and relationship validation.
-- `core/record_entry.py`: shared create/update validation plus registry-backed ID reservation, confirmation after save and permanent abandonment of unused reservations.
-- `core/imports.py`: whole-batch validation plus registry-backed context and atomic imported-ID registration after validation and warning review.
-- `tests/unit/`: automated tests for the shared foundation, workflow adapters, persistent ID registry and workbook-native queue prototype.
+- `config.py`: provisional capacities, canonical ID prefixes, stage probabilities and workbook compatibility targets. Legacy scoring, fiscal-year and monitoring settings remain under review; do not treat them as approved V1 features.
+- `schema.py`: shared entity identity, approved worksheet columns and conditional field requirements.
+- `core/ids.py`: row-independent ID formatting and a transactional SQLite prototype for reservations, imported IDs, batch history and backups.
+- `core/validation.py`: shared field, schema, duplicate and relationship validation. Workflow options support stable internal keys separated from client-editable display labels.
+- `core/record_entry.py`: create/update validation with registry-backed ID reservation. Multi-user Task assignment is required by default; a solo workflow must explicitly opt out.
+- `core/imports.py`: whole-batch validation, retry reconciliation and imported-ID registration. Multi-user Task assignment is required by default.
 
-## Permanent ID issuance — tested prototype
+## Approved production architecture
 
-The selected technical candidate is a **SQLite sidecar registry** used by a controlled helper. It is not stored as a hidden worksheet and does not add a worksheet to the 11-sheet design.
+- The Office Add-in is the Excel user interface.
+- The central database is the authoritative source of CRM records.
+- The central API owns authentication, workspace authorization, validation, permanent ID allocation, record writes and conflict handling.
+- Record identity is `(Workspace ID, Entity ID)`.
+- The master template remains untouched; each client company has its own workspace.
+- Add-in panel edits save to the central database after confirmation.
+- Direct worksheet edits synchronize while the add-in is active and connected. If the add-in is closed or inactive, changes are detected on reopen/reconnect and reconciled as pending work.
+- Conflicting edits are never silently overwritten. Preserve both versions and require explicit resolution.
+- The first release must not claim unconditional background synchronization while the add-in is closed.
+- Keep the workbook macro-free; no VBA or local Python runtime is required for the intended client workflow.
+- Android is limited to viewing and basic workbook editing in V1; WPS is a secondary compatibility target without a central-service integration promise until separately tested.
 
-- The database keeps a monotonic counter and an append-only ID history per entity.
-- New record IDs are reserved transactionally before they are returned. A record-entry adapter must validate with that reservation, write the fixed ID value with the record, then confirm the reservation as issued.
-- A reservation that is abandoned or left pending after an interrupted save remains consumed; it is never returned to the available pool.
-- Imported IDs are registered in one transaction. Duplicate IDs roll back the entire registration. Batch IDs are stored with a content hash: an identical registration retry is idempotent, while reusing the Batch ID for changed content is blocked.
-- Initial migration requires a complete snapshot of all six CRM entity tables. It preserves valid existing IDs and advances each counter beyond the highest imported sequence.
-- The registry supports consistent SQLite backups and an integrity check.
+## SQLite ID registry — prototype only
 
-**Deployment boundary:** this registry is suitable only when one authoritative workbook is paired with one authoritative registry database on a supported local filesystem and issuance is coordinated through that database. Do not use independent workbook/database copies or place the SQLite file on an unsupported network or cloud-sync filesystem. Concurrent processes using the same local database file are tested; multi-device or multi-user issuance across separate copies requires a centralized service and is not approved by this prototype.
+The SQLite sidecar demonstrates transactional reservation, permanent non-reuse, batch identity and local concurrency against one shared database file. It is **not the approved production ID service** for the multi-user architecture. Do not deploy independent SQLite copies across employees or devices, and do not treat this prototype as the central database. Production ID issuance must be implemented by the central service with workspace-scoped identity and authorization.
 
-The protected workbook-native queue was also prototyped. It failed the non-reuse test: separate workbook copies can issue the same preallocated ID, and an editable status can be reset. Sheet protection is not a durable issuance ledger, so this is not the selected production approach.
+The workbook-native reservation queue was rejected because separate workbook copies can issue the same preallocated ID and editable state can be reset. Preserve that failure evidence; do not use the queue as a production allocator.
 
-IDs remain fixed text values beside records; they are never calculated from worksheet row numbers. Sorting must move the complete table row, including ID fields. Keep archived/inactive records so their IDs remain visible. Back up the workbook and registry together. If historical IDs were deleted before registry bootstrap and no registry/backup exists, software cannot infer them; do not promise recovery or reuse safety without that history.
+## Import retry behavior demonstrated in the prototype
 
-**Not yet complete:** the final workbook entry interface, atomic workbook save/registry reconciliation, production helper packaging, multi-user central issuance and end-to-end import commit/retry workflow. Import commits remain disabled until those are implemented and tested.
-
-## Compatibility note
-
-Automated Python and LibreOffice checks do not replace opening, sorting, filtering, editing, saving, and reopening the final workbook in desktop Microsoft Excel and WPS. Do not advertise an untested feature as compatible.
+An identical retry with the same Batch ID and content is idempotent. Reusing a Batch ID with changed content is blocked. If matching rows already exist in the workbook, they are recognized during retry; if a saved row differs from the registered batch, reconciliation stops for manual review. This adapter registers IDs only; it does not yet commit workbook records or implement the production central-database import transaction.
 
 ## Specification source of truth
 
-The approved CRM product specifications and client-facing project documentation live in `../customer-relationship-management/`. This directory is the implementation package: shared Python services, workbook generation and automated tests. Follow the approved specifications as the behavior source of truth; do not create a competing product specification here. See [the modular architecture and foundation plan](../customer-relationship-management/specs/00-modular-architecture.md).
+The approved CRM product specifications and client-facing project documentation live in `../customer-relationship-management/`. This directory is the implementation package: shared Python services, workbook generation and automated tests. Follow the approved specifications as the behavior source of truth. See [the modular architecture and foundation plan](../customer-relationship-management/specs/00-modular-architecture.md).
+
+## Testing boundary
+
+A green Python test run proves only the tested Python behavior. It does not prove Office Add-in lifecycle behavior, central database synchronization, multi-employee conflict handling, Excel Desktop/Web compatibility, deployment, workbook usability or WPS compatibility. Those require separate proof-of-concept and end-to-end tests.

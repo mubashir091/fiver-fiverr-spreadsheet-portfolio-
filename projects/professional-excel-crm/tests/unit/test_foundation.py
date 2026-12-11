@@ -595,5 +595,12 @@ class TestStableWorkflowOptionKeys(unittest.TestCase):
         self.assertIn(("Actual Close Date", "required"), codes)
         self.assertNotIn(("Deal Stage", "invalid_choice"), codes)
 
+    def test_option_objects_accept_stable_key_or_custom_label(self):
+        options = [{"key": "lost", "label": "No Longer Pursuing"},
+                   {"key": "new", "label": "Prospect"}]
+        self.assertEqual(validate_choice("lost", "Status", options), [])
+        self.assertEqual(validate_choice("No Longer Pursuing", "Status", options), [])
+        self.assertEqual(validate_choice("Converted", "Status", options)[0].code, "invalid_choice")
+
 if __name__ == "__main__":
     unittest.main()

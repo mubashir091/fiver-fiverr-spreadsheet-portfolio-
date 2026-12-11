@@ -57,6 +57,14 @@ def validate_choice(
         accepted = {str(key).strip().casefold() for key in choices}
         accepted.update(label.strip().casefold() for label in labels)
         display = labels
+    elif isinstance(choices, (list, tuple)) and choices and all(isinstance(item, Mapping) for item in choices):
+        pairs = {
+            str(item.get("key", "")).strip().casefold(): str(item.get("label", ""))
+            for item in choices if item.get("key") and item.get("label")
+        }
+        display = tuple(pairs.values())
+        accepted = set(pairs)
+        accepted.update(label.strip().casefold() for label in display)
     else:
         display = tuple(str(item) for item in choices)
         accepted = {item.strip().casefold() for item in display}
