@@ -30,7 +30,7 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         leads = get_entity_definition("leads")
         self.assertIn("First Name", leads.columns)
         self.assertIn("Status", leads.columns)
-        self.assertNotIn("Contact Name", leads.columns)
+        self.assertNotIn("Example Required Field", leads.columns)
         self.assertNotIn("Lead Status", leads.columns)
         self.assertIn("Activity Details", get_entity_definition("activities").columns)
         self.assertIn("Duration (Minutes)", get_entity_definition("activities").columns)
@@ -78,10 +78,10 @@ class TestPermanentIDs(unittest.TestCase):
 class TestRecordValidation(unittest.TestCase):
     def test_required_fields(self):
         issues = validate_required_fields(
-            {"Contact Name": "  ", "Lead Source": "Referral"},
-            ("Contact Name", "Lead Source"),
+            {"Example Required Field": "  ", "Lead Source": "Referral"},
+            ("Example Required Field", "Lead Source"),
         )
-        self.assertEqual([issue.field for issue in issues], ["Contact Name"])
+        self.assertEqual([issue.field for issue in issues], ["Example Required Field"])
 
     def test_non_negative_numbers(self):
         self.assertEqual(validate_non_negative_number("0", "Deal Value"), [])
