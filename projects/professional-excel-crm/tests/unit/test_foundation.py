@@ -570,5 +570,30 @@ class TestMultiUserFailClosedDefaults(unittest.TestCase):
         result = validate_record_entry("tasks", task, multi_user=False)
         self.assertNotIn(("Assigned To", "required"), {(issue.field, issue.code) for issue in result.errors})
 
+class TestStableWorkflowOptionKeys(unittest.TestCase):
+    def test_renamed_lead_status_label_preserves_lost_workflow_rules(self):
+        record = {"Lead ID": "LEAD-0300", "Date Added": "2026-05-01", "Lead Source": "Referral",
+                  "Status": "No Longer Pursuing", "Priority": "High", "Company": "Example Ltd",
+                  "Last Updated Date": "2026-05-01"}
+        options = {"Status": {"new": "Prospect", "contacted": "Contacted", "qualified": "Qualified",
+                              "unqualified": "Unqualified", "converted": "Converted",
+                              "lost": "No Longer Pursuing"}}
+        issues = validate_record("leads", record, choices=options)
+        codes = {(issue.field, issue.code) for issue in issues}
+        self.assertIn(("Lost Reason", "required"), codes)
+        self.assertNotIn(("Status", "invalid_choice"), codes)
+
+    def test_renamed_deal_stage_label_preserves_closed_won_requirements(self):
+        record = {"Deal ID": "DEAL-0300", "Deal Name": "Test", "Date Created": "2026-05-01",
+                  "Deal Stage": "Won", "Deal Value": "100", "Lead ID": "LEAD-0001",
+                  "Last Updated Date": "2026-05-01"}
+        options = {"Deal Stage": {"discovery": "Discovery", "qualified": "Qualified",
+            "proposal": "Proposal", "negotiation": "Negotiation", "closed_won": "Won",
+            "closed_lost": "Not Won"}}
+        issues = validate_record("deals", record, choices=options)
+        codes = {(issue.field, issue.code) for issue in issues}
+        self.assertIn(("Actual Close Date", "required"), codes)
+        self.assertNotIn(("Deal Stage", "invalid_choice"), codes)
+
 if __name__ == "__main__":
     unittest.main()
