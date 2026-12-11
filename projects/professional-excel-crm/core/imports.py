@@ -17,6 +17,7 @@ class ImportRowResult:
     row_number: int
     record: Mapping[str, Any]
     issues: tuple[ValidationIssue, ...]
+    warnings_acknowledged: bool = False
 
     @property
     def errors(self) -> tuple[ValidationIssue, ...]:
@@ -30,7 +31,7 @@ class ImportRowResult:
     def status(self) -> str:
         if self.errors:
             return "rejected"
-        if self.warnings:
+        if self.warnings and not self.warnings_acknowledged:
             return "review_required"
         return "ready"
 
@@ -94,13 +95,16 @@ def validate_import_batch(
     multi_user_entities: Sequence[str] = (),
     date_format: str | None = None,
     today=None,
+    acknowledged_warning_rows: Sequence[tuple[str, int]] = (),
 ) -> ImportBatchResult:
     """Validate a complete staged batch using validate_record for every row.
 
-    staged_records maps canonical entity keys to row sequences. Existing records,
-    staged records from all entities, and the issued-ID registry are passed into
-    the shared validator. The current staged row is excluded from its own
-    duplicate/relationship context. No IDs are allocated and no records commit.
+    staged_records maps canonical entity keys to row sequences. context must
+    contain complete existing-record and issued-ID snapshots for all six
+    entities plus import_batch_ids history. The current staged row is excluded
+    from its own duplicate/relationship context. Warning rows require explicit
+    acknowledgement by (entity_key, one-based row_number). No IDs are allocated
+    and no records commit.
     """
     batch_issues: list[ValidationIssue] = []
     if is_blank(batch_id):
@@ -135,6 +139,8 @@ def validate_import_batch(
             "Import batch history must be supplied to prevent Batch ID reuse."))
 
     staged = {key: list(rows) for key, rows in staged_records.items()}
+    acknowledged = {(str(entity), int(row_number))
+                    for entity, row_number in acknowledged_warning_rows}
     combined = {key: list(rows) for key, rows in existing.items()}
     for key, rows in staged.items():
         combined.setdefault(key, []).extend(rows)
@@ -165,7 +171,10 @@ def validate_import_batch(
                 date_format=date_format,
                 today=today,
             )
-            rows_out.append(ImportRowResult(entity_key, index, record, tuple(issues)))
+            rows_out.append(ImportRowResult(
+                entity_key, index, record, tuple(issues),
+                warnings_acknowledged=(entity_key, index) in acknowledged,
+            ))
 
     return ImportBatchResult(str(batch_id).strip() if not is_blank(batch_id) else "", tuple(rows_out),
                              tuple(batch_issues))
