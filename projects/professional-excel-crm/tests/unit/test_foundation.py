@@ -161,9 +161,6 @@ class TestRecordValidation(unittest.TestCase):
         self.assertEqual(duplicates, {"a"})
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class TestSharedRecordValidation(unittest.TestCase):
     def test_schema_required_and_conditional_rules_are_enforced(self):
@@ -528,3 +525,6 @@ class TestImportBatchWorkflow(unittest.TestCase):
         batch = validate_import_batch({"leads": [lead]}, batch_id="BATCH-010",
             choices={"leads": {"Lead Source": ("Partner",)}, "customers": {"Customer Type": ("Business",)}}, context=self._context())
         self.assertTrue(batch.is_valid)
+
+if __name__ == "__main__":
+    unittest.main()
