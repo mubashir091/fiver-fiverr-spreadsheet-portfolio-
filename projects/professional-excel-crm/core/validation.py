@@ -235,6 +235,26 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
                 _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_task_mismatch",
                     "The completion Activity must link back to this Task through its Task ID."))
 
+    if entity_key == "customers" and not is_blank(record.get("Origin Lead ID")):
+        lead = _find_record(context, "leads", record.get("Origin Lead ID"))
+        if lead and str(lead.get("Customer ID", "")).strip().casefold() != str(record.get("Customer ID", "")).strip().casefold():
+            _add_issue(issues, ValidationIssue("Origin Lead ID", "inconsistent_relationship",
+                "The Origin Lead must link back to this Customer through its Customer ID."))
+
+    if entity_key == "activities":
+        deal = _find_record(context, "deals", record.get("Deal ID"))
+        if deal:
+            for field in ("Lead ID", "Customer ID"):
+                if not is_blank(record.get(field)) and not is_blank(deal.get(field)):
+                    if str(record.get(field)).strip().casefold() != str(deal.get(field)).strip().casefold():
+                        _add_issue(issues, ValidationIssue(field, "inconsistent_relationship",
+                            f"The Activity {field} conflicts with its linked Deal."))
+        if not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
+            lead = _find_record(context, "leads", record.get("Lead ID"))
+            if lead and str(lead.get("Customer ID", "")).strip().casefold() != str(record.get("Customer ID")).strip().casefold():
+                _add_issue(issues, ValidationIssue("Customer ID", "inconsistent_relationship",
+                    "An Activity linked to both a Lead and Customer must use the Customer linked to that Lead."))
+
     if entity_key == "deals" and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
         lead = _find_record(context, "leads", record.get("Lead ID"))
         if lead and not is_blank(lead.get("Customer ID")):
@@ -291,6 +311,7 @@ def validate_record(
     multi_user: bool = False,
     date_format: str | None = None,
     today=None,
+    allow_existing_id: bool = False,
 ) -> list[ValidationIssue]:
     """Run shared schema, field, duplicate and optional relationship validation.
 
@@ -302,6 +323,26 @@ def validate_record(
 
     definition = get_entity_definition(entity_key)
     issues = validate_required_fields(record, definition.required_fields)
+    record_id = record.get(definition.id_header)
+    if not is_blank(record_id):
+        import re
+        if not re.fullmatch(re.escape(definition.id_prefix) + r"-\\d{4,}", str(record_id).strip(), re.IGNORECASE):
+            _add_issue(issues, ValidationIssue(definition.id_header, "invalid_id",
+                f"{definition.id_header} must use the {definition.id_prefix}-0001 format."))
+        if context:
+            current = str(record_id).strip().casefold()
+            existing = _records(context, entity_key) or []
+            same_id_rows = [row for row in existing
+                            if str(row.get(definition.id_header, "")).strip().casefold() == current]
+            if same_id_rows and not allow_existing_id:
+                _add_issue(issues, ValidationIssue(definition.id_header, "duplicate_id",
+                    f"{definition.id_header} {record_id} already exists."))
+            registry = context.get("issued_ids", {})
+            issued = registry.get(entity_key, ()) if isinstance(registry, Mapping) else ()
+            issued_values = {str(value).strip().casefold() for value in issued}
+            if current in issued_values and not (allow_existing_id and same_id_rows):
+                _add_issue(issues, ValidationIssue(definition.id_header, "already_issued_id",
+                    f"{definition.id_header} {record_id} has already been issued and cannot be reused."))
     if multi_user:
         issues.extend(validate_required_fields(record, definition.multi_user_required_fields))
 
