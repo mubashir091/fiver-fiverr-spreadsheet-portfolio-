@@ -279,5 +279,38 @@ class SalesOrderCountTests(unittest.TestCase):
             chart_book.close()
 
 
+    def test_v2_analysis_and_instructions_have_compact_print_layouts(self):
+        workbook_path = PROJECT_DIR / 'output' / 'sales_performance_dashboard_v2.xlsx'
+        workbook = load_workbook(workbook_path, data_only=False)
+
+        expected = {
+            'Monthly Trends': f"'Monthly Trends'!$A$1:$E${workbook['Monthly Trends'].max_row}",
+            'Product Analysis': "'Product Analysis'!$A$1:$E$7",
+            'Region Analysis': "'Region Analysis'!$A$1:$E$5",
+            'Rep Analysis': "'Rep Analysis'!$A$1:$E$4",
+        }
+        # Print areas include populated dimensions, not all 50 prepared slots.
+        for sheet_name, print_area in expected.items():
+            sheet = workbook[sheet_name]
+            self.assertEqual(str(sheet.print_area), print_area)
+            self.assertEqual(sheet.page_setup.orientation, 'landscape')
+            self.assertEqual(sheet.page_setup.fitToWidth, 1)
+            self.assertEqual(sheet.page_setup.fitToHeight, 0)
+            self.assertTrue(sheet.sheet_properties.pageSetUpPr.fitToPage)
+            self.assertEqual(sheet.print_title_rows, '1:1')
+
+        instructions = workbook['Instructions']
+        self.assertEqual(str(instructions.print_area), "'Instructions'!$A$1:$B$14")
+        self.assertEqual(instructions.page_setup.orientation, 'landscape')
+        self.assertEqual(instructions.page_setup.fitToWidth, 1)
+        self.assertEqual(instructions.page_setup.fitToHeight, 1)
+        self.assertTrue(instructions.sheet_properties.pageSetUpPr.fitToPage)
+        # Prepared analysis capacity remains available for future categories.
+        self.assertEqual(workbook['Product Analysis'].max_row, 51)
+        self.assertEqual(workbook['Region Analysis'].max_row, 51)
+        self.assertEqual(workbook['Rep Analysis'].max_row, 51)
+        workbook.close()
+
+
 if __name__ == '__main__':
     unittest.main()

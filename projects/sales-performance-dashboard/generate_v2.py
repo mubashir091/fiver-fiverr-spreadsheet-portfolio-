@@ -1115,6 +1115,35 @@ for ws in [product_ws, region_ws, rep_ws]:
 
 
 # =========================================================
+# REPORT PRINT LAYOUTS
+# =========================================================
+
+def configure_report_print(ws, end_column, end_row, orientation="landscape"):
+    """Keep report printing compact without removing prepared formula rows."""
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = orientation
+    ws.page_setup.paperSize = ws.PAPERSIZE_A4
+    ws.page_setup.fitToWidth = 1
+    # Allow longer client datasets to continue onto additional pages.
+    ws.page_setup.fitToHeight = 0
+    ws.page_margins.left = 0.3
+    ws.page_margins.right = 0.3
+    ws.page_margins.top = 0.45
+    ws.page_margins.bottom = 0.45
+    ws.print_area = f"A1:{end_column}{max(1, end_row)}"
+    ws.print_title_rows = "1:1"
+    ws.print_options.horizontalCentered = True
+    ws.sheet_view.showGridLines = False
+
+
+# Print only populated analysis rows; keep all 50 prepared slots and formulas.
+configure_report_print(monthly_ws, "E", len(months) + 1)
+configure_report_print(product_ws, "E", len(products) + 1)
+configure_report_print(region_ws, "E", len(regions) + 1)
+configure_report_print(rep_ws, "E", len(representatives) + 1)
+
+
+# =========================================================
 # INSTRUCTIONS SHEET
 # =========================================================
 
@@ -1163,6 +1192,20 @@ for row in instructions_ws.iter_rows(min_row=2):
 
 for row_num in range(2, instructions_ws.max_row + 1):
     instructions_ws.row_dimensions[row_num].height = 30
+
+# Keep the complete guide readable on one landscape page.
+instructions_ws.sheet_properties.pageSetUpPr.fitToPage = True
+instructions_ws.page_setup.orientation = "landscape"
+instructions_ws.page_setup.paperSize = instructions_ws.PAPERSIZE_A4
+instructions_ws.page_setup.fitToWidth = 1
+instructions_ws.page_setup.fitToHeight = 1
+instructions_ws.page_margins.left = 0.3
+instructions_ws.page_margins.right = 0.3
+instructions_ws.page_margins.top = 0.35
+instructions_ws.page_margins.bottom = 0.35
+instructions_ws.print_area = f"A1:B{instructions_ws.max_row}"
+instructions_ws.print_title_rows = "1:1"
+instructions_ws.print_options.horizontalCentered = True
 
 # =========================================================
 # FINAL DASHBOARD FORMATTING
