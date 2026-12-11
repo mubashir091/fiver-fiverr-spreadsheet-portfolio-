@@ -517,6 +517,34 @@ def run_sample_reconciliation_scenario(temp_root):
         wb.close()
 
 
+def run_dashboard_period_filter_scenario(temp_root):
+    scenario_dir = temp_root / "dashboard_period_filters"
+    scenario_dir.mkdir()
+    input_path = scenario_dir / SOURCE.name
+    shutil.copy2(SOURCE, input_path)
+    wb = load_workbook(input_path)
+    wb["Dashboard"]["B4"] = date(2026, 1, 1)
+    wb["Dashboard"]["D4"] = date(2026, 1, 31)
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(input_path)
+    wb.close()
+    recalculated = recalculate_with_libreoffice(
+        input_path, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        for cell_ref, expected in (("A7", 3200.0), ("D7", 4300.0), ("G7", -1100.0), ("D10", 2375.0), ("G10", 320.0), ("A13", 0.0)):
+            actual = wb["Dashboard"][cell_ref].value
+            if actual is None or abs(float(actual) - expected) > 0.01:
+                raise AssertionError(
+                    f"January Dashboard filter: {cell_ref} expected {expected}, got {actual!r}"
+                )
+    finally:
+        wb.close()
+
+
 def main():
     if not SOURCE.is_file():
         raise FileNotFoundError(f"Workbook not found: {SOURCE}. Run generate.py and apply_input_safeguards.py first.")
@@ -670,6 +698,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="finance-formula-check-") as directory:
         temp_root = Path(directory)
         run_sample_reconciliation_scenario(temp_root)
+        run_dashboard_period_filter_scenario(temp_root)
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
         run_payment_scenario(temp_root)
