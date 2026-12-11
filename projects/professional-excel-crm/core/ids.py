@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import hashlib
+import json
 from contextlib import closing
 from pathlib import Path
 from collections.abc import Iterable, Mapping
@@ -30,6 +32,10 @@ class DuplicateRecordIDError(IDRegistryError):
 
 class ReservationStateError(IDRegistryError):
     """A reservation cannot make the requested state transition."""
+
+
+class DuplicateBatchIDError(IDRegistryError):
+    """A batch identifier was reused with different staged content."""
 
 
 def format_record_id(prefix: str, sequence: int, width: int = ID_NUMBER_WIDTH) -> str:
@@ -116,7 +122,7 @@ class SQLiteIDRegistry:
     consume an ID rather than making it reusable.
     """
 
-    _SCHEMA_VERSION = "1"
+    _SCHEMA_VERSION = "2"
     def __init__(self, database_path: str | Path, *, timeout_seconds: float = 30.0):
         self.database_path = Path(database_path)
         if str(database_path).strip() in {"", ":memory:"}:
@@ -166,13 +172,32 @@ class SQLiteIDRegistry:
                         UNIQUE(entity_key, sequence)
                     )
                 """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS import_batches (
+                        batch_id TEXT PRIMARY KEY,
+                        payload_hash TEXT NOT NULL,
+                        registered_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS import_batch_items (
+                        batch_id TEXT NOT NULL,
+                        entity_key TEXT NOT NULL,
+                        record_id TEXT NOT NULL,
+                        PRIMARY KEY(batch_id, entity_key, record_id),
+                        FOREIGN KEY(batch_id) REFERENCES import_batches(batch_id),
+                        FOREIGN KEY(entity_key, record_id)
+                            REFERENCES issued_ids(entity_key, record_id)
+                    )
+                """)
                 row = connection.execute(
                     "SELECT value FROM registry_meta WHERE key='schema_version'"
                 ).fetchone()
-                if row and row["value"] != self._SCHEMA_VERSION:
+                if row and row["value"] not in {"1", self._SCHEMA_VERSION}:
                     raise IDRegistryError("Unsupported ID registry schema version.")
                 connection.execute(
-                    "INSERT OR IGNORE INTO registry_meta(key,value) VALUES('schema_version',?)",
+                    """INSERT INTO registry_meta(key,value) VALUES('schema_version',?)
+                       ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
                     (self._SCHEMA_VERSION,),
                 )
                 for entity_key in ID_PREFIXES:
@@ -258,6 +283,101 @@ class SQLiteIDRegistry:
             except Exception:
                 connection.rollback()
                 raise
+
+    def register_imported_ids_batch(
+        self,
+        batch_id: str,
+        records_by_entity: Mapping[str, Iterable[Mapping[str, Any]]],
+    ) -> int:
+        """Register every ID in a confirmed import batch in one transaction.
+
+        Repeating the same Batch ID and identical staged content is idempotent.
+        Reusing a Batch ID for different content is blocked. Any duplicate record
+        ID rolls back the entire registration; no partial registry update occurs.
+        Call this only after shared validation and warning review have passed,
+        and before writing imported records to the workbook. If the workbook
+        write later fails, IDs remain consumed and the same batch can be safely
+        reconciled without issuing them again.
+        """
+        clean_batch_id = batch_id.strip() if isinstance(batch_id, str) else ""
+        if not clean_batch_id:
+            raise ValueError("A nonblank Batch ID is required.")
+        prepared: list[tuple[str, str, int]] = []
+        canonical_payload: dict[str, list[dict[str, Any]]] = {}
+        seen: set[tuple[str, str]] = set()
+        for entity_key in sorted(records_by_entity):
+            self._entity_prefix(entity_key)
+            header = {
+                "leads": "Lead ID", "customers": "Customer ID", "deals": "Deal ID",
+                "activities": "Activity ID", "tasks": "Task ID", "sales_targets": "Target ID",
+            }[entity_key]
+            canonical_payload[entity_key] = []
+            for record in records_by_entity[entity_key]:
+                if not isinstance(record, Mapping):
+                    raise TypeError("Every imported record must be a field-to-value mapping.")
+                canonical_record = dict(record)
+                canonical_payload[entity_key].append(canonical_record)
+                raw_id = record.get(header, "")
+                if not isinstance(raw_id, str) or not raw_id.strip():
+                    raise InvalidRecordIDError(f"{header} is required before import ID registration.")
+                record_id = raw_id.strip().upper()
+                sequence = self._parse_id(entity_key, record_id)
+                identity = (entity_key, record_id)
+                if identity in seen:
+                    raise DuplicateRecordIDError(f"Duplicate {record_id} occurs within the import batch.")
+                seen.add(identity)
+                prepared.append((entity_key, record_id, sequence))
+
+        payload_hash = hashlib.sha256(
+            json.dumps(canonical_payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+        ).hexdigest()
+        with closing(self._connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                existing_batch = connection.execute(
+                    "SELECT payload_hash FROM import_batches WHERE batch_id=?",
+                    (clean_batch_id,),
+                ).fetchone()
+                if existing_batch:
+                    if existing_batch["payload_hash"] != payload_hash:
+                        raise DuplicateBatchIDError(
+                            f"Batch ID {clean_batch_id} was already registered with different content."
+                        )
+                    connection.commit()
+                    return 0
+
+                connection.execute(
+                    "INSERT INTO import_batches(batch_id,payload_hash) VALUES(?,?)",
+                    (clean_batch_id, payload_hash),
+                )
+                for entity_key, record_id, sequence in prepared:
+                    connection.execute(
+                        "INSERT INTO issued_ids(entity_key,record_id,sequence,state) VALUES(?,?,?,'imported')",
+                        (entity_key, record_id, sequence),
+                    )
+                    self._advance_counter(connection, entity_key, sequence)
+                    connection.execute(
+                        "INSERT INTO import_batch_items(batch_id,entity_key,record_id) VALUES(?,?,?)",
+                        (clean_batch_id, entity_key, record_id),
+                    )
+                connection.commit()
+                return len(prepared)
+            except sqlite3.IntegrityError as exc:
+                connection.rollback()
+                raise DuplicateRecordIDError(
+                    "The import batch contains an ID already present in the permanent registry."
+                ) from exc
+            except Exception:
+                connection.rollback()
+                raise
+
+    def list_import_batch_ids(self) -> list[str]:
+        """Return all batch IDs permanently retained in registry history."""
+        with closing(self._connect()) as connection:
+            rows = connection.execute(
+                "SELECT batch_id FROM import_batches ORDER BY registered_at, batch_id"
+            ).fetchall()
+            return [row["batch_id"] for row in rows]
 
     def bootstrap_existing_ids(self, records_by_entity: Mapping[str, Iterable[Mapping[str, Any]]]) -> int:
         """One-time/idempotent migration of IDs already present in a workbook.
