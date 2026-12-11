@@ -297,7 +297,7 @@ class SalesOrderCountTests(unittest.TestCase):
             self.assertEqual(sheet.page_setup.fitToWidth, 1)
             self.assertEqual(sheet.page_setup.fitToHeight, 0)
             self.assertTrue(sheet.sheet_properties.pageSetUpPr.fitToPage)
-            self.assertEqual(sheet.print_title_rows, '1:1')
+            self.assertEqual(sheet.print_title_rows, '$1:$1')
 
         instructions = workbook['Instructions']
         self.assertEqual(str(instructions.print_area), "'Instructions'!$A$1:$B$14")
