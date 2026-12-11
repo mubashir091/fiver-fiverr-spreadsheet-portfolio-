@@ -401,13 +401,28 @@ class TestRecordEntryWorkflow(unittest.TestCase):
 
 
 class TestImportBatchWorkflow(unittest.TestCase):
+    def _context(self, records=None, issued_ids=None, import_batch_ids=None):
+        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        context = {
+            "records": {key: [] for key in entities},
+            "issued_ids": {key: [] for key in entities},
+            "import_batch_ids": [],
+        }
+        if records:
+            context["records"].update(records)
+        if issued_ids:
+            context["issued_ids"].update(issued_ids)
+        if import_batch_ids:
+            context["import_batch_ids"] = list(import_batch_ids)
+        return context
+
     def _lead(self, record_id, email=""):
         return {"Lead ID": record_id, "Date Added": "2026-04-01", "Lead Source": "Referral",
                 "Status": "New", "Priority": "High", "Company": record_id + " Ltd",
                 "Email": email, "Last Updated Date": "2026-04-01"}
 
     def test_valid_batch_is_preview_ready_but_not_committed(self):
-        batch = validate_import_batch({"leads": [self._lead("LEAD-0101")]}, batch_id="BATCH-001")
+        batch = validate_import_batch({"leads": [self._lead("LEAD-0101")]}, batch_id="BATCH-001", context=self._context())
         self.assertTrue(batch.ready_for_confirmation)
         self.assertEqual(batch.ready_count, 1)
         self.assertEqual(batch.rejected_count, 0)
@@ -416,13 +431,13 @@ class TestImportBatchWorkflow(unittest.TestCase):
 
     def test_duplicate_ids_inside_same_batch_are_blocked(self):
         row = self._lead("LEAD-0102")
-        batch = validate_import_batch({"leads": [row, dict(row)]}, batch_id="BATCH-002")
+        batch = validate_import_batch({"leads": [row, dict(row)]}, batch_id="BATCH-002", context=self._context())
         self.assertEqual(batch.rejected_count, 2)
         self.assertTrue(all("duplicate_id" in {x.code for x in item.errors} for item in batch.rows))
 
     def test_existing_records_and_issued_registry_are_respected(self):
-        context = {"records": {"leads": [self._lead("LEAD-0103")]},
-                   "issued_ids": {"leads": ["LEAD-0103", "LEAD-0104"]}}
+        context = self._context(records={"leads": [self._lead("LEAD-0103")]},
+                                issued_ids={"leads": ["LEAD-0103", "LEAD-0104"]})
         batch = validate_import_batch({"leads": [self._lead("LEAD-0103"), self._lead("LEAD-0104")]},
                                       batch_id="BATCH-003", context=context)
         self.assertEqual(batch.rejected_count, 2)
@@ -439,7 +454,7 @@ class TestImportBatchWorkflow(unittest.TestCase):
         lead["Status"] = "Converted"
         lead["Customer ID"] = "CUST-0105"
         lead["Conversion Date"] = "2026-04-02"
-        batch = validate_import_batch({"leads": [lead], "customers": [customer]}, batch_id="BATCH-004")
+        batch = validate_import_batch({"leads": [lead], "customers": [customer]}, batch_id="BATCH-004", context=self._context())
         self.assertTrue(batch.is_valid, [x for row in batch.rows for x in row.errors])
 
     def test_invalid_same_batch_relationship_is_blocked(self):
@@ -447,19 +462,19 @@ class TestImportBatchWorkflow(unittest.TestCase):
                     "Company": "Example Ltd", "Customer Since": "2026-04-01",
                     "Customer Status": "Active", "Origin Lead ID": "LEAD-9999",
                     "Last Updated Date": "2026-04-01"}
-        batch = validate_import_batch({"customers": [customer]}, batch_id="BATCH-005")
+        batch = validate_import_batch({"customers": [customer]}, batch_id="BATCH-005", context=self._context())
         self.assertIn("invalid_relationship", {x.code for x in batch.rows[0].errors})
 
     def test_import_choices_are_passed_to_shared_validator(self):
         row = self._lead("LEAD-0107")
         row["Lead Source"] = "Partner"
         batch = validate_import_batch({"leads": [row]}, batch_id="BATCH-006",
-            choices={"leads": {"Lead Source": ("Partner",)}})
+            choices={"leads": {"Lead Source": ("Partner",)}}, context=self._context())
         self.assertNotIn("invalid_choice", {x.code for x in batch.rows[0].errors})
 
     def test_warnings_are_separated_from_blocking_errors(self):
         row = self._lead("LEAD-0108", email="bad-email")
-        batch = validate_import_batch({"leads": [row]}, batch_id="BATCH-007")
+        batch = validate_import_batch({"leads": [row]}, batch_id="BATCH-007", context=self._context())
         self.assertTrue(batch.is_valid)
         self.assertTrue(batch.requires_warning_review)
         self.assertEqual(batch.review_required_count, 1)
@@ -467,15 +482,15 @@ class TestImportBatchWorkflow(unittest.TestCase):
         self.assertFalse(batch.ready_for_confirmation)
 
     def test_batch_id_is_required_and_cannot_be_reused(self):
-        missing = validate_import_batch({"leads": []}, batch_id="")
+        missing = validate_import_batch({"leads": []}, batch_id="", context=self._context())
         self.assertFalse(missing.is_valid)
         self.assertEqual(missing.batch_issues[0].code, "required")
         duplicate = validate_import_batch({"leads": []}, batch_id="BATCH-008",
-                                           context={"import_batch_ids": ["BATCH-008"]})
+                                           context=self._context(import_batch_ids=["BATCH-008"]))
         self.assertEqual(duplicate.batch_issues[0].code, "duplicate_batch_id")
 
     def test_non_mapping_staged_row_is_reported_not_crashed(self):
-        batch = validate_import_batch({"leads": [None]}, batch_id="BATCH-009")
+        batch = validate_import_batch({"leads": [None]}, batch_id="BATCH-009", context=self._context())
         self.assertEqual(batch.rejected_count, 1)
         self.assertEqual(batch.rows[0].errors[0].code, "invalid_record")
 
@@ -483,5 +498,5 @@ class TestImportBatchWorkflow(unittest.TestCase):
         lead = self._lead("LEAD-0110")
         lead["Lead Source"] = "Partner"
         batch = validate_import_batch({"leads": [lead]}, batch_id="BATCH-010",
-            choices={"leads": {"Lead Source": ("Partner",)}, "customers": {"Customer Type": ("Business",)}})
+            choices={"leads": {"Lead Source": ("Partner",)}, "customers": {"Customer Type": ("Business",)}}, context=self._context())
         self.assertTrue(batch.is_valid)
