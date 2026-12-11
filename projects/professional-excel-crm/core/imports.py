@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from core.validation import ValidationIssue, is_blank, validate_record
+from core.ids import SQLiteIDRegistry
 from schema import get_entity_definition
 
 
@@ -84,6 +85,41 @@ def _existing_records(context: Mapping[str, Any] | None) -> dict[str, list[Mappi
             continue
         result[entity_key] = list(rows.values()) if isinstance(rows, Mapping) else list(rows or ())
     return result
+
+
+
+def build_import_validation_context(
+    existing_records: Mapping[str, Sequence[Mapping[str, Any]]],
+    registry: SQLiteIDRegistry,
+) -> dict[str, Any]:
+    """Build the required validator context from authoritative records and registry."""
+    required = {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}
+    missing = required - set(existing_records)
+    if missing:
+        raise ValueError("Existing record snapshots are missing: " + ", ".join(sorted(missing)) + ".")
+    return {
+        "records": {key: list(existing_records[key]) for key in required},
+        "issued_ids": registry.list_issued_ids(),
+        "import_batch_ids": registry.list_import_batch_ids(),
+    }
+
+
+def register_validated_import_batch(
+    batch: ImportBatchResult,
+    registry: SQLiteIDRegistry,
+) -> int:
+    """Atomically register IDs after validation and warning acknowledgement.
+
+    This reserves imported IDs before a later workbook write. It does not write
+    records or perform the import commit. The registry's Batch ID hash makes an
+    identical retry idempotent and blocks reuse of a Batch ID for changed data.
+    """
+    if not batch.ready_for_confirmation:
+        raise ValueError("Import batch must pass validation and warning review before ID registration.")
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for row in batch.rows:
+        grouped.setdefault(row.entity_key, []).append(row.record)
+    return registry.register_imported_ids_batch(batch.batch_id, grouped)
 
 
 def validate_import_batch(
