@@ -20,15 +20,30 @@ python -m unittest discover -s tests -v
 
 - `config.py`: capacities, ID prefixes, scoring defaults, stage probabilities, and monitoring thresholds.
 - `schema.py`: shared entity identity and required-field metadata.
-- `core/ids.py`: permanent, row-independent ID formatting and pool checks.
+- `core/ids.py`: row-independent ID formatting plus a transactional SQLite registry for durable reservations, imported IDs, batch history and backups.
 - `core/validation.py`: the single source of field, schema, duplicate and relationship validation.
-- `core/record_entry.py`: create/update validation adapter; preserves existing record IDs and blocks incomplete validation context.
-- `core/imports.py`: whole-batch validation adapter; checks staged records together, requires complete existing-record/issued-ID context, and gates confirmation on warning review.
-- `tests/unit/`: automated tests for the shared foundation and workflow adapters.
+- `core/record_entry.py`: shared create/update validation plus registry-backed ID reservation, confirmation after save and permanent abandonment of unused reservations.
+- `core/imports.py`: whole-batch validation plus registry-backed context and atomic imported-ID registration after validation and warning review.
+- `tests/unit/`: automated tests for the shared foundation, workflow adapters, persistent ID registry and workbook-native queue prototype.
 
-## Permanent ID safety
+## Permanent ID issuance — tested prototype
 
-IDs are stored as values alongside their records; they are never calculated from worksheet row numbers. Sorting must move the complete table row, including hidden ID/helper columns. Keep archived/inactive records so their IDs remain in use. If a user deletes an ID and no backup or historical record remains, software cannot infer that the ID was retired; restore from backup rather than reusing it.
+The selected technical candidate is a **SQLite sidecar registry** used by a controlled helper. It is not stored as a hidden worksheet and does not add a worksheet to the 11-sheet design.
+
+- The database keeps a monotonic counter and an append-only ID history per entity.
+- New record IDs are reserved transactionally before they are returned. A record-entry adapter must validate with that reservation, write the fixed ID value with the record, then confirm the reservation as issued.
+- A reservation that is abandoned or left pending after an interrupted save remains consumed; it is never returned to the available pool.
+- Imported IDs are registered in one transaction. Duplicate IDs roll back the entire registration. Batch IDs are stored with a content hash: an identical registration retry is idempotent, while reusing the Batch ID for changed content is blocked.
+- Initial migration requires a complete snapshot of all six CRM entity tables. It preserves valid existing IDs and advances each counter beyond the highest imported sequence.
+- The registry supports consistent SQLite backups and an integrity check.
+
+**Deployment boundary:** this registry is suitable only when one authoritative workbook is paired with one authoritative registry database on a supported local filesystem and issuance is coordinated through that database. Do not use independent workbook/database copies or place the SQLite file on an unsupported network or cloud-sync filesystem. Concurrent processes using the same local database file are tested; multi-device or multi-user issuance across separate copies requires a centralized service and is not approved by this prototype.
+
+The protected workbook-native queue was also prototyped. It failed the non-reuse test: separate workbook copies can issue the same preallocated ID, and an editable status can be reset. Sheet protection is not a durable issuance ledger, so this is not the selected production approach.
+
+IDs remain fixed text values beside records; they are never calculated from worksheet row numbers. Sorting must move the complete table row, including ID fields. Keep archived/inactive records so their IDs remain visible. Back up the workbook and registry together. If historical IDs were deleted before registry bootstrap and no registry/backup exists, software cannot infer them; do not promise recovery or reuse safety without that history.
+
+**Not yet complete:** the final workbook entry interface, atomic workbook save/registry reconciliation, production helper packaging, multi-user central issuance and end-to-end import commit/retry workflow. Import commits remain disabled until those are implemented and tested.
 
 ## Compatibility note
 
