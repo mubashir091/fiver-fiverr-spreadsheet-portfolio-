@@ -21,6 +21,13 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
             self.assertTrue(set(definition.required_fields).issubset(definition.columns))
             self.assertTrue(set(definition.calculated_fields).issubset(definition.columns))
             self.assertTrue(set(definition.system_managed_fields).issubset(definition.columns))
+            for group in definition.at_least_one_groups:
+                self.assertTrue(set(group).issubset(definition.columns))
+            for rule in definition.conditional_requirements:
+                self.assertIn(rule.when_field, definition.columns)
+                self.assertTrue(set(rule.required_fields).issubset(definition.columns))
+                self.assertTrue(set(rule.at_least_one_fields).issubset(definition.columns))
+                self.assertTrue(set(rule.forbidden_fields).issubset(definition.columns))
 
     def test_unknown_entity_has_helpful_error(self):
         with self.assertRaisesRegex(KeyError, "Unknown CRM entity"):
@@ -36,13 +43,18 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         self.assertIn("Duration (Minutes)", get_entity_definition("activities").columns)
         self.assertIn("Period Start Date", get_entity_definition("sales_targets").columns)
 
-    def test_task_due_date_is_optional(self):
+    def test_task_due_date_is_optional_but_due_time_requires_it(self):
         tasks = get_entity_definition("tasks")
         self.assertIn("Due Date", tasks.columns)
         self.assertNotIn("Due Date", tasks.required_fields)
         self.assertIn("Due Time", tasks.columns)
+        self.assertTrue(any(
+            rule.when_field == "Due Time" and rule.when_present
+            and rule.required_fields == ("Due Date",)
+            for rule in tasks.conditional_requirements
+        ))
 
-    def test_conditional_requirements_are_explicit(self):
+    def test_conditional_identity_requirements_are_explicit(self):
         leads = get_entity_definition("leads")
         customers = get_entity_definition("customers")
         deals = get_entity_definition("deals")
@@ -51,11 +63,54 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         self.assertIn(("First Name", "Last Name", "Company"), leads.at_least_one_groups)
         self.assertTrue(any(r.when_field == "Customer Type" and r.when_values == ("Business",)
                             and r.required_fields == ("Company",) for r in customers.conditional_requirements))
+        self.assertTrue(any(r.when_field == "Customer Type" and r.when_values == ("Individual",)
+                            and r.at_least_one_fields == ("First Name", "Last Name")
+                            for r in customers.conditional_requirements))
         self.assertIn(("Lead ID", "Customer ID"), deals.at_least_one_groups)
         self.assertIn(("Lead ID", "Customer ID", "Deal ID"), activities.at_least_one_groups)
         self.assertTrue(any(r.when_field == "Task Type" and r.when_not_values == ("Internal Action",)
                             and r.at_least_one_fields == ("Lead ID", "Customer ID", "Deal ID")
                             for r in tasks.conditional_requirements))
+
+    def test_lead_lost_and_converted_fields_cannot_conflict(self):
+        leads = get_entity_definition("leads")
+        self.assertTrue(any(
+            r.when_field == "Status" and r.when_values == ("Lost",)
+            and r.required_fields == ("Lost Reason",)
+            and set(r.forbidden_fields) == {"Customer ID", "Conversion Date"}
+            for r in leads.conditional_requirements
+        ))
+        self.assertTrue(any(
+            r.when_field == "Status" and r.when_values == ("Converted",)
+            and set(r.required_fields) == {"Customer ID", "Conversion Date"}
+            and r.forbidden_fields == ("Lost Reason",)
+            for r in leads.conditional_requirements
+        ))
+        self.assertTrue(any(
+            r.when_field == "Status" and r.when_not_values == ("Converted",)
+            and set(r.forbidden_fields) == {"Customer ID", "Conversion Date"}
+            for r in leads.conditional_requirements
+        ))
+
+    def test_deal_closure_fields_match_stage(self):
+        deals = get_entity_definition("deals")
+        open_rule = next(r for r in deals.conditional_requirements
+                         if r.when_field == "Deal Stage"
+                         and r.when_not_values == ("Closed Won", "Closed Lost"))
+        won_rule = next(r for r in deals.conditional_requirements
+                        if r.when_field == "Deal Stage" and r.when_values == ("Closed Won",))
+        lost_rule = next(r for r in deals.conditional_requirements
+                         if r.when_field == "Deal Stage" and r.when_values == ("Closed Lost",))
+        self.assertEqual(open_rule.required_fields, ("Expected Close Date",))
+        self.assertEqual(set(open_rule.forbidden_fields), {"Actual Close Date", "Lost Reason"})
+        self.assertEqual(won_rule.required_fields, ("Actual Close Date",))
+        self.assertEqual(won_rule.forbidden_fields, ("Lost Reason",))
+        self.assertEqual(set(lost_rule.required_fields), {"Actual Close Date", "Lost Reason"})
+
+    def test_sales_target_optional_won_deals_target(self):
+        targets = get_entity_definition("sales_targets")
+        self.assertIn("Won Deals Target", targets.columns)
+        self.assertNotIn("Won Deals Target", targets.required_fields)
 
 
 class TestPermanentIDs(unittest.TestCase):
