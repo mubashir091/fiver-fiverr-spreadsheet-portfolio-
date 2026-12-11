@@ -21,6 +21,7 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
             self.assertTrue(set(definition.required_fields).issubset(definition.columns))
             self.assertTrue(set(definition.calculated_fields).issubset(definition.columns))
             self.assertTrue(set(definition.system_managed_fields).issubset(definition.columns))
+            self.assertTrue(set(definition.multi_user_required_fields).issubset(definition.columns))
             for group in definition.at_least_one_groups:
                 self.assertTrue(set(group).issubset(definition.columns))
             for rule in definition.conditional_requirements:
@@ -71,6 +72,7 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         self.assertTrue(any(r.when_field == "Task Type" and r.when_not_values == ("Internal Action",)
                             and r.at_least_one_fields == ("Lead ID", "Customer ID", "Deal ID")
                             for r in tasks.conditional_requirements))
+        self.assertEqual(tasks.multi_user_required_fields, ("Assigned To",))
 
     def test_lead_lost_and_converted_fields_cannot_conflict(self):
         leads = get_entity_definition("leads")
