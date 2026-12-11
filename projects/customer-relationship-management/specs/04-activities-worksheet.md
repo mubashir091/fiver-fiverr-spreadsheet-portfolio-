@@ -171,22 +171,22 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 4. Last Updated Date is refreshed by the approved update workflow; direct edits without that helper are documented as requiring a manual date update.
 5. Activity IDs are permanent values allocated through the shared persistent allocator or documented safe fallback, never through row-derived or volatile formulas.
 6. Activity Details and Outcome notes follow the privacy rule: no credentials or payment-card details, and no unnecessary sensitive personal information.
-2. An Activity without at least one valid Lead ID, Customer ID or Deal ID is blocked.
-3. A Lead-linked Activity retains its Lead ID after conversion and can receive the correct Customer ID without creating a duplicate Activity.
-4. Activities linked to multiple records are accepted only when Lead, Customer and Deal relationships agree.
-5. One Lead, Customer or Deal can have many Activities without false duplicate rejection.
-6. New Activities receive unique permanent IDs that remain unchanged after sorting, filtering, row insertion and deletion.
-7. Imported valid IDs are preserved; duplicate IDs are blocked and reported; new IDs are allocated without reusing retired IDs.
-8. Activity Types, contact-count mapping, Status, Direction and Outcome lists can be customized through Settings without rewriting worksheet-generation code.
-9. Completed contact Activities update the correct Lead and Customer Last Contact Date summaries.
-10. Planned, Cancelled and non-contact Activities do not update Last Contact Date.
-11. Correcting or cancelling the latest qualifying Activity recalculates the Last Contact Date to the next latest qualifying Activity, or blank if none remains.
-12. Activities with invalid linked IDs or mismatched relationships are flagged and excluded from affected summaries until corrected.
-13. Possible duplicates are flagged for review but are not silently merged, overwritten or rejected.
-14. Planned and Cancelled Activities remain visible in history and are excluded from completed activity reporting.
-15. Duration, date, time, type, status and direction validations work without blocking legitimate optional values.
-16. Sorting, filtering, table expansion and ordinary data entry do not break IDs, relationships or summary formulas; protected fields do not block normal use.
-17. The sheet remains usable in Excel; secondary WPS checks are recorded separately.
+7. An Activity without at least one valid Lead ID, Customer ID or Deal ID is blocked.
+8. A Lead-linked Activity retains its Lead ID after conversion and can receive the correct Customer ID without creating a duplicate Activity.
+9. Activities linked to multiple records are accepted only when Lead, Customer and Deal relationships agree.
+10. One Lead, Customer or Deal can have many Activities without false duplicate rejection.
+11. New Activities receive unique permanent IDs that remain unchanged after sorting, filtering, row insertion and deletion.
+12. Imported valid IDs are preserved; duplicate IDs are blocked and reported; new IDs are allocated without reusing retired IDs.
+13. Activity Types, contact-count mapping, Status, Direction and Outcome lists can be customized through Settings without rewriting worksheet-generation code.
+14. Completed contact Activities update the correct Lead and Customer Last Contact Date summaries.
+15. Planned, Cancelled and non-contact Activities do not update Last Contact Date.
+16. Correcting or cancelling the latest qualifying Activity recalculates the Last Contact Date to the next latest qualifying Activity, or blank if none remains.
+17. Activities with invalid linked IDs or mismatched relationships are flagged and excluded from affected summaries until corrected.
+18. Possible duplicates are flagged for review but are not silently merged, overwritten or rejected.
+19. Planned and Cancelled Activities remain visible in history and are excluded from completed activity reporting.
+20. Duration, date, time, type, status and direction validations work without blocking legitimate optional values.
+21. Sorting, filtering, table expansion and ordinary data entry do not break IDs, relationships or summary formulas; protected fields do not block normal use.
+22. The sheet remains usable in Excel; secondary WPS checks are recorded separately.
 
 ## Dependencies
 
