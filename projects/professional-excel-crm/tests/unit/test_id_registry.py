@@ -90,6 +90,10 @@ class TestSQLiteIDRegistry(unittest.TestCase):
         with self.assertRaises(DuplicateRecordIDError):
             self.registry.register_imported_id("tasks", "task-0007")
 
+    def test_noncanonical_extra_leading_zeroes_are_rejected(self):
+        with self.assertRaises(InvalidRecordIDError):
+            self.registry.register_imported_id("leads", "LEAD-00001")
+
     def test_invalid_imported_ids_are_rejected(self):
         for value in ("LEAD-0001", "CUST-1", "CUST-ABCD", "", None):
             with self.subTest(value=value):
@@ -354,7 +358,7 @@ class TestIDRegistryWorkflowConnections(unittest.TestCase):
     def test_same_import_batch_retry_is_idempotent_and_changed_content_is_blocked(self):
         records = {"leads": [self._valid_lead("LEAD-0030")]}
         self.assertEqual(self.registry.register_imported_ids_batch("BATCH-REG-002", records), 1)
-        self.assertEqual(self.registry.register_imported_ids_batch("BATCH-REG-002", records), 0)
+        self.assertEqual(self.registry.register_imported_ids_batch("batch-reg-002", records), 0)
         changed = {"leads": [dict(records["leads"][0], Company="Changed Ltd")]}
         with self.assertRaises(DuplicateBatchIDError):
             self.registry.register_imported_ids_batch("BATCH-REG-002", changed)
