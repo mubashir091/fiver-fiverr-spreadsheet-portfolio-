@@ -305,7 +305,7 @@ def _validate_duplicates(entity_key: str, record: Mapping[str, Any],
                         and activity_type == str(other.get("Activity Type", "")).strip().casefold()
                         and subject == other_subject):
                     _add_issue(issues, ValidationIssue("Subject", "possible_duplicate_activity",
-                        f"Activity may match existing record {other.get(id_field, "(ID unavailable)")}; review before saving.", "warning"))
+                        f"Activity may match existing record {other.get(id_field, '(ID unavailable)')}; review before saving.", "warning"))
                     break
     if entity_key in ("leads", "customers"):
         name = " ".join(str(record.get(f, "")).strip().casefold()
