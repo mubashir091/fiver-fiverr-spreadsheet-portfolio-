@@ -298,3 +298,43 @@ Do not start full workbook generation until Gates A and B have passed and the ID
 5. **Custom fields:** Treat five per record type as a test target, not a guaranteed deliverable. Recommended.
 
 No code change is authorized by this draft alone. Once these architecture decisions are approved, implement the foundation changes in small, separately tested commits on `crm-foundation`, with no changes to `main`.
+
+## 16. Permanent ID prototype evidence — 2026-12-11
+
+The approved Section 5 prototype comparison has been implemented and tested on `crm-foundation`.
+
+### Workbook-native reservation queue
+
+A protected Settings-sheet queue was prototyped with preallocated fixed IDs and editable reservation states. The tests demonstrated two failure modes:
+- Separate copies of the workbook can independently issue the same preallocated ID.
+- An editable state cell can be reset to Available, so the worksheet alone does not provide an append-only issuance history.
+
+Conclusion: sheet protection and a finite queue do not provide sufficient non-reuse guarantees for production. Do not select this as the permanent ID source of truth.
+
+### Controlled helper with SQLite registry
+
+A persistent SQLite sidecar prototype is implemented in `core/ids.py`. It provides:
+- One transactionally incremented counter per approved entity.
+- Durable reservation before returning an ID.
+- Permanent retention of reserved, issued, imported and abandoned IDs.
+- Strict canonical prefixes and sequence formatting; IDs expand beyond four digits without rewriting older IDs.
+- Atomic registration of imported IDs, with full rollback if any ID is duplicated.
+- Batch ID plus content-hash history; identical registration retries are idempotent, while changed content under a reused Batch ID is blocked.
+- Complete six-entity bootstrap, duplicate detection, counter advancement, integrity checks and transactionally consistent backups.
+- Registry snapshots for the shared validator, including active reservations for record-entry checks.
+
+Record-entry adapters now require new IDs to be reserved by the registry and require updates to match both an existing record and the registry. The import adapter can build validation context from the registry and atomically register IDs after validation and warning acknowledgement. Neither adapter writes or commits workbook records yet.
+
+### Evidence and deployment boundary
+
+The registry and workflow tests cover persistence after reopening, abandoned-ID non-reuse, imported-ID registration, batch rollback and retry identity, bootstrap, schema upgrade, sequence expansion, backups, and concurrent reservations from threads and independent processes. The workbook-native queue tests preserve the demonstrated copy/reset failure modes.
+
+This is a **single-authoritative-registry candidate**, not a universal multi-user solution:
+- The workbook and SQLite sidecar must be kept together and backed up as one pair.
+- Use one authoritative database file on a supported local filesystem.
+- Do not use independent workbook/registry copies or an unsupported network/cloud-sync filesystem.
+- Multi-device or multi-user issuance across separate workstations requires a centralized service and remains outside this prototype.
+- Restoring an older registry with a newer workbook can lose issuance history; restore matching workbook/registry backups and reconcile before continuing.
+- If IDs were deleted before bootstrap and no backup or registry history exists, those retired IDs cannot be reconstructed.
+
+The SQLite candidate is preferred for a controlled single-writer workflow, subject to final user approval of that deployment boundary. Do not claim automatic, tamper-proof or multi-user ID allocation. Keep import commits disabled until the workbook save/reconciliation path, production helper packaging and end-to-end retry tests are complete.
