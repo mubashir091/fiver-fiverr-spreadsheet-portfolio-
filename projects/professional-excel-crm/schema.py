@@ -11,12 +11,18 @@ from config import ID_PREFIXES, RECORD_CAPACITIES
 
 @dataclass(frozen=True)
 class ConditionalRequirement:
-    """Requirements that apply only when a record matches a condition."""
+    """Requirements or exclusions that apply when a record matches a condition.
+
+    A rule is active when its field value is in when_values, is not in
+    when_not_values, or the field is populated when when_present is true.
+    """
     when_field: str
     required_fields: tuple[str, ...] = ()
     at_least_one_fields: tuple[str, ...] = ()
+    forbidden_fields: tuple[str, ...] = ()
     when_values: tuple[str, ...] = ()
     when_not_values: tuple[str, ...] = ()
+    when_present: bool = False
 
 
 @dataclass(frozen=True)
@@ -49,8 +55,21 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         system_managed_fields=("Lead ID", "Last Updated Date"),
         at_least_one_groups=(("First Name", "Last Name", "Company"),),
         conditional_requirements=(
-            ConditionalRequirement("Status", required_fields=("Lost Reason",), when_values=("Lost",)),
-            ConditionalRequirement("Status", required_fields=("Customer ID", "Conversion Date"), when_values=("Converted",)),
+            ConditionalRequirement(
+                "Status", required_fields=("Lost Reason",),
+                forbidden_fields=("Customer ID", "Conversion Date"), when_values=("Lost",)
+            ),
+            ConditionalRequirement(
+                "Status", required_fields=("Customer ID", "Conversion Date"),
+                forbidden_fields=("Lost Reason",), when_values=("Converted",)
+            ),
+            ConditionalRequirement(
+                "Status", forbidden_fields=("Customer ID", "Conversion Date"),
+                when_not_values=("Converted",)
+            ),
+            ConditionalRequirement(
+                "Status", forbidden_fields=("Lost Reason",), when_not_values=("Lost",)
+            ),
         ),
     ),
     "customers": EntityDefinition(
@@ -81,11 +100,19 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         system_managed_fields=("Deal ID", "Last Updated Date"),
         at_least_one_groups=(("Lead ID", "Customer ID"),),
         conditional_requirements=(
-            ConditionalRequirement("Deal Stage", required_fields=("Expected Close Date",),
-                                   when_not_values=("Closed Won", "Closed Lost")),
-            ConditionalRequirement("Deal Stage", required_fields=("Actual Close Date",),
-                                   when_values=("Closed Won", "Closed Lost")),
-            ConditionalRequirement("Deal Stage", required_fields=("Lost Reason",), when_values=("Closed Lost",)),
+            ConditionalRequirement(
+                "Deal Stage", required_fields=("Expected Close Date",),
+                forbidden_fields=("Actual Close Date", "Lost Reason"),
+                when_not_values=("Closed Won", "Closed Lost")
+            ),
+            ConditionalRequirement(
+                "Deal Stage", required_fields=("Actual Close Date",),
+                forbidden_fields=("Lost Reason",), when_values=("Closed Won",)
+            ),
+            ConditionalRequirement(
+                "Deal Stage", required_fields=("Actual Close Date", "Lost Reason"),
+                when_values=("Closed Lost",)
+            ),
         ),
     ),
     "activities": EntityDefinition(
@@ -113,6 +140,7 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         conditional_requirements=(
             ConditionalRequirement("Task Type", at_least_one_fields=("Lead ID", "Customer ID", "Deal ID"),
                                    when_not_values=("Internal Action",)),
+            ConditionalRequirement("Due Time", required_fields=("Due Date",), when_present=True),
         ),
     ),
     "sales_targets": EntityDefinition(
