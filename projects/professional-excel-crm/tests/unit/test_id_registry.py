@@ -109,6 +109,13 @@ class TestSQLiteIDRegistry(unittest.TestCase):
         self.assertEqual(self.registry.reserve_id("leads"), "LEAD-0013")
         self.assertEqual(self.registry.reserve_id("customers"), "CUST-0005")
 
+    def test_bootstrap_reconciles_reserved_id_found_in_saved_workbook(self):
+        record_id = self.registry.reserve_id("leads")
+        records = {key: [] for key in ENTITIES}
+        records["leads"] = [{"Lead ID": record_id}]
+        self.registry.bootstrap_existing_ids(records)
+        self.assertEqual(self.registry.get_state("leads", record_id), "issued")
+
     def test_bootstrap_rejects_duplicate_ids_in_source_workbook(self):
         records = {key: [] for key in ENTITIES}
         records["leads"] = [{"Lead ID": "LEAD-0001"}, {"Lead ID": "lead-0001"}]
