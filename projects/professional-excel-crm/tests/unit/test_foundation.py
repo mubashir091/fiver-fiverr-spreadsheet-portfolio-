@@ -361,3 +361,126 @@ class TestSchemaConditionEnforcement(unittest.TestCase):
         task["Task Type"] = "Internal Action"
         self.assertNotIn(("Lead ID", "at_least_one_required"),
                          {(x.field, x.code) for x in validate_record("tasks", task)})
+
+
+from core.record_entry import validate_record_entry
+from core.imports import validate_import_batch
+
+
+class TestRecordEntryWorkflow(unittest.TestCase):
+    def _valid_lead(self):
+        return {"Lead ID": "LEAD-0011", "Date Added": "2026-04-01", "Lead Source": "Referral",
+                "Status": "New", "Priority": "High", "Company": "Entry Example",
+                "Last Updated Date": "2026-04-01"}
+
+    def test_create_uses_shared_validation_and_blocks_errors(self):
+        result = validate_record_entry("leads", {"Lead ID": "LEAD-0011"})
+        self.assertFalse(result.is_valid)
+        self.assertTrue(any(issue.code == "required" for issue in result.errors))
+
+    def test_create_and_update_share_rules_but_update_can_keep_existing_id(self):
+        record = self._valid_lead()
+        context = {"records": {"leads": [record]}, "issued_ids": {"leads": ["LEAD-0011"]}}
+        create = validate_record_entry("leads", record, context=context, operation="create")
+        update = validate_record_entry("leads", record, context=context, operation="update")
+        self.assertIn("duplicate_id", {issue.code for issue in create.errors})
+        self.assertNotIn("duplicate_id", {issue.code for issue in update.errors})
+        self.assertNotIn("already_issued_id", {issue.code for issue in update.errors})
+
+    def test_record_entry_exposes_warnings_without_turning_them_into_errors(self):
+        record = self._valid_lead()
+        record["Email"] = "not-an-email"
+        result = validate_record_entry("leads", record)
+        self.assertTrue(result.is_valid)
+        self.assertTrue(result.requires_warning_review)
+        self.assertEqual(result.warnings[0].code, "invalid_email")
+
+    def test_invalid_operation_is_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_record_entry("leads", {}, operation="delete")
+
+
+class TestImportBatchWorkflow(unittest.TestCase):
+    def _lead(self, record_id, email=""):
+        return {"Lead ID": record_id, "Date Added": "2026-04-01", "Lead Source": "Referral",
+                "Status": "New", "Priority": "High", "Company": record_id + " Ltd",
+                "Email": email, "Last Updated Date": "2026-04-01"}
+
+    def test_valid_batch_is_preview_ready_but_not_committed(self):
+        batch = validate_import_batch({"leads": [self._lead("LEAD-0101")]}, batch_id="BATCH-001")
+        self.assertTrue(batch.ready_for_confirmation)
+        self.assertEqual(batch.ready_count, 1)
+        self.assertEqual(batch.rejected_count, 0)
+        self.assertEqual(batch.rows[0].status, "ready")
+        self.assertFalse(hasattr(batch, "commit"))
+
+    def test_duplicate_ids_inside_same_batch_are_blocked(self):
+        row = self._lead("LEAD-0102")
+        batch = validate_import_batch({"leads": [row, dict(row)]}, batch_id="BATCH-002")
+        self.assertEqual(batch.rejected_count, 2)
+        self.assertTrue(all("duplicate_id" in {x.code for x in item.errors} for item in batch.rows))
+
+    def test_existing_records_and_issued_registry_are_respected(self):
+        context = {"records": {"leads": [self._lead("LEAD-0103")]},
+                   "issued_ids": {"leads": ["LEAD-0103", "LEAD-0104"]}}
+        batch = validate_import_batch({"leads": [self._lead("LEAD-0103"), self._lead("LEAD-0104")]},
+                                      batch_id="BATCH-003", context=context)
+        self.assertEqual(batch.rejected_count, 2)
+        codes = [{x.code for x in row.errors} for row in batch.rows]
+        self.assertIn("duplicate_id", codes[0])
+        self.assertIn("already_issued_id", codes[1])
+
+    def test_same_batch_relationships_are_resolved(self):
+        lead = self._lead("LEAD-0105")
+        customer = {"Customer ID": "CUST-0105", "Date Added": "2026-04-01", "Customer Type": "Business",
+                    "Company": "LEAD-0105 Ltd", "Customer Since": "2026-04-01",
+                    "Customer Status": "Active", "Origin Lead ID": "LEAD-0105",
+                    "Last Updated Date": "2026-04-01"}
+        lead["Status"] = "Converted"
+        lead["Customer ID"] = "CUST-0105"
+        lead["Conversion Date"] = "2026-04-02"
+        batch = validate_import_batch({"leads": [lead], "customers": [customer]}, batch_id="BATCH-004")
+        self.assertTrue(batch.is_valid, [x for row in batch.rows for x in row.errors])
+
+    def test_invalid_same_batch_relationship_is_blocked(self):
+        customer = {"Customer ID": "CUST-0106", "Date Added": "2026-04-01", "Customer Type": "Business",
+                    "Company": "Example Ltd", "Customer Since": "2026-04-01",
+                    "Customer Status": "Active", "Origin Lead ID": "LEAD-9999",
+                    "Last Updated Date": "2026-04-01"}
+        batch = validate_import_batch({"customers": [customer]}, batch_id="BATCH-005")
+        self.assertIn("invalid_relationship", {x.code for x in batch.rows[0].errors})
+
+    def test_import_choices_are_passed_to_shared_validator(self):
+        row = self._lead("LEAD-0107")
+        row["Lead Source"] = "Partner"
+        batch = validate_import_batch({"leads": [row]}, batch_id="BATCH-006",
+            choices={"leads": {"Lead Source": ("Partner",)}})
+        self.assertNotIn("invalid_choice", {x.code for x in batch.rows[0].errors})
+
+    def test_warnings_are_separated_from_blocking_errors(self):
+        row = self._lead("LEAD-0108", email="bad-email")
+        batch = validate_import_batch({"leads": [row]}, batch_id="BATCH-007")
+        self.assertTrue(batch.is_valid)
+        self.assertTrue(batch.requires_warning_review)
+        self.assertEqual(batch.review_required_count, 1)
+        self.assertEqual(batch.rows[0].status, "review_required")
+
+    def test_batch_id_is_required_and_cannot_be_reused(self):
+        missing = validate_import_batch({"leads": []}, batch_id="")
+        self.assertFalse(missing.is_valid)
+        self.assertEqual(missing.batch_issues[0].code, "required")
+        duplicate = validate_import_batch({"leads": []}, batch_id="BATCH-008",
+                                           context={"import_batch_ids": ["BATCH-008"]})
+        self.assertEqual(duplicate.batch_issues[0].code, "duplicate_batch_id")
+
+    def test_non_mapping_staged_row_is_reported_not_crashed(self):
+        batch = validate_import_batch({"leads": [None]}, batch_id="BATCH-009")
+        self.assertEqual(batch.rejected_count, 1)
+        self.assertEqual(batch.rows[0].errors[0].code, "invalid_record")
+
+    def test_multi_entity_batch_uses_entity_specific_choices(self):
+        lead = self._lead("LEAD-0110")
+        lead["Lead Source"] = "Partner"
+        batch = validate_import_batch({"leads": [lead]}, batch_id="BATCH-010",
+            choices={"leads": {"Lead Source": ("Partner",)}, "customers": {"Customer Type": ("Business",)}})
+        self.assertTrue(batch.is_valid)
