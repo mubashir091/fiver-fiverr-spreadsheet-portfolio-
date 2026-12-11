@@ -21,8 +21,10 @@ python -m unittest discover -s tests -v
 - `config.py`: capacities, ID prefixes, scoring defaults, stage probabilities, and monitoring thresholds.
 - `schema.py`: shared entity identity and required-field metadata.
 - `core/ids.py`: permanent, row-independent ID formatting and pool checks.
-- `core/validation.py`: reusable, side-effect-free record validation helpers.
-- `tests/unit/`: automated tests for the shared foundation.
+- `core/validation.py`: the single source of field, schema, duplicate and relationship validation.
+- `core/record_entry.py`: create/update validation adapter; preserves existing record IDs and blocks incomplete validation context.
+- `core/imports.py`: whole-batch validation adapter; checks staged records together, requires complete existing-record/issued-ID context, and gates confirmation on warning review.
+- `tests/unit/`: automated tests for the shared foundation and workflow adapters.
 
 ## Permanent ID safety
 
