@@ -319,3 +319,45 @@ class TestValidationBoundaries(unittest.TestCase):
                       {(x.field, x.code) for x in validate_record("leads", record)})
         self.assertNotIn(("Date Added", "invalid_date"),
                          {(x.field, x.code) for x in validate_record("leads", record, date_format="%d/%m/%Y")})
+
+
+class TestSchemaConditionEnforcement(unittest.TestCase):
+    def test_customer_type_identity_rules_are_enforced(self):
+        business = {"Customer ID": "CUST-0001", "Date Added": "2026-01-01",
+                    "Customer Type": "Business", "Customer Since": "2026-01-01",
+                    "Customer Status": "Active", "Last Updated Date": "2026-01-01"}
+        codes = {(x.field, x.code) for x in validate_record("customers", business)}
+        self.assertIn(("Company", "required"), codes)
+        individual = dict(business, **{"Customer ID": "CUST-0002", "Customer Type": "Individual"})
+        codes = {(x.field, x.code) for x in validate_record("customers", individual)}
+        self.assertIn(("First Name", "at_least_one_required"), codes)
+
+    def test_deal_stage_rules_are_enforced_by_shared_validator(self):
+        open_deal = {"Deal ID": "DEAL-0001", "Deal Name": "Open", "Date Created": "2026-01-01",
+                     "Deal Stage": "Proposal", "Deal Value": "100", "Expected Close Date": "2026-02-01",
+                     "Actual Close Date": "2026-01-20", "Lost Reason": "Other",
+                     "Last Updated Date": "2026-01-01", "Lead ID": "LEAD-0001"}
+        codes = {(x.field, x.code) for x in validate_record("deals", open_deal)}
+        self.assertIn(("Actual Close Date", "field_not_allowed"), codes)
+        self.assertIn(("Lost Reason", "field_not_allowed"), codes)
+        lost = dict(open_deal, **{"Deal ID": "DEAL-0002", "Deal Stage": "Closed Lost",
+                                  "Expected Close Date": "", "Actual Close Date": "",
+                                  "Lost Reason": ""})
+        codes = {(x.field, x.code) for x in validate_record("deals", lost)}
+        self.assertIn(("Actual Close Date", "required"), codes)
+        self.assertIn(("Lost Reason", "required"), codes)
+
+    def test_activity_and_non_internal_task_require_crm_links(self):
+        activity = {"Activity ID": "ACT-0001", "Activity Date": "2026-01-01",
+                    "Activity Type": "Call", "Subject": "Call", "Activity Status": "Planned",
+                    "Created Date": "2026-01-01", "Last Updated Date": "2026-01-01"}
+        self.assertIn(("Lead ID", "at_least_one_required"),
+                      {(x.field, x.code) for x in validate_record("activities", activity)})
+        task = {"Task ID": "TASK-0001", "Task Title": "Follow up", "Task Type": "Follow-up",
+                "Task Status": "To Do", "Priority": "High", "Created Date": "2026-01-01",
+                "Last Updated Date": "2026-01-01"}
+        self.assertIn(("Lead ID", "at_least_one_required"),
+                      {(x.field, x.code) for x in validate_record("tasks", task)})
+        task["Task Type"] = "Internal Action"
+        self.assertNotIn(("Lead ID", "at_least_one_required"),
+                         {(x.field, x.code) for x in validate_record("tasks", task)})
