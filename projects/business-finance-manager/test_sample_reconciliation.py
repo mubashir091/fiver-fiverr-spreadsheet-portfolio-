@@ -70,6 +70,8 @@ class SampleReconciliationTests(unittest.TestCase):
         self.assertIn("Payroll!$I$3:$I$204", budget["D12"].value)
         self.assertIn("Payroll!$I$3:$I$204", dashboard["D7"].value)
         self.assertIn("Payroll!$H$3:$H$204", cash["D3"].value)
+        self.assertIn("Payroll!$A$3:$A$204", dashboard["D10"].value)
+        self.assertIn("Tax!$A$5:$A$16", dashboard["G10"].value)
 
     def test_tax_base_defaults_to_monthly_transaction_income(self):
         tax = self.wb["Tax"]
@@ -86,6 +88,7 @@ class SampleReconciliationTests(unittest.TestCase):
         self.assertIn("Cost of Goods Sold", ws["C12"].value)
         self.assertIn("Tax Payable", ws["C14"].value)
         self.assertIn("COUNTIF(E5:E14", ws["B16"].value)
+        self.assertEqual(ws["A16"].value, "Failed Checks")
 
     def test_journal_is_not_auto_posted_from_registers(self):
         ws = self.wb["Journal"]
