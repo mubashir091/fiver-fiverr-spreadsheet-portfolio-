@@ -66,6 +66,7 @@ def validate(project):
         check_xlsx(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
         check_pdf(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.pdf")
+        check_pdf(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.pdf")
         check_xlsx(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
     elif project == "business-finance-manager":
