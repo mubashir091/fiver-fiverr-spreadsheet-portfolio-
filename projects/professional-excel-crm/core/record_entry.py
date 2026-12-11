@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from core.validation import ValidationIssue, is_blank, validate_record
+from core.ids import SQLiteIDRegistry
 from schema import get_entity_definition
 
 
@@ -37,6 +38,54 @@ class RecordEntryResult:
     @property
     def requires_warning_review(self) -> bool:
         return bool(self.warnings)
+
+
+
+def reserve_record_entry_id(
+    entity_key: str,
+    record: Mapping[str, Any],
+    registry: SQLiteIDRegistry,
+) -> dict[str, Any]:
+    """Return a copy of a new record with a durably reserved fixed-value ID.
+
+    The caller must validate the returned record using registry.validation_context(
+    exclude_reserved={entity_key: record_id}), write the fixed ID with the record,
+    then call confirm_record_entry_saved(). If the draft is discarded, call
+    abandon_record_entry_id(); the reservation is never recycled.
+    """
+    definition = get_entity_definition(entity_key)
+    if not is_blank(record.get(definition.id_header)):
+        raise ValueError(f"New record must not supply its own {definition.id_header}.")
+    record_id = registry.reserve_id(entity_key)
+    prepared = dict(record)
+    prepared[definition.id_header] = record_id
+    return prepared
+
+
+def confirm_record_entry_saved(
+    entity_key: str,
+    record: Mapping[str, Any],
+    registry: SQLiteIDRegistry,
+) -> None:
+    """Mark the reservation issued only after the fixed ID is saved with its record."""
+    definition = get_entity_definition(entity_key)
+    record_id = record.get(definition.id_header)
+    if is_blank(record_id):
+        raise ValueError(f"{definition.id_header} is required to confirm record save.")
+    registry.mark_issued(entity_key, str(record_id))
+
+
+def abandon_record_entry_id(
+    entity_key: str,
+    record: Mapping[str, Any],
+    registry: SQLiteIDRegistry,
+) -> None:
+    """Permanently retire a reserved ID when its draft is intentionally discarded."""
+    definition = get_entity_definition(entity_key)
+    record_id = record.get(definition.id_header)
+    if is_blank(record_id):
+        raise ValueError(f"{definition.id_header} is required to abandon a reservation.")
+    registry.abandon_reservation(entity_key, str(record_id))
 
 
 def validate_record_entry(
