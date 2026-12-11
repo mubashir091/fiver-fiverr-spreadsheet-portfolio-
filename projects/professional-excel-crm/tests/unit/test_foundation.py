@@ -5,7 +5,7 @@ from core.ids import (find_duplicate_ids, format_record_id, generate_id_pool,
                       next_record_id, validate_id_pool)
 from core.validation import (find_duplicate_values, normalize_email, normalize_phone,
                              validate_choice, validate_email_format,
-                             validate_non_negative_number, validate_required_fields)
+                             validate_non_negative_number, validate_required_fields, validate_record)
 from schema import ENTITY_DEFINITIONS, get_entity_definition
 
 
@@ -40,9 +40,7 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
         self.assertIn("Status", leads.columns)
         self.assertNotIn("Example Required Field", leads.columns)
         self.assertNotIn("Lead Status", leads.columns)
-        self.assertEqual(set(leads.required_fields), {"Lead ID", "Date Added", "Last Updated Date"})
-        self.assertNotIn("Lead Source", leads.required_fields)
-        self.assertNotIn("Priority", leads.required_fields)
+        self.assertEqual(set(leads.required_fields), {"Lead ID", "Date Added", "Lead Source", "Status", "Priority", "Last Updated Date"})
         self.assertIn("Activity Details", get_entity_definition("activities").columns)
         self.assertIn("Duration (Minutes)", get_entity_definition("activities").columns)
         self.assertIn("Period Start Date", get_entity_definition("sales_targets").columns)
@@ -165,3 +163,81 @@ class TestRecordValidation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSharedRecordValidation(unittest.TestCase):
+    def test_schema_required_and_conditional_rules_are_enforced(self):
+        issues = validate_record("leads", {"Lead ID": "LEAD-0001", "Date Added": "2026-01-01",
+                                           "Last Updated Date": "2026-01-01", "Status": "Lost"})
+        codes = {(x.field, x.code) for x in issues}
+        self.assertIn(("Lead Source", "required"), codes)
+        self.assertIn(("Priority", "required"), codes)
+        self.assertIn(("Lost Reason", "required"), codes)
+
+    def test_converted_lead_rejects_lost_reason_and_requires_conversion_fields(self):
+        issues = validate_record("leads", {"Lead ID": "LEAD-0002", "Date Added": "2026-01-01",
+            "Lead Source": "Referral", "Status": "Converted", "Priority": "High",
+            "Lost Reason": "No budget", "Last Updated Date": "2026-01-01"})
+        codes = {(x.field, x.code) for x in issues}
+        self.assertIn(("Customer ID", "required"), codes)
+        self.assertIn(("Conversion Date", "required"), codes)
+        self.assertIn(("Lost Reason", "field_not_allowed"), codes)
+
+    def test_multi_user_assignment_is_required_only_when_requested(self):
+        task = {"Task ID": "TASK-0001", "Task Title": "Prepare proposal", "Task Type": "Internal Action",
+                "Task Status": "To Do", "Priority": "High", "Created Date": "2026-01-01",
+                "Last Updated Date": "2026-01-01"}
+        self.assertNotIn(("Assigned To", "required"), {(x.field, x.code) for x in validate_record("tasks", task)})
+        self.assertIn(("Assigned To", "required"), {(x.field, x.code) for x in validate_record("tasks", task, multi_user=True)})
+
+    def test_configured_dropdown_values_are_used(self):
+        record = {"Lead ID": "LEAD-0001", "Date Added": "2026-01-01", "Lead Source": "Partner",
+                  "Status": "New", "Priority": "Urgent", "Last Updated Date": "2026-01-01", "Company": "Example"}
+        issues = validate_record("leads", record, choices={"Lead Source": ("Partner",), "Priority": ("Urgent",)})
+        self.assertFalse(any(x.field in ("Lead Source", "Priority") and x.code == "invalid_choice" for x in issues))
+        issues = validate_record("leads", record, choices={"Lead Source": ("Referral",), "Priority": ("High",)})
+        self.assertEqual({x.field for x in issues if x.code == "invalid_choice"}, {"Lead Source", "Priority"})
+
+    def test_target_numeric_date_and_period_rules(self):
+        record = {"Target ID": "TGT-0001", "Target Name": "Annual target", "Target Owner": "Owner 1",
+                  "Target Scope": "Individual", "Period Type": "Annual", "Period Start Date": "2026-01-02",
+                  "Period End Date": "2026-12-31", "Sales Target": "0", "Won Deals Target": "1.5",
+                  "Last Updated Date": "not-a-date"}
+        codes = {(x.field, x.code) for x in validate_record("sales_targets", record)}
+        self.assertIn(("Sales Target", "must_be_positive"), codes)
+        self.assertIn(("Won Deals Target", "not_integer"), codes)
+        self.assertIn(("Last Updated Date", "invalid_date"), codes)
+        self.assertIn(("Period Start Date", "period_type_mismatch"), codes)
+
+    def test_open_task_without_due_date_warns_and_due_time_requires_date(self):
+        record = {"Task ID": "TASK-0002", "Task Title": "Call client", "Task Type": "Follow-up",
+                  "Task Status": "To Do", "Priority": "High", "Created Date": "2026-01-01",
+                  "Due Time": "09:30", "Last Updated Date": "2026-01-01", "Lead ID": "LEAD-0001"}
+        issues = validate_record("tasks", record)
+        codes = {(x.field, x.code, x.severity) for x in issues}
+        self.assertIn(("Due Date", "required", "error"), codes)
+        self.assertIn(("Due Date", "open_task_undated", "warning"), codes)
+
+    def test_relationships_block_invalid_ids_and_task_mismatch(self):
+        context = {"records": {
+            "leads": [{"Lead ID": "LEAD-0001", "Customer ID": ""}],
+            "customers": [], "deals": [],
+            "tasks": [{"Task ID": "TASK-0001", "Lead ID": "LEAD-0001", "Customer ID": "", "Deal ID": ""}],
+            "activities": [],
+        }}
+        record = {"Activity ID": "ACT-0001", "Activity Date": "2026-01-01", "Activity Type": "Call",
+                  "Subject": "Call", "Activity Status": "Completed", "Lead ID": "LEAD-0002",
+                  "Task ID": "TASK-0001", "Created Date": "2026-01-01", "Last Updated Date": "2026-01-01"}
+        codes = {(x.field, x.code) for x in validate_record("activities", record, context=context)}
+        self.assertIn(("Lead ID", "invalid_relationship"), codes)
+        self.assertIn(("Task ID", "inconsistent_relationship"), codes)
+
+    def test_duplicate_email_is_a_warning_with_matching_id(self):
+        context = {"records": {"leads": [{"Lead ID": "LEAD-0001", "Email": "person@example.com",
+            "Phone": "", "First Name": "A", "Last Name": "Person", "Company": "Example Ltd"}]}}
+        record = {"Lead ID": "LEAD-0002", "Date Added": "2026-01-01", "Lead Source": "Referral",
+                  "Status": "New", "Priority": "High", "Last Updated Date": "2026-01-01",
+                  "Email": " PERSON@example.com ", "First Name": "Different", "Company": "Other Ltd"}
+        match = next(x for x in validate_record("leads", record, context=context) if x.code == "possible_duplicate")
+        self.assertEqual(match.severity, "warning")
+        self.assertIn("LEAD-0001", match.message)
