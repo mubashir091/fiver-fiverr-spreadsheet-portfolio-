@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -116,8 +117,6 @@ class SQLiteIDRegistry:
     """
 
     _SCHEMA_VERSION = "1"
-    _VALID_STATES = ("reserved", "issued", "imported", "abandoned")
-
     def __init__(self, database_path: str | Path, *, timeout_seconds: float = 30.0):
         self.database_path = Path(database_path)
         if str(database_path).strip() in {"", ":memory:"}:
@@ -139,7 +138,7 @@ class SQLiteIDRegistry:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("BEGIN IMMEDIATE")
             try:
@@ -217,7 +216,7 @@ class SQLiteIDRegistry:
     def reserve_id(self, entity_key: str) -> str:
         """Atomically reserve the next ID and durably record it before returning."""
         prefix = self._entity_prefix(entity_key)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 row = connection.execute(
@@ -241,7 +240,7 @@ class SQLiteIDRegistry:
         """Permanently register a valid imported ID; duplicates are rejected."""
         sequence = self._parse_id(entity_key, record_id)
         canonical = record_id.strip().upper()
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 connection.execute(
@@ -289,7 +288,7 @@ class SQLiteIDRegistry:
                 prepared[entity_key].append((canonical, sequence))
 
         inserted = 0
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 for entity_key, ids in prepared.items():
@@ -325,7 +324,7 @@ class SQLiteIDRegistry:
     def _transition(self, entity_key: str, record_id: str, *, expected: str, target: str) -> None:
         canonical = record_id.strip().upper()
         self._parse_id(entity_key, canonical)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
                 cursor = connection.execute(
@@ -344,7 +343,7 @@ class SQLiteIDRegistry:
 
     def list_issued_ids(self, entity_key: str | None = None) -> list[str] | dict[str, list[str]]:
         """Return every reserved, issued, imported and abandoned ID."""
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             if entity_key is not None:
                 self._entity_prefix(entity_key)
                 rows = connection.execute(
@@ -363,7 +362,7 @@ class SQLiteIDRegistry:
 
     def get_state(self, entity_key: str, record_id: str) -> str | None:
         self._entity_prefix(entity_key)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT state FROM issued_ids WHERE entity_key=? AND record_id=?",
                 (entity_key, record_id.strip().upper()),
@@ -372,7 +371,7 @@ class SQLiteIDRegistry:
 
     def next_sequence(self, entity_key: str) -> int:
         self._entity_prefix(entity_key)
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             row = connection.execute(
                 "SELECT next_sequence FROM entity_counters WHERE entity_key=?",
                 (entity_key,),
@@ -384,7 +383,7 @@ class SQLiteIDRegistry:
         return {"issued_ids": self.list_issued_ids()}
 
     def integrity_check(self) -> list[str]:
-        with self._connect() as connection:
+        with closing(self._connect()) as connection:
             rows = connection.execute("PRAGMA integrity_check").fetchall()
             return [row[0] for row in rows]
 
