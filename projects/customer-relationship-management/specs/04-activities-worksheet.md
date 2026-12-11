@@ -28,10 +28,12 @@ Use one standard Excel Table for the activity register, with one activity per ro
 | 10 | Lead ID | Permanent text ID | User selection / linked from related record | Optional; if populated, must reference an existing Lead. Preserve after conversion. |
 | 11 | Customer ID | Permanent text ID | User selection / linked from related record | Optional; if populated, must reference an existing Customer. May be added after Lead conversion without replacing Lead ID. |
 | 12 | Deal ID | Permanent text ID | User selection / linked from related record | Optional; if populated, must reference an existing Deal. |
-| 13 | Contact Person | Text | User entry | Optional; name of the person spoken to when different from the main record name. This is descriptive text, not a separate contact record. |
-| 14 | Activity Owner | Dropdown / text | Settings-managed owner list | Optional for a solo-user workflow; configurable. |
-| 15 | Duration (Minutes) | Whole number | User entry | Optional; non-negative whole number. Do not require a duration for email, message or note activities. |
-| 16 | Created Date | Date | System-maintained | Required valid date; records when the Activity row was first created, not when it occurred. |
+| 13 | Task ID | Permanent text ID | User selection / linked from related record | Optional; links the Activity to the Follow-up Task it completes or relates to. Must reference an existing Task and have consistent Lead, Customer and Deal links. Task ID alone does not satisfy the required CRM-record link. |
+| 14 | Contact Person | Text | User entry | Optional; name of the person spoken to when different from the main record name. This is descriptive text, not a separate contact record. |
+| 15 | Activity Owner | Dropdown / text | Settings-managed owner list | Optional for a solo-user workflow; configurable. |
+| 16 | Duration (Minutes) | Whole number | User entry | Optional; non-negative whole number. Do not require a duration for email, message or note activities. |
+| 17 | Created Date | Date | Fixed value captured at record creation | Required valid date; records when the Activity row was first created, not when it occurred. Must not be a TODAY()/NOW() formula that changes later. |
+| 18 | Last Updated Date | Date | Fixed value updated through the controlled update workflow | Required valid date; records the latest known edit date. Must not use a volatile TODAY()/NOW() formula. Direct Excel edits without an approved helper require manual updating; do not claim automatic edit tracking. |
 
 ## Activity types and status rules
 
@@ -68,13 +70,14 @@ A future action that needs an owner, due date, priority or completion tracking s
 
 ## Record linking and relationship rules
 
-An Activity must be linked to at least one valid CRM record: Lead ID, Customer ID or Deal ID.
+An Activity must be linked to at least one valid CRM record: Lead ID, Customer ID or Deal ID. Task ID is an additional traceability link, not a substitute for a Lead, Customer or Deal link.
 
 - An Activity may link to a Lead before conversion. Keep its Lead ID after conversion.
 - After Lead conversion, add the resulting Customer ID to the existing Activity where applicable. Do not create a second Activity merely to reflect the new Customer relationship.
 - An Activity may link directly to a Customer when no Lead exists.
 - An Activity may link to a Deal and also to its related Lead and/or Customer.
 - If a Deal ID is populated, any Lead ID and Customer ID also populated on that Activity must agree with the Deal's own relationships. Flag mismatches; do not silently replace IDs.
+- If Task ID is populated, it must reference an existing Task. Any Lead ID, Customer ID or Deal ID shared by the Activity and Task must agree. Where the Task is linked to a CRM record, the Activity must not point to a conflicting record. Task ID remains optional.
 - If both Lead ID and Customer ID are populated, they must represent a valid relationship. For a converted Lead, the Lead's Customer ID must match the Activity's Customer ID.
 - One Lead, Customer or Deal may have many Activities. Multiple Activities are expected and must never be rejected as duplicates solely because they refer to the same record.
 - A single Activity may relate to a Lead and its converted Customer and a Deal, where all links are valid.
@@ -112,12 +115,13 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 - Activity ID is required, unique and immutable.
 - Activity Date, Activity Type, Subject and Activity Status are required.
 - At least one valid Lead ID, Customer ID or Deal ID is required.
-- All populated IDs must exist in their respective source tables.
-- If multiple related IDs are supplied, the relationship must be consistent across Leads, Customers and Deals.
+- All populated IDs (Lead ID, Customer ID, Deal ID and optional Task ID) must exist in their respective source tables.
+- If multiple related IDs are supplied, the relationship must be consistent across Leads, Customers, Deals and the linked Task.
 - Activity Type and Activity Status must use configured values.
 - Direction must use the configured list when enabled.
 - Duration must be blank or a non-negative whole number.
-- Activity Date and Created Date must be valid dates; Activity Time must be a valid time when supplied.
+- Activity Date, Created Date and Last Updated Date must be valid dates; Activity Time must be a valid time when supplied.
+- Created Date must be retained as a fixed value. Last Updated Date must be on or after Created Date and refreshed by the controlled update workflow when a record is edited. Direct spreadsheet edits cannot reliably auto-stamp a date without macros or approved automation; otherwise the user must update it manually.
 - Outcome is recommended for Completed contact Activities and may be required by a client-configured activity type, but should not be forced for every Note or non-contact entry.
 - Planned and Cancelled Activities must not update Last Contact Date.
 - Invalid or missing relationship IDs must be flagged and excluded from affected summary calculations until corrected.
@@ -128,9 +132,10 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 - **Leads:** Lead ID links interaction history to the prospect. Completed qualifying contact Activities drive Last Contact Date.
 - **Customers:** Customer ID links interaction history to the current customer profile. Completed qualifying contact Activities drive Last Contact Date.
 - **Deals & Pipeline:** Deal ID connects an interaction to a specific opportunity. Stage changes and important deal decisions should be traceable as Activities when useful.
-- **Follow-ups & Tasks:** Tasks hold future actions, owners, due dates, priority and completion status. An Activity may be linked to the Task it resulted from only if a clear relationship field is added to the agreed Tasks design; do not assume or invent such a field in this specification.
+- **Follow-ups & Tasks:** Tasks hold future actions, owners, due dates, priority and completion status. Activity Task ID optionally links an interaction to the Task it completes or relates to. Stage 5 must decide whether each Task also stores an optional Completed Activity ID; avoid requiring duplicate two-way entry if one reliable link is sufficient.
 - **Reports and Dashboard:** Activity counts, completed contact volume, activity types, owner activity and contact recency may be summarized. Planned and Cancelled Activities must be separated from completed activity counts.
 - **Settings:** configurable Activity Types, whether each type counts as contact, Activity Status values, Direction values, Outcome values, owner list and persistent Activity ID counter.
+- **Privacy:** Activity Details and Outcome notes must contain only information necessary for business follow-up. Never store passwords, payment-card details, authentication codes or other credentials. Avoid unnecessary sensitive personal information and follow the client's data-handling and retention requirements.
 
 ## Usability and presentation
 
@@ -138,6 +143,7 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 - Keep the activity register as a standard Excel Table; do not use merged cells inside it.
 - Enable filters and sensible column widths; wrap Subject and Activity Details.
 - Use suitable formats for IDs, dates, time and duration.
+- Keep Created Date and Last Updated Date as fixed date values, not volatile formulas.
 - Freeze the table header and, where practical, Activity ID and Activity Date without making horizontal browsing difficult.
 - Visually distinguish editable fields from calculated/system-maintained fields using the shared workbook style system.
 - Use conditional formatting to distinguish Completed, Planned and Cancelled entries and highlight missing or invalid links. Formatting must not replace actual status values or validation.
@@ -145,6 +151,8 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 - Protect system-maintained fields without blocking normal data entry, filtering or sorting.
 - Test table expansion, sorting, filtering, date calculations and cross-sheet summaries in Excel. Record WPS compatibility separately.
 - Do not rely on unapproved macros or untested automation.
+- Allocate permanent Activity IDs through the shared persistent ID service or an approved controlled entry/import helper that reserves the next unused ID and writes it as a value. Never derive IDs from row numbers or volatile formulas. If users add records directly in Excel without the helper, provide and test a documented safe manual ID-allocation procedure; never reuse retired IDs.
+- Capture Created Date as a fixed value when a record is committed through the controlled entry/import workflow. Update Last Updated Date through that workflow on edits. Direct Excel edits without an approved helper require a manual Last Updated Date update; do not imply that ordinary macro-free formulas can reliably detect every edit.
 
 ## Import rules
 
@@ -158,6 +166,11 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 ## Acceptance checks before this sheet is considered complete
 
 1. A Completed Activity can be recorded against a Lead, a Customer or a Deal.
+2. An Activity may optionally link to a valid Task ID; the Task relationship is checked for consistency and Task ID alone cannot satisfy the required CRM-record link.
+3. Created Date is stored as a fixed value and does not change when the workbook recalculates.
+4. Last Updated Date is refreshed by the approved update workflow; direct edits without that helper are documented as requiring a manual date update.
+5. Activity IDs are permanent values allocated through the shared persistent allocator or documented safe fallback, never through row-derived or volatile formulas.
+6. Activity Details and Outcome notes follow the privacy rule: no credentials or payment-card details, and no unnecessary sensitive personal information.
 2. An Activity without at least one valid Lead ID, Customer ID or Deal ID is blocked.
 3. A Lead-linked Activity retains its Lead ID after conversion and can receive the correct Customer ID without creating a duplicate Activity.
 4. Activities linked to multiple records are accepted only when Lead, Customer and Deal relationships agree.
@@ -184,6 +197,6 @@ Activities are the source of truth for the Last Contact Date shown on Leads and 
 - **Follow-ups & Tasks:** future-action tracking remains separate from historical Activity records; do not duplicate tasks as completed interactions.
 - **Import & Validation:** ID, required-field, duplicate and relationship checks.
 - **Reports and Dashboard:** activity volumes and completed contact measures must distinguish Completed, Planned and Cancelled records.
-- **Modular CRM foundation:** activity fields, validation rules, activity-type metadata and contact-count mapping must be represented in shared schema/configuration modules rather than duplicated as hard-coded values in worksheet-generation code. Client-customizable Activity Types, status values, outcomes and owners must be driven from Settings/configuration.
+- **Modular CRM foundation:** activity fields, validation rules, activity-type metadata and contact-count mapping must be represented in shared schema/configuration modules rather than duplicated as hard-coded values in worksheet-generation code. Client-customizable Activity Types, status values, outcomes and owners must be driven from Settings/configuration. Task relationship validation and fixed-date/ID allocation must use shared services rather than worksheet-specific hard-coded logic.
 
 Do not implement cross-sheet formulas until dependent sheet structures and relationship rules are defined. This specification defines expected behaviour; it is not evidence that workbook implementation has passed these checks.
