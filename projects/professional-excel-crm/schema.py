@@ -37,6 +37,7 @@ class EntityDefinition:
     required_fields: tuple[str, ...]
     calculated_fields: tuple[str, ...] = ()
     system_managed_fields: tuple[str, ...] = ()
+    multi_user_required_fields: tuple[str, ...] = ()
     at_least_one_groups: tuple[tuple[str, ...], ...] = ()
     conditional_requirements: tuple[ConditionalRequirement, ...] = ()
 
@@ -137,6 +138,7 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         required_fields=("Task ID", "Task Title", "Task Type", "Task Status", "Priority",
                          "Created Date", "Last Updated Date"),
         system_managed_fields=("Task ID", "Created Date", "Last Updated Date", "Last Completed Date"),
+        multi_user_required_fields=("Assigned To",),
         conditional_requirements=(
             ConditionalRequirement("Task Type", at_least_one_fields=("Lead ID", "Customer ID", "Deal ID"),
                                    when_not_values=("Internal Action",)),
