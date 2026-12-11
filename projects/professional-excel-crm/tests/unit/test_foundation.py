@@ -464,6 +464,7 @@ class TestImportBatchWorkflow(unittest.TestCase):
         self.assertTrue(batch.requires_warning_review)
         self.assertEqual(batch.review_required_count, 1)
         self.assertEqual(batch.rows[0].status, "review_required")
+        self.assertFalse(batch.ready_for_confirmation)
 
     def test_batch_id_is_required_and_cannot_be_reused(self):
         missing = validate_import_batch({"leads": []}, batch_id="")
