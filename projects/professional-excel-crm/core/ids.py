@@ -513,16 +513,21 @@ class SQLiteIDRegistry:
         *,
         exclude_reserved: Mapping[str, str] | None = None,
     ) -> dict[str, dict[str, list[str]]]:
-        """Return registry context; optionally omit the current draft's own reservation."""
-        issued = self.list_issued_ids()
+        """Return a consistent registry snapshot for the shared validator."""
+        issued: dict[str, list[str]] = {key: [] for key in ID_PREFIXES}
         reserved: dict[str, list[str]] = {key: [] for key in ID_PREFIXES}
-        for entity_key in ID_PREFIXES:
-            with closing(self._connect()) as connection:
+        with closing(self._connect()) as connection:
+            connection.execute("BEGIN")
+            for entity_key in ID_PREFIXES:
                 rows = connection.execute(
-                    "SELECT record_id FROM issued_ids WHERE entity_key=? AND state='reserved' ORDER BY sequence",
+                    "SELECT record_id,state FROM issued_ids WHERE entity_key=? ORDER BY sequence",
                     (entity_key,),
                 ).fetchall()
-                reserved[entity_key] = [row["record_id"] for row in rows]
+                issued[entity_key] = [row["record_id"] for row in rows]
+                reserved[entity_key] = [
+                    row["record_id"] for row in rows if row["state"] == "reserved"
+                ]
+            connection.commit()
         for entity_key, record_id in (exclude_reserved or {}).items():
             self._entity_prefix(entity_key)
             canonical = record_id.strip().upper()
