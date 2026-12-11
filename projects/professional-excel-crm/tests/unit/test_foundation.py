@@ -555,5 +555,20 @@ class TestActivityDuplicateReview(unittest.TestCase):
             self.assertNotIn("possible_duplicate_activity",
                 {issue.code for issue in validate_record("activities", record, context=context)})
 
+class TestMultiUserFailClosedDefaults(unittest.TestCase):
+    def test_record_entry_requires_task_owner_by_default(self):
+        task = {"Task ID": "TASK-0200", "Task Title": "Call client", "Task Type": "Internal Action",
+                "Task Status": "To Do", "Priority": "High", "Created Date": "2026-05-01",
+                "Last Updated Date": "2026-05-01"}
+        result = validate_record_entry("tasks", task)
+        self.assertIn(("Assigned To", "required"), {(issue.field, issue.code) for issue in result.errors})
+
+    def test_record_entry_allows_unassigned_task_only_when_solo_mode_is_explicit(self):
+        task = {"Task ID": "TASK-0201", "Task Title": "Internal admin", "Task Type": "Internal Action",
+                "Task Status": "To Do", "Priority": "High", "Created Date": "2026-05-01",
+                "Last Updated Date": "2026-05-01"}
+        result = validate_record_entry("tasks", task, multi_user=False)
+        self.assertNotIn(("Assigned To", "required"), {(issue.field, issue.code) for issue in result.errors})
+
 if __name__ == "__main__":
     unittest.main()

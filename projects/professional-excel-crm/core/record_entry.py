@@ -117,7 +117,7 @@ def validate_record_entry(
     operation: str = "create",
     choices: Mapping[str, Any] | None = None,
     context: Mapping[str, Any] | None = None,
-    multi_user: bool = False,
+    multi_user: bool = True,
     date_format: str | None = None,
     today=None,
 ) -> RecordEntryResult:

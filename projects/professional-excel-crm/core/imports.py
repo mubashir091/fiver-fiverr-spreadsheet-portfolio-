@@ -145,7 +145,7 @@ def validate_import_batch(
     batch_id: str,
     context: Mapping[str, Any] | None = None,
     choices: Mapping[str, Mapping[str, Any]] | None = None,
-    multi_user_entities: Sequence[str] = (),
+    multi_user_entities: Sequence[str] = ("tasks",),
     date_format: str | None = None,
     today=None,
     acknowledged_warning_rows: Sequence[tuple[str, int]] = (),
