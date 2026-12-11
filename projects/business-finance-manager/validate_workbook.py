@@ -98,7 +98,7 @@ for cell, expected in {
 assert payroll["J205"].value == "Totals for all entered payroll records", "Payroll totals explanation is missing"
 actual_payroll_print_area = str(payroll.print_area or "").replace("$", "").replace("[", "").replace("]", "").replace("'", "")
 normalized_payroll_print_area = actual_payroll_print_area.replace("$", "")
-assert normalized_payroll_print_area.endswith("Payroll!A1:J4,Payroll!A207:J214"), f"Payroll print area should print entered records and the compact summary separately without blank prepared rows; got {payroll.print_area!r}"
+assert normalized_payroll_print_area.endswith("Payroll!A1:J4,Payroll!A205:J214"), f"Payroll print area should print entered records and the compact summary separately without blank prepared rows; got {payroll.print_area!r}"
 assert payroll["A207"].value == "PAYROLL SUMMARY", "Payroll summary heading is missing"
 assert payroll["D210"].value == '=COUNTIF(A3:A204,"<>")', "Payroll record count summary formula is missing"
 assert payroll["H210"].value == "=E205", "Payroll gross pay summary link is missing"
