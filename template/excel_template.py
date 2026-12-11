@@ -263,6 +263,11 @@ def create_excel_file(
                     "orientation": "landscape",
                     "repeat_rows": "1:1",
                 },
+                "Summary": {
+                    "orientation": "portrait",
+                    "fit_to_width": 1,
+                    "fit_to_height": 1,
+                },
             },
         )
 
