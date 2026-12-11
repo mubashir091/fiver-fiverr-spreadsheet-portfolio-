@@ -481,6 +481,12 @@ class TestImportBatchWorkflow(unittest.TestCase):
         self.assertEqual(batch.rows[0].status, "review_required")
         self.assertFalse(batch.ready_for_confirmation)
 
+        reviewed = validate_import_batch({"leads": [row]}, batch_id="BATCH-007",
+            context=self._context(), acknowledged_warning_rows=(("leads", 1),))
+        self.assertTrue(reviewed.ready_for_confirmation)
+        self.assertEqual(reviewed.rows[0].status, "ready")
+        self.assertEqual(reviewed.review_required_count, 0)
+
     def test_batch_id_is_required_and_cannot_be_reused(self):
         missing = validate_import_batch({"leads": []}, batch_id="", context=self._context())
         self.assertFalse(missing.is_valid)
