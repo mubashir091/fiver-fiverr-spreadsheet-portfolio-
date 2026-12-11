@@ -368,6 +368,16 @@ from core.imports import validate_import_batch
 
 
 class TestRecordEntryWorkflow(unittest.TestCase):
+    def _context(self, records=None, issued_ids=None):
+        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        context = {"records": {key: [] for key in entities},
+                   "issued_ids": {key: [] for key in entities}}
+        if records:
+            context["records"].update(records)
+        if issued_ids:
+            context["issued_ids"].update(issued_ids)
+        return context
+
     def _valid_lead(self):
         return {"Lead ID": "LEAD-0011", "Date Added": "2026-04-01", "Lead Source": "Referral",
                 "Status": "New", "Priority": "High", "Company": "Entry Example",
@@ -380,7 +390,7 @@ class TestRecordEntryWorkflow(unittest.TestCase):
 
     def test_create_and_update_share_rules_but_update_can_keep_existing_id(self):
         record = self._valid_lead()
-        context = {"records": {"leads": [record]}, "issued_ids": {"leads": ["LEAD-0011"]}}
+        context = self._context(records={"leads": [record]}, issued_ids={"leads": ["LEAD-0011"]})
         create = validate_record_entry("leads", record, context=context, operation="create")
         update = validate_record_entry("leads", record, context=context, operation="update")
         self.assertIn("duplicate_id", {issue.code for issue in create.errors})
@@ -390,10 +400,22 @@ class TestRecordEntryWorkflow(unittest.TestCase):
     def test_record_entry_exposes_warnings_without_turning_them_into_errors(self):
         record = self._valid_lead()
         record["Email"] = "not-an-email"
-        result = validate_record_entry("leads", record)
+        result = validate_record_entry("leads", record, context=self._context())
         self.assertTrue(result.is_valid)
         self.assertTrue(result.requires_warning_review)
         self.assertEqual(result.warnings[0].code, "invalid_email")
+
+    def test_update_cannot_change_or_invent_a_record_id(self):
+        record = self._valid_lead()
+        record["Lead ID"] = "LEAD-0099"
+        result = validate_record_entry("leads", record, operation="update", context=self._context())
+        self.assertIn("record_not_found", {issue.code for issue in result.errors})
+
+    def test_missing_context_blocks_a_potentially_unsafe_entry(self):
+        result = validate_record_entry("leads", self._valid_lead())
+        codes = {issue.code for issue in result.errors}
+        self.assertIn("incomplete_record_context", codes)
+        self.assertIn("incomplete_issued_registry", codes)
 
     def test_invalid_operation_is_rejected(self):
         with self.assertRaises(ValueError):
