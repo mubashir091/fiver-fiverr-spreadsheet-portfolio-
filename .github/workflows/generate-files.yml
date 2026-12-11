@@ -74,26 +74,26 @@ jobs:
           if-no-files-found: error
 
       - name: Test E-commerce workbook generation and input validation
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         working-directory: projects/ecommerce-data-management
         run: python -m unittest -v test_workbook.py
 
       - name: Generate E-commerce Data Management
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python projects/ecommerce-data-management/create_workbook.py
 
       - name: Export E-commerce Inventory Dashboard PDF
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: |
           mkdir -p projects/ecommerce-data-management/output
           libreoffice --headless --convert-to pdf --outdir projects/ecommerce-data-management/output projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx
 
       - name: Validate E-commerce Data Management outputs
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project ecommerce-data-management
 
       - name: Upload E-commerce Files
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: ecommerce-data-management-files
