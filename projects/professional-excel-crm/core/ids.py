@@ -1,14 +1,38 @@
-"""Permanent, row-independent CRM identifier helpers."""
+"""Permanent, row-independent CRM identifier helpers.
+
+The SQLite registry below is the controlled issuance prototype. The older
+next_record_id() helper is retained only for previews/tests; it is NOT a safe
+allocator because it has no durable memory of deleted or previously issued IDs.
+"""
+from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+import sqlite3
+from pathlib import Path
+from collections.abc import Iterable, Mapping
+from typing import Any
 
-from config import ID_NUMBER_WIDTH
+from config import ID_NUMBER_WIDTH, ID_PREFIXES
+
+
+class IDRegistryError(RuntimeError):
+    """Base error for persistent ID registry failures."""
+
+
+class InvalidRecordIDError(IDRegistryError, ValueError):
+    """An ID does not match the canonical entity prefix and sequence format."""
+
+
+class DuplicateRecordIDError(IDRegistryError):
+    """An ID has already been reserved, issued, imported or retired."""
+
+
+class ReservationStateError(IDRegistryError):
+    """A reservation cannot make the requested state transition."""
 
 
 def format_record_id(prefix: str, sequence: int, width: int = ID_NUMBER_WIDTH) -> str:
-    """Format an ID such as LED-0001 without using a worksheet row number."""
-
+    """Format a permanent ID such as LEAD-0001; width expands when needed."""
     clean_prefix = prefix.strip().upper()
     if not re.fullmatch(r"[A-Z][A-Z0-9]*", clean_prefix):
         raise ValueError("ID prefix must contain only letters and digits and start with a letter.")
@@ -20,8 +44,7 @@ def format_record_id(prefix: str, sequence: int, width: int = ID_NUMBER_WIDTH) -
 
 
 def generate_id_pool(prefix: str, capacity: int, start: int = 1, width: int = ID_NUMBER_WIDTH) -> list[str]:
-    """Create a fixed pool of ID values for preallocated CRM record rows."""
-
+    """Create a fixed pool for layout tests only; this does not issue IDs."""
     if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 0:
         raise ValueError("Capacity must be a non-negative integer.")
     if isinstance(start, bool) or not isinstance(start, int) or start < 1:
@@ -30,14 +53,13 @@ def generate_id_pool(prefix: str, capacity: int, start: int = 1, width: int = ID
 
 
 def next_record_id(existing_ids: Iterable[str], prefix: str, width: int = ID_NUMBER_WIDTH) -> str:
-    """Return the next sequence after the highest matching ID currently present.
+    """Return a preview candidate only; never use this as a production allocator.
 
-    Keep archived/inactive records in existing_ids. If an ID is manually erased
-    from the workbook and no backup exists, this helper cannot know it was retired.
+    This calculation sees only the supplied IDs. It cannot remember a deleted,
+    abandoned, imported-then-removed or otherwise retired ID.
     """
-
     clean_prefix = prefix.strip().upper()
-    pattern = re.compile(rf"^{re.escape(clean_prefix)}-(\d+)$")
+    pattern = re.compile(rf"^{re.escape(clean_prefix)}-(\\d+)$")
     highest = 0
     for value in existing_ids:
         if not isinstance(value, str):
@@ -50,7 +72,6 @@ def next_record_id(existing_ids: Iterable[str], prefix: str, width: int = ID_NUM
 
 def find_duplicate_ids(record_ids: Iterable[str]) -> set[str]:
     """Return duplicate nonblank IDs, case-insensitively."""
-
     seen: set[str] = set()
     duplicates: set[str] = set()
     for value in record_ids:
@@ -66,7 +87,6 @@ def find_duplicate_ids(record_ids: Iterable[str]) -> set[str]:
 
 def validate_id_pool(record_ids: Iterable[str], prefix: str, expected_count: int) -> list[str]:
     """Return pool problems; an empty list means the pool passed validation."""
-
     values = list(record_ids)
     problems: list[str] = []
     if len(values) != expected_count:
@@ -77,8 +97,307 @@ def validate_id_pool(record_ids: Iterable[str], prefix: str, expected_count: int
     clean_prefix = prefix.strip().upper()
     wrong_prefix = [
         value for value in values
-        if not isinstance(value, str) or not re.fullmatch(rf"{re.escape(clean_prefix)}-\d+", value)
+        if not isinstance(value, str) or not re.fullmatch(rf"{re.escape(clean_prefix)}-\\d+", value)
     ]
     if wrong_prefix:
         problems.append(f"{len(wrong_prefix)} IDs do not match the {clean_prefix}-NNNN pattern.")
     return problems
+
+
+class SQLiteIDRegistry:
+    """Transactional, persistent ID registry for a single authoritative workbook.
+
+    Keep the database sidecar with the workbook and back it up with the workbook.
+    SQLite serializes concurrent writers to the same database file. Do not place
+    this database on an unsupported network/sync filesystem or let users work
+    from independent copies; those scenarios need one centralized issuance
+    service. A reservation is durable before its ID is returned. Failed writes
+    consume an ID rather than making it reusable.
+    """
+
+    _SCHEMA_VERSION = "1"
+    _VALID_STATES = ("reserved", "issued", "imported", "abandoned")
+
+    def __init__(self, database_path: str | Path, *, timeout_seconds: float = 30.0):
+        self.database_path = Path(database_path)
+        if str(database_path).strip() in {"", ":memory:"}:
+            raise ValueError("A persistent database file path is required; in-memory registries are unsafe.")
+        if isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
+            raise ValueError("timeout_seconds must be positive.")
+        self.timeout_seconds = float(timeout_seconds)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(
+            str(self.database_path), timeout=self.timeout_seconds, isolation_level=None
+        )
+        connection.row_factory = sqlite3.Row
+        connection.execute(f"PRAGMA busy_timeout = {int(self.timeout_seconds * 1000)}")
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA synchronous = FULL")
+        return connection
+
+    def _initialize(self) -> None:
+        with self._connect() as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS registry_meta (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS entity_counters (
+                        entity_key TEXT PRIMARY KEY,
+                        next_sequence INTEGER NOT NULL CHECK(next_sequence >= 1)
+                    )
+                """)
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS issued_ids (
+                        entity_key TEXT NOT NULL,
+                        record_id TEXT NOT NULL,
+                        sequence INTEGER NOT NULL CHECK(sequence >= 1),
+                        state TEXT NOT NULL CHECK(state IN ('reserved','issued','imported','abandoned')),
+                        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        PRIMARY KEY(entity_key, record_id),
+                        UNIQUE(entity_key, sequence)
+                    )
+                """)
+                row = connection.execute(
+                    "SELECT value FROM registry_meta WHERE key='schema_version'"
+                ).fetchone()
+                if row and row["value"] != self._SCHEMA_VERSION:
+                    raise IDRegistryError("Unsupported ID registry schema version.")
+                connection.execute(
+                    "INSERT OR IGNORE INTO registry_meta(key,value) VALUES('schema_version',?)",
+                    (self._SCHEMA_VERSION,),
+                )
+                for entity_key in ID_PREFIXES:
+                    connection.execute(
+                        "INSERT OR IGNORE INTO entity_counters(entity_key,next_sequence) VALUES(?,1)",
+                        (entity_key,),
+                    )
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
+
+    @staticmethod
+    def _entity_prefix(entity_key: str) -> str:
+        try:
+            return ID_PREFIXES[entity_key]
+        except KeyError as exc:
+            raise ValueError(f"Unknown CRM entity: {entity_key!r}.") from exc
+
+    @classmethod
+    def _parse_id(cls, entity_key: str, record_id: str) -> int:
+        prefix = cls._entity_prefix(entity_key)
+        if not isinstance(record_id, str):
+            raise InvalidRecordIDError("Record ID must be text.")
+        match = re.fullmatch(rf"{re.escape(prefix)}-(\\d{{{ID_NUMBER_WIDTH},}})", record_id.strip().upper())
+        if not match or int(match.group(1)) < 1:
+            raise InvalidRecordIDError(
+                f"Record ID must match {prefix}-{('0' * (ID_NUMBER_WIDTH - 1))}1 or a higher sequence."
+            )
+        return int(match.group(1))
+
+    @staticmethod
+    def _advance_counter(connection: sqlite3.Connection, entity_key: str, sequence: int) -> None:
+        connection.execute(
+            """UPDATE entity_counters
+               SET next_sequence = CASE WHEN next_sequence < ? THEN ? ELSE next_sequence END
+               WHERE entity_key = ?""",
+            (sequence + 1, sequence + 1, entity_key),
+        )
+
+    def reserve_id(self, entity_key: str) -> str:
+        """Atomically reserve the next ID and durably record it before returning."""
+        prefix = self._entity_prefix(entity_key)
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                row = connection.execute(
+                    "SELECT next_sequence FROM entity_counters WHERE entity_key=?",
+                    (entity_key,),
+                ).fetchone()
+                sequence = int(row["next_sequence"])
+                record_id = format_record_id(prefix, sequence)
+                connection.execute(
+                    "INSERT INTO issued_ids(entity_key,record_id,sequence,state) VALUES(?,?,?,'reserved')",
+                    (entity_key, record_id, sequence),
+                )
+                self._advance_counter(connection, entity_key, sequence)
+                connection.commit()
+                return record_id
+            except Exception:
+                connection.rollback()
+                raise
+
+    def register_imported_id(self, entity_key: str, record_id: str) -> str:
+        """Permanently register a valid imported ID; duplicates are rejected."""
+        sequence = self._parse_id(entity_key, record_id)
+        canonical = record_id.strip().upper()
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                connection.execute(
+                    "INSERT INTO issued_ids(entity_key,record_id,sequence,state) VALUES(?,?,?,'imported')",
+                    (entity_key, canonical, sequence),
+                )
+                self._advance_counter(connection, entity_key, sequence)
+                connection.commit()
+                return canonical
+            except sqlite3.IntegrityError as exc:
+                connection.rollback()
+                raise DuplicateRecordIDError(
+                    f"{canonical} has already been reserved, issued, imported or retired."
+                ) from exc
+            except Exception:
+                connection.rollback()
+                raise
+
+    def bootstrap_existing_ids(self, records_by_entity: Mapping[str, Iterable[Mapping[str, Any]]]) -> int:
+        """One-time/idempotent migration of IDs already present in a workbook.
+
+        Existing IDs found in the persistent registry are accepted as already
+        known. Duplicate IDs within the supplied workbook are rejected. No
+        existing ID is rewritten. Run only against the authoritative workbook.
+        """
+        prepared: dict[str, list[tuple[str, int]]] = {}
+        for entity_key, records in records_by_entity.items():
+            prefix = self._entity_prefix(entity_key)
+            del prefix
+            definition_id = {
+                "leads": "Lead ID", "customers": "Customer ID", "deals": "Deal ID",
+                "activities": "Activity ID", "tasks": "Task ID", "sales_targets": "Target ID",
+            }[entity_key]
+            seen: set[str] = set()
+            prepared[entity_key] = []
+            for record in records:
+                record_id = record.get(definition_id, "")
+                if not isinstance(record_id, str) or not record_id.strip():
+                    continue
+                canonical = record_id.strip().upper()
+                sequence = self._parse_id(entity_key, canonical)
+                if canonical in seen:
+                    raise DuplicateRecordIDError(f"Duplicate {canonical} exists in the workbook.")
+                seen.add(canonical)
+                prepared[entity_key].append((canonical, sequence))
+
+        inserted = 0
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                for entity_key, ids in prepared.items():
+                    for record_id, sequence in ids:
+                        existing = connection.execute(
+                            "SELECT sequence FROM issued_ids WHERE entity_key=? AND record_id=?",
+                            (entity_key, record_id),
+                        ).fetchone()
+                        if existing:
+                            if int(existing["sequence"]) != sequence:
+                                raise IDRegistryError(f"Registry sequence mismatch for {record_id}.")
+                            continue
+                        connection.execute(
+                            "INSERT INTO issued_ids(entity_key,record_id,sequence,state) VALUES(?,?,?,'issued')",
+                            (entity_key, record_id, sequence),
+                        )
+                        self._advance_counter(connection, entity_key, sequence)
+                        inserted += 1
+                connection.commit()
+                return inserted
+            except Exception:
+                connection.rollback()
+                raise
+
+    def mark_issued(self, entity_key: str, record_id: str) -> None:
+        """Confirm that a previously reserved ID was written as a fixed value."""
+        self._transition(entity_key, record_id, expected="reserved", target="issued")
+
+    def abandon_reservation(self, entity_key: str, record_id: str) -> None:
+        """Retire an unused reservation permanently; never returns it to the pool."""
+        self._transition(entity_key, record_id, expected="reserved", target="abandoned")
+
+    def _transition(self, entity_key: str, record_id: str, *, expected: str, target: str) -> None:
+        canonical = record_id.strip().upper()
+        self._parse_id(entity_key, canonical)
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                cursor = connection.execute(
+                    """UPDATE issued_ids SET state=?, updated_at=CURRENT_TIMESTAMP
+                       WHERE entity_key=? AND record_id=? AND state=?""",
+                    (target, entity_key, canonical, expected),
+                )
+                if cursor.rowcount != 1:
+                    raise ReservationStateError(
+                        f"{canonical} must be in {expected!r} state before it can become {target!r}."
+                    )
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
+
+    def list_issued_ids(self, entity_key: str | None = None) -> list[str] | dict[str, list[str]]:
+        """Return every reserved, issued, imported and abandoned ID."""
+        with self._connect() as connection:
+            if entity_key is not None:
+                self._entity_prefix(entity_key)
+                rows = connection.execute(
+                    "SELECT record_id FROM issued_ids WHERE entity_key=? ORDER BY sequence",
+                    (entity_key,),
+                ).fetchall()
+                return [row["record_id"] for row in rows]
+            result: dict[str, list[str]] = {}
+            for key in ID_PREFIXES:
+                rows = connection.execute(
+                    "SELECT record_id FROM issued_ids WHERE entity_key=? ORDER BY sequence",
+                    (key,),
+                ).fetchall()
+                result[key] = [row["record_id"] for row in rows]
+            return result
+
+    def get_state(self, entity_key: str, record_id: str) -> str | None:
+        self._entity_prefix(entity_key)
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT state FROM issued_ids WHERE entity_key=? AND record_id=?",
+                (entity_key, record_id.strip().upper()),
+            ).fetchone()
+            return row["state"] if row else None
+
+    def next_sequence(self, entity_key: str) -> int:
+        self._entity_prefix(entity_key)
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT next_sequence FROM entity_counters WHERE entity_key=?",
+                (entity_key,),
+            ).fetchone()
+            return int(row["next_sequence"])
+
+    def validation_context(self) -> dict[str, dict[str, list[str]]]:
+        """Return the issued-ID registry in the shared validator's context shape."""
+        return {"issued_ids": self.list_issued_ids()}
+
+    def integrity_check(self) -> list[str]:
+        with self._connect() as connection:
+            rows = connection.execute("PRAGMA integrity_check").fetchall()
+            return [row[0] for row in rows]
+
+    def backup_to(self, backup_path: str | Path) -> Path:
+        """Create a transactionally consistent SQLite backup of the registry."""
+        target = Path(backup_path)
+        if target.resolve() == self.database_path.resolve():
+            raise ValueError("Backup path must differ from the active registry path.")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as source:
+            destination = sqlite3.connect(str(target))
+            try:
+                source.backup(destination)
+            finally:
+                destination.close()
+        return target
