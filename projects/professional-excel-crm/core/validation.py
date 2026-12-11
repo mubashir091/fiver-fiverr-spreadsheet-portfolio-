@@ -326,7 +326,7 @@ def validate_record(
     record_id = record.get(definition.id_header)
     if not is_blank(record_id):
         import re
-        if not re.fullmatch(re.escape(definition.id_prefix) + r"-\\d{4,}", str(record_id).strip(), re.IGNORECASE):
+        if not re.fullmatch(re.escape(definition.id_prefix) + r"-\d{4,}", str(record_id).strip(), re.IGNORECASE):
             _add_issue(issues, ValidationIssue(definition.id_header, "invalid_id",
                 f"{definition.id_header} must use the {definition.id_prefix}-0001 format."))
         if context:
