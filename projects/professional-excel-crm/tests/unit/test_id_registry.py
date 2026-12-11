@@ -91,24 +91,31 @@ class TestSQLiteIDRegistry(unittest.TestCase):
                     self.registry.register_imported_id("customers", value)
 
     def test_bootstrap_preserves_existing_ids_and_is_idempotent(self):
-        records = {
-            "leads": [{"Lead ID": "LEAD-0002"}, {"Lead ID": "LEAD-0012"}],
-            "customers": [{"Customer ID": "CUST-0004"}],
-        }
+        records = {key: [] for key in ENTITIES}
+        records["leads"] = [{"Lead ID": "LEAD-0002"}, {"Lead ID": "LEAD-0012"}]
+        records["customers"] = [{"Customer ID": "CUST-0004"}]
         self.assertEqual(self.registry.bootstrap_existing_ids(records), 3)
         self.assertEqual(self.registry.bootstrap_existing_ids(records), 0)
         self.assertEqual(self.registry.reserve_id("leads"), "LEAD-0013")
         self.assertEqual(self.registry.reserve_id("customers"), "CUST-0005")
 
     def test_bootstrap_rejects_duplicate_ids_in_source_workbook(self):
-        records = {"leads": [{"Lead ID": "LEAD-0001"}, {"Lead ID": "lead-0001"}]}
+        records = {key: [] for key in ENTITIES}
+        records["leads"] = [{"Lead ID": "LEAD-0001"}, {"Lead ID": "lead-0001"}]
         with self.assertRaises(DuplicateRecordIDError):
             self.registry.bootstrap_existing_ids(records)
         self.assertEqual(self.registry.list_issued_ids("leads"), [])
 
     def test_bootstrap_rejects_malformed_existing_ids(self):
         with self.assertRaises(InvalidRecordIDError):
-            self.registry.bootstrap_existing_ids({"leads": [{"Lead ID": "LEAD-01"}]})
+            self.registry.bootstrap_existing_ids({
+                **{key: [] for key in ENTITIES}, "leads": [{"Lead ID": "LEAD-01"}]
+            })
+
+    def test_bootstrap_rejects_incomplete_entity_snapshots(self):
+        with self.assertRaises(ValueError):
+            self.registry.bootstrap_existing_ids({"leads": []})
+        self.assertEqual(self.registry.list_issued_ids("leads"), [])
 
     def test_counters_are_independent_by_entity(self):
         self.assertEqual(self.registry.reserve_id("leads"), "LEAD-0001")
