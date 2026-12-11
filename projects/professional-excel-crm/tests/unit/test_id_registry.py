@@ -10,11 +10,23 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.styles import Protection
 
 from core.ids import (
+    DuplicateBatchIDError,
     DuplicateRecordIDError,
     InvalidRecordIDError,
     ReservationStateError,
     SQLiteIDRegistry,
     format_record_id,
+)
+from core.record_entry import (
+    reserve_record_entry_id,
+    confirm_record_entry_saved,
+    abandon_record_entry_id,
+    validate_record_entry,
+)
+from core.imports import (
+    build_import_validation_context,
+    validate_import_batch,
+    register_validated_import_batch,
 )
 
 
@@ -208,6 +220,110 @@ class TestWorkbookNativeReservationQueuePrototype(unittest.TestCase):
         reopened = load_workbook(self.path, data_only=True)
         self.assertEqual(reopened["Settings"]["C2"].value, "Available")
 
+
+
+
+class TestIDRegistryWorkflowConnections(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.registry = SQLiteIDRegistry(Path(self.temp_dir.name) / "workflow_ids.sqlite3")
+
+    @staticmethod
+    def _empty_records():
+        return {key: [] for key in ENTITIES}
+
+    @staticmethod
+    def _valid_lead(record_id, email=""):
+        return {
+            "Lead ID": record_id, "Date Added": "2026-04-01", "Lead Source": "Referral",
+            "Status": "New", "Priority": "High", "Company": "Registry Test Ltd",
+            "Email": email, "Last Updated Date": "2026-04-01",
+        }
+
+    def test_record_entry_reserves_fixed_id_validates_and_confirms_saved_record(self):
+        draft = reserve_record_entry_id("leads", {
+            "Date Added": "2026-04-01", "Lead Source": "Referral", "Status": "New",
+            "Priority": "High", "Company": "Registry Test Ltd", "Last Updated Date": "2026-04-01",
+        }, self.registry)
+        self.assertEqual(draft["Lead ID"], "LEAD-0001")
+        context = {"records": self._empty_records(), **self.registry.validation_context(
+            exclude_reserved={"leads": draft["Lead ID"]})}
+        result = validate_record_entry("leads", draft, context=context)
+        self.assertTrue(result.is_valid, result.errors)
+        confirm_record_entry_saved("leads", draft, self.registry)
+        self.assertEqual(self.registry.get_state("leads", "LEAD-0001"), "issued")
+        self.assertEqual(self.registry.reserve_id("leads"), "LEAD-0002")
+
+    def test_discarded_record_entry_reservation_is_retired_not_reused(self):
+        draft = reserve_record_entry_id("customers", {"Customer Type": "Business"}, self.registry)
+        abandon_record_entry_id("customers", draft, self.registry)
+        self.assertEqual(self.registry.get_state("customers", "CUST-0001"), "abandoned")
+        self.assertEqual(self.registry.reserve_id("customers"), "CUST-0002")
+
+    def test_new_record_entry_cannot_supply_its_own_id(self):
+        with self.assertRaises(ValueError):
+            reserve_record_entry_id("leads", {"Lead ID": "LEAD-0999"}, self.registry)
+
+    def test_import_validation_context_comes_from_persistent_registry(self):
+        context = build_import_validation_context(self._empty_records(), self.registry)
+        self.assertEqual(set(context["records"]), set(ENTITIES))
+        self.assertEqual(set(context["issued_ids"]), set(ENTITIES))
+        self.assertEqual(context["import_batch_ids"], [])
+
+    def test_confirmed_import_batch_registers_all_ids_atomically(self):
+        records = {"leads": [self._valid_lead("LEAD-0020")]}
+        batch = validate_import_batch(
+            records, batch_id="BATCH-REG-001",
+            context=build_import_validation_context(self._empty_records(), self.registry),
+        )
+        self.assertTrue(batch.ready_for_confirmation)
+        self.assertEqual(register_validated_import_batch(batch, self.registry), 1)
+        self.assertEqual(self.registry.get_state("leads", "LEAD-0020"), "imported")
+        self.assertEqual(self.registry.reserve_id("leads"), "LEAD-0021")
+        self.assertEqual(self.registry.list_import_batch_ids(), ["BATCH-REG-001"])
+
+    def test_same_import_batch_retry_is_idempotent_and_changed_content_is_blocked(self):
+        records = {"leads": [self._valid_lead("LEAD-0030")]}
+        self.assertEqual(self.registry.register_imported_ids_batch("BATCH-REG-002", records), 1)
+        self.assertEqual(self.registry.register_imported_ids_batch("BATCH-REG-002", records), 0)
+        changed = {"leads": [dict(records["leads"][0], Company="Changed Ltd")]}
+        with self.assertRaises(DuplicateBatchIDError):
+            self.registry.register_imported_ids_batch("BATCH-REG-002", changed)
+        self.assertEqual(self.registry.list_issued_ids("leads"), ["LEAD-0030"])
+
+    def test_import_batch_registration_rolls_back_every_id_on_duplicate(self):
+        self.registry.register_imported_id("leads", "LEAD-0041")
+        records = {"leads": [
+            self._valid_lead("LEAD-0040"),
+            self._valid_lead("LEAD-0041"),
+        ]}
+        with self.assertRaises(DuplicateRecordIDError):
+            self.registry.register_imported_ids_batch("BATCH-REG-003", records)
+        self.assertEqual(self.registry.list_issued_ids("leads"), ["LEAD-0041"])
+        self.assertEqual(self.registry.list_import_batch_ids(), [])
+
+    def test_import_batch_duplicate_within_batch_rolls_back_every_id(self):
+        record = self._valid_lead("LEAD-0050")
+        with self.assertRaises(DuplicateRecordIDError):
+            self.registry.register_imported_ids_batch(
+                "BATCH-REG-004", {"leads": [record, dict(record)]}
+            )
+        self.assertEqual(self.registry.list_issued_ids("leads"), [])
+        self.assertEqual(self.registry.list_import_batch_ids(), [])
+
+    def test_import_adapter_requires_validation_and_warning_acknowledgement(self):
+        record = self._valid_lead("LEAD-0060", email="not-an-email")
+        context = build_import_validation_context(self._empty_records(), self.registry)
+        unreviewed = validate_import_batch({"leads": [record]}, batch_id="BATCH-REG-005", context=context)
+        with self.assertRaises(ValueError):
+            register_validated_import_batch(unreviewed, self.registry)
+        reviewed = validate_import_batch(
+            {"leads": [record]}, batch_id="BATCH-REG-005", context=context,
+            acknowledged_warning_rows=(("leads", 1),),
+        )
+        self.assertTrue(reviewed.ready_for_confirmation)
+        self.assertEqual(register_validated_import_batch(reviewed, self.registry), 1)
 
 if __name__ == "__main__":
     unittest.main()
