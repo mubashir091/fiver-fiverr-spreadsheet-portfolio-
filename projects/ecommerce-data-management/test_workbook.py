@@ -69,6 +69,19 @@ class EcommerceWorkbookTests(unittest.TestCase):
                 len(check["Product Catalogue"].data_validations.dataValidation), 2
             )
             self.assertEqual(check["Product Catalogue"].freeze_panes, "A5")
+            self.assertEqual(check["Dashboard"].print_area, ["'Dashboard'!$A$1:$H$33"])
+            self.assertEqual(check["Dashboard"].page_setup.orientation, "landscape")
+            self.assertEqual(check["Dashboard"].page_setup.fitToWidth, 1)
+            self.assertEqual(check["Dashboard"].page_setup.fitToHeight, 1)
+            self.assertEqual(check["Dashboard"]._charts[0].anchor._from.row, 16)
+            for sheet_name in ("Product Catalogue", "Inventory Tracker"):
+                sheet = check[sheet_name]
+                self.assertEqual(sheet.page_setup.orientation, "landscape")
+                self.assertEqual(sheet.page_setup.fitToWidth, 1)
+                self.assertEqual(sheet.page_setup.fitToHeight, 0)
+                self.assertEqual(sheet.print_title_rows, "$1:$4")
+            self.assertEqual(check["Instructions"].print_area, ["'Instructions'!$A$1:$B$11"])
+            self.assertEqual(check["Instructions"].page_setup.fitToHeight, 1)
             check.close()
 
 
