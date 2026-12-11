@@ -241,3 +241,46 @@ class TestSharedRecordValidation(unittest.TestCase):
         match = next(x for x in validate_record("leads", record, context=context) if x.code == "possible_duplicate")
         self.assertEqual(match.severity, "warning")
         self.assertIn("LEAD-0001", match.message)
+
+
+class TestValidationIntegrity(unittest.TestCase):
+    def test_record_id_format_duplicate_and_registry_are_enforced(self):
+        context = {"records": {"leads": [{"Lead ID": "LEAD-0001"}]},
+                   "issued_ids": {"leads": ["LEAD-0001", "LEAD-0002"]}}
+        invalid = validate_record("leads", {"Lead ID": "LEAD-1"}, context=context)
+        self.assertIn(("Lead ID", "invalid_id"), {(x.field, x.code) for x in invalid})
+        duplicate = validate_record("leads", {"Lead ID": "LEAD-0001"}, context=context)
+        duplicate_codes = {(x.field, x.code) for x in duplicate}
+        self.assertIn(("Lead ID", "duplicate_id"), duplicate_codes)
+        self.assertIn(("Lead ID", "already_issued_id"), duplicate_codes)
+        reused = validate_record("leads", {"Lead ID": "LEAD-0002"}, context=context)
+        self.assertIn(("Lead ID", "already_issued_id"), {(x.field, x.code) for x in reused})
+        update = validate_record("leads", {"Lead ID": "LEAD-0001"}, context=context, allow_existing_id=True)
+        self.assertNotIn(("Lead ID", "duplicate_id"), {(x.field, x.code) for x in update})
+
+    def test_activity_must_match_its_linked_deal_relationships(self):
+        context = {"records": {
+            "leads": [{"Lead ID": "LEAD-0001", "Customer ID": ""}, {"Lead ID": "LEAD-0002", "Customer ID": ""}],
+            "customers": [], "tasks": [],
+            "deals": [{"Deal ID": "DEAL-0001", "Lead ID": "LEAD-0001", "Customer ID": ""}],
+            "activities": [],
+        }}
+        record = {"Activity ID": "ACT-0001", "Activity Date": "2026-01-01", "Activity Type": "Call",
+                  "Subject": "Call", "Activity Status": "Completed", "Lead ID": "LEAD-0002",
+                  "Deal ID": "DEAL-0001", "Created Date": "2026-01-01", "Last Updated Date": "2026-01-01"}
+        codes = {(x.field, x.code) for x in validate_record("activities", record, context=context)}
+        self.assertIn(("Lead ID", "inconsistent_relationship"), codes)
+
+    def test_completion_activity_must_be_completed_and_link_back(self):
+        context = {"records": {
+            "leads": [{"Lead ID": "LEAD-0001"}], "customers": [], "deals": [],
+            "activities": [{"Activity ID": "ACT-0001", "Activity Status": "Planned",
+                            "Task ID": "TASK-0009", "Lead ID": "LEAD-0001"}],
+            "tasks": [],
+        }}
+        task = {"Task ID": "TASK-0009", "Task Title": "Follow up", "Task Type": "Follow-up",
+                "Task Status": "Completed", "Priority": "High", "Created Date": "2026-01-01",
+                "Last Updated Date": "2026-01-01", "Lead ID": "LEAD-0001",
+                "Completion Activity ID": "ACT-0001"}
+        codes = {(x.field, x.code) for x in validate_record("tasks", task, context=context)}
+        self.assertIn(("Completion Activity ID", "activity_not_completed"), codes)
