@@ -62,3 +62,7 @@ Do not claim a feature is verified until the relevant test or inspection has act
 ## Scope notes
 
 This is a practical small-business CRM, not a complete enterprise CRM platform. Avoid unnecessary integrations, macros, external services or complex infrastructure unless a demonstrated client need justifies them.
+
+## Implementation location
+
+The approved product specifications and decisions live in `projects/customer-relationship-management/`. The Python implementation package, shared foundation modules, workbook generators and automated tests live in `projects/professional-excel-crm/`. The implementation must follow the approved specifications. See [the modular architecture and foundation plan](specs/00-modular-architecture.md).
