@@ -327,6 +327,34 @@ data_ws.freeze_panes = "A2"
 
 add_table(data_ws, "SalesTable")
 
+# Subtle visual cue: blue-tinted input columns, green-tinted calculated columns.
+# Apply to all prepared rows so the distinction remains clear as users add records.
+for col in range(1, 11):
+    for row_num in range(2, MAX_DATA_ROWS + 2):
+        data_ws.cell(row_num, col).fill = fill("F3F7FC")
+for col in range(11, 16):
+    for row_num in range(2, MAX_DATA_ROWS + 2):
+        data_ws.cell(row_num, col).fill = fill("F1F7EE")
+for col in range(1, 11):
+    data_ws.cell(1, col).fill = fill(BLUE)
+for col in range(11, 16):
+    data_ws.cell(1, col).fill = fill("548235")
+
+# Default print/export includes the currently populated records only.
+# The Excel table and formulas still retain the complete 2,000-row capacity.
+data_ws.sheet_properties.pageSetUpPr.fitToPage = True
+data_ws.page_setup.orientation = "landscape"
+data_ws.page_setup.paperSize = data_ws.PAPERSIZE_A4
+data_ws.page_setup.fitToWidth = 1
+data_ws.page_setup.fitToHeight = 0
+data_ws.page_margins.left = 0.25
+data_ws.page_margins.right = 0.25
+data_ws.page_margins.top = 0.4
+data_ws.page_margins.bottom = 0.4
+data_ws.print_area = f"A1:O{len(sales) + 1}"
+data_ws.print_title_rows = "1:1"
+data_ws.print_options.horizontalCentered = True
+
 
 # =========================================================
 # DROPDOWN LISTS AND NAMED RANGES
@@ -422,7 +450,7 @@ filter_labels = {
     "C4": "End Date",
     "E4": "Product",
     "G4": "Region",
-    "A6": "Sales Representative"
+    "A6": "Sales Rep"
 }
 
 for cell_ref, label in filter_labels.items():
@@ -1164,7 +1192,7 @@ instructions = [
     
     [
         "New Data",
-        "Enter new records in the next blank row on Sales Data (up to 2,000 rows). Calculated columns are pre-filled.",
+        "Enter new records in the next blank row on Sales Data (up to 2,000 rows). Columns A:J are inputs; K:O are calculated. The default print area covers the current sample rows; expand it to the last populated row before printing additional records.",
     ],
     [
         "New Categories",
