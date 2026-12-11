@@ -100,3 +100,333 @@ def find_duplicate_values(
         else:
             seen.add(normalized)
     return duplicates
+
+# Stable workflow choices. Client-configurable lists are supplied by Settings.
+DEFAULT_WORKFLOW_CHOICES = {
+    "Status": ("New", "Contacted", "Qualified", "Unqualified", "Converted", "Lost"),
+    "Customer Type": ("Individual", "Business"),
+    "Customer Status": ("Active", "Inactive", "On Hold"),
+    "Deal Stage": ("Discovery", "Qualified", "Proposal", "Negotiation", "Closed Won", "Closed Lost"),
+    "Activity Status": ("Completed", "Planned", "Cancelled"),
+    "Task Status": ("To Do", "In Progress", "Waiting", "Completed", "Cancelled"),
+}
+
+_DATE_FIELDS = {
+    "leads": ("Date Added", "Conversion Date", "Last Contact Date", "Next Follow-up Date", "Last Updated Date"),
+    "customers": ("Date Added", "Customer Since", "Last Contact Date", "Next Follow-up Date", "Last Updated Date"),
+    "deals": ("Date Created", "Expected Close Date", "Actual Close Date", "Last Updated Date"),
+    "activities": ("Activity Date", "Created Date", "Last Updated Date"),
+    "tasks": ("Created Date", "Due Date", "Last Completed Date", "Reminder Date", "Last Updated Date"),
+    "sales_targets": ("Period Start Date", "Period End Date", "Last Updated Date"),
+}
+
+
+def _parse_date(value: Any, date_format: str | None = None):
+    from datetime import date, datetime
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        if date_format:
+            try:
+                return datetime.strptime(value.strip(), date_format).date()
+            except ValueError:
+                return None
+        return None
+
+
+def _parse_time(value: Any) -> bool:
+    from datetime import datetime, time
+    if isinstance(value, (datetime, time)):
+        return True
+    if not isinstance(value, str) or not value.strip():
+        return False
+    return any(_valid_time_pattern(value.strip(), fmt) for fmt in ("%H:%M", "%H:%M:%S"))
+
+
+def _valid_time_pattern(value: str, pattern: str) -> bool:
+    from datetime import datetime
+    try:
+        datetime.strptime(value, pattern)
+        return True
+    except ValueError:
+        return False
+
+
+def _records(context: Mapping[str, Any] | None, entity_key: str):
+    if not context:
+        return None
+    source = context.get("records", context)
+    if not isinstance(source, Mapping) or entity_key not in source:
+        return None
+    rows = source[entity_key]
+    return list(rows.values()) if isinstance(rows, Mapping) else list(rows or ())
+
+
+def _find_record(context: Mapping[str, Any] | None, entity_key: str, record_id: Any):
+    if is_blank(record_id):
+        return None
+    from schema import get_entity_definition
+    rows = _records(context, entity_key)
+    if rows is None:
+        return None
+    header = get_entity_definition(entity_key).id_header
+    wanted = str(record_id).strip().casefold()
+    return next((row for row in rows if str(row.get(header, "")).strip().casefold() == wanted), None)
+
+
+def _add_issue(issues: list[ValidationIssue], issue: ValidationIssue):
+    if not any(x.field == issue.field and x.code == issue.code for x in issues):
+        issues.append(issue)
+
+
+def _rule_active(rule, record: Mapping[str, Any]) -> bool:
+    value = record.get(rule.when_field)
+    if is_blank(value):
+        return False
+    normalized = str(value).strip().casefold()
+    if rule.when_values and normalized not in {x.casefold() for x in rule.when_values}:
+        return False
+    if rule.when_not_values and normalized in {x.casefold() for x in rule.when_not_values}:
+        return False
+    return not rule.when_present or not is_blank(value)
+
+
+def _validate_relationships(entity_key: str, record: Mapping[str, Any],
+                            context: Mapping[str, Any]) -> list[ValidationIssue]:
+    issues = []
+    links = {
+        "leads": (("Customer ID", "customers"),),
+        "customers": (("Origin Lead ID", "leads"),),
+        "deals": (("Lead ID", "leads"), ("Customer ID", "customers")),
+        "activities": (("Lead ID", "leads"), ("Customer ID", "customers"),
+                       ("Deal ID", "deals"), ("Task ID", "tasks")),
+        "tasks": (("Lead ID", "leads"), ("Customer ID", "customers"),
+                  ("Deal ID", "deals"), ("Completion Activity ID", "activities")),
+    }
+    for field, target in links.get(entity_key, ()):
+        value = record.get(field)
+        if not is_blank(value) and _records(context, target) is not None and _find_record(context, target, value) is None:
+            _add_issue(issues, ValidationIssue(field, "invalid_relationship",
+                f"{field} does not match an existing {target.replace('_', ' ')} record."))
+
+    if entity_key == "activities" and not is_blank(record.get("Task ID")):
+        task = _find_record(context, "tasks", record.get("Task ID"))
+        if task:
+            related = ("Lead ID", "Customer ID", "Deal ID")
+            task_links = {f: str(task.get(f)).strip().casefold() for f in related if not is_blank(task.get(f))}
+            activity_links = {f: str(record.get(f)).strip().casefold() for f in related if not is_blank(record.get(f))}
+            if task_links and not any(activity_links.get(f) == value for f, value in task_links.items()):
+                _add_issue(issues, ValidationIssue("Task ID", "inconsistent_relationship",
+                    "The Activity must share at least one Lead, Customer or Deal link with its Task."))
+
+    if entity_key == "tasks" and not is_blank(record.get("Completion Activity ID")):
+        activity = _find_record(context, "activities", record.get("Completion Activity ID"))
+        if activity:
+            if str(activity.get("Activity Status", "")).strip() != "Completed":
+                _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_not_completed",
+                    "Completion Activity ID must point to a Completed Activity."))
+            if str(activity.get("Task ID", "")).strip().casefold() != str(record.get("Task ID", "")).strip().casefold():
+                _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_task_mismatch",
+                    "The completion Activity must link back to this Task through its Task ID."))
+
+    if entity_key == "deals" and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
+        lead = _find_record(context, "leads", record.get("Lead ID"))
+        if lead and not is_blank(lead.get("Customer ID")):
+            if str(lead.get("Customer ID")).strip().casefold() != str(record.get("Customer ID")).strip().casefold():
+                _add_issue(issues, ValidationIssue("Customer ID", "inconsistent_relationship",
+                    "The Deal Customer ID conflicts with the Customer linked to its Lead."))
+    return issues
+
+
+def _validate_duplicates(entity_key: str, record: Mapping[str, Any],
+                          context: Mapping[str, Any] | None) -> list[ValidationIssue]:
+    rows = _records(context, entity_key)
+    if rows is None:
+        return []
+    from schema import get_entity_definition
+    id_field = get_entity_definition(entity_key).id_header
+    current_id = str(record.get(id_field, "")).strip().casefold()
+    issues = []
+    for field, normalizer in (("Email", normalize_email), ("Phone", normalize_phone)):
+        value = normalizer(record.get(field))
+        if value:
+            for other in rows:
+                if str(other.get(id_field, "")).strip().casefold() == current_id:
+                    continue
+                if normalizer(other.get(field)) == value:
+                    _add_issue(issues, ValidationIssue(field, "possible_duplicate",
+                        f"{field} matches existing record {other.get(id_field, '(ID unavailable)')}.", "warning"))
+                    break
+    if entity_key in ("leads", "customers"):
+        name = " ".join(str(record.get(f, "")).strip().casefold()
+                        for f in ("First Name", "Last Name") if not is_blank(record.get(f)))
+        company = str(record.get("Company", "")).strip().casefold()
+        if company:
+            for other in rows:
+                if str(other.get(id_field, "")).strip().casefold() == current_id:
+                    continue
+                if str(other.get("Company", "")).strip().casefold() != company:
+                    continue
+                other_name = " ".join(str(other.get(f, "")).strip().casefold()
+                                      for f in ("First Name", "Last Name") if not is_blank(other.get(f)))
+                if (name and name == other_name) or (not name and not other_name):
+                    _add_issue(issues, ValidationIssue("Company", "possible_duplicate",
+                        f"Name/company may match existing record {other.get(id_field, '(ID unavailable)')}.", "warning"))
+                    break
+    return issues
+
+
+def validate_record(
+    entity_key: str,
+    record: Mapping[str, Any],
+    *,
+    choices: Mapping[str, Iterable[str]] | None = None,
+    context: Mapping[str, Any] | None = None,
+    multi_user: bool = False,
+    date_format: str | None = None,
+    today=None,
+) -> list[ValidationIssue]:
+    """Run shared schema, field, duplicate and optional relationship validation.
+
+    Context uses a records mapping keyed by entity name. Dropdown values come
+    from Settings through choices; omitted configurable lists are not guessed.
+    """
+    from datetime import date
+    from schema import get_entity_definition
+
+    definition = get_entity_definition(entity_key)
+    issues = validate_required_fields(record, definition.required_fields)
+    if multi_user:
+        issues.extend(validate_required_fields(record, definition.multi_user_required_fields))
+
+    for group in definition.at_least_one_groups:
+        if all(is_blank(record.get(f)) for f in group):
+            _add_issue(issues, ValidationIssue(group[0], "at_least_one_required",
+                f"At least one of these fields is required: {', '.join(group)}."))
+
+    for rule in definition.conditional_requirements:
+        if not _rule_active(rule, record):
+            continue
+        issues.extend(validate_required_fields(record, rule.required_fields))
+        if rule.at_least_one_fields and all(is_blank(record.get(f)) for f in rule.at_least_one_fields):
+            _add_issue(issues, ValidationIssue(rule.at_least_one_fields[0], "at_least_one_required",
+                f"At least one of these fields is required: {', '.join(rule.at_least_one_fields)}."))
+        for field in rule.forbidden_fields:
+            if not is_blank(record.get(field)):
+                _add_issue(issues, ValidationIssue(field, "field_not_allowed",
+                    f"{field} must be blank for {rule.when_field} = {record.get(rule.when_field)}."))
+
+    workflow_choices = dict(DEFAULT_WORKFLOW_CHOICES)
+    if choices:
+        workflow_choices.update(choices)
+    required = set(definition.required_fields)
+    for field, allowed in workflow_choices.items():
+        if field in definition.columns:
+            issues.extend(validate_choice(record.get(field), field, allowed, allow_blank=field not in required))
+
+    for field in _DATE_FIELDS.get(entity_key, ()):
+        if not is_blank(record.get(field)) and _parse_date(record.get(field), date_format) is None:
+            _add_issue(issues, ValidationIssue(field, "invalid_date",
+                f"{field} must be a valid date; use ISO YYYY-MM-DD or supply an explicit date format."))
+
+    numeric_rules = {
+        "leads": {"Estimated Value": "non_negative"},
+        "deals": {"Deal Value": "non_negative"},
+        "activities": {"Duration (Minutes)": "integer"},
+        "sales_targets": {"Sales Target": "positive", "Won Deals Target": "positive_integer"},
+    }
+    for field, rule in numeric_rules.get(entity_key, {}).items():
+        value = record.get(field)
+        if rule == "non_negative":
+            issues.extend(validate_non_negative_number(value, field))
+        elif rule == "integer":
+            issues.extend(validate_non_negative_number(value, field, must_be_integer=True))
+        elif rule in ("positive", "positive_integer"):
+            issues.extend(validate_non_negative_number(value, field, allow_blank=False,
+                                                       must_be_integer=rule == "positive_integer"))
+            if not is_blank(value):
+                try:
+                    if Decimal(str(value).strip()) == 0:
+                        _add_issue(issues, ValidationIssue(field, "must_be_positive", f"{field} must be greater than zero."))
+                except (InvalidOperation, ValueError, AttributeError):
+                    pass
+
+    if "Email" in definition.columns:
+        issues.extend(validate_email_format(record.get("Email")))
+    if "Website" in definition.columns and not is_blank(record.get("Website")):
+        from urllib.parse import urlparse
+        raw = str(record.get("Website")).strip()
+        parsed = urlparse(raw if "://" in raw else "https://" + raw)
+        if not parsed.hostname or "." not in parsed.hostname:
+            _add_issue(issues, ValidationIssue("Website", "unusual_website",
+                "Website does not look like a complete web address; review it.", "warning"))
+    if "Phone" in definition.columns and not is_blank(record.get("Phone")) and not isinstance(record.get("Phone"), str):
+        _add_issue(issues, ValidationIssue("Phone", "phone_should_be_text",
+            "Phone should be stored as text to preserve leading zeroes and country codes.", "warning"))
+
+    if entity_key == "activities":
+        if not is_blank(record.get("Activity Time")) and not _parse_time(record.get("Activity Time")):
+            _add_issue(issues, ValidationIssue("Activity Time", "invalid_time", "Activity Time must use HH:MM or HH:MM:SS."))
+        activity_date = _parse_date(record.get("Activity Date"), date_format)
+        current_day = today or date.today()
+        status = str(record.get("Activity Status", "")).strip()
+        if activity_date and status == "Completed" and activity_date > current_day:
+            _add_issue(issues, ValidationIssue("Activity Date", "future_completed_activity",
+                "A Completed Activity has a future date; review it.", "warning"))
+        if activity_date and status == "Planned" and activity_date < current_day:
+            _add_issue(issues, ValidationIssue("Activity Date", "past_planned_activity",
+                "A Planned Activity has a past date; review its status or date.", "warning"))
+        created = _parse_date(record.get("Created Date"), date_format)
+        updated = _parse_date(record.get("Last Updated Date"), date_format)
+        if created and updated and updated < created:
+            _add_issue(issues, ValidationIssue("Last Updated Date", "date_before_created",
+                "Last Updated Date cannot be earlier than Created Date."))
+
+    if entity_key == "tasks":
+        if not is_blank(record.get("Due Time")) and not _parse_time(record.get("Due Time")):
+            _add_issue(issues, ValidationIssue("Due Time", "invalid_time", "Due Time must use HH:MM or HH:MM:SS."))
+        if str(record.get("Task Status", "")).strip() in ("To Do", "In Progress", "Waiting") and is_blank(record.get("Due Date")):
+            _add_issue(issues, ValidationIssue("Due Date", "open_task_undated",
+                "This open Task has no Due Date; add one if it needs a scheduled deadline.", "warning"))
+
+    if entity_key == "deals":
+        created = _parse_date(record.get("Date Created"), date_format)
+        expected = _parse_date(record.get("Expected Close Date"), date_format)
+        if created and expected and expected < created:
+            _add_issue(issues, ValidationIssue("Expected Close Date", "expected_before_created",
+                "Expected Close Date is earlier than Date Created; review it.", "warning"))
+
+    if entity_key == "sales_targets":
+        start = _parse_date(record.get("Period Start Date"), date_format)
+        end = _parse_date(record.get("Period End Date"), date_format)
+        if start and end:
+            if start > end:
+                _add_issue(issues, ValidationIssue("Period End Date", "invalid_period_range",
+                    "Period End Date must be on or after Period Start Date."))
+            else:
+                period = str(record.get("Period Type", "")).strip()
+                expected = None
+                if period == "Monthly":
+                    from calendar import monthrange
+                    expected = (start.replace(day=1), start.replace(day=monthrange(start.year, start.month)[1]))
+                elif period == "Quarterly":
+                    from calendar import monthrange
+                    month = ((start.month - 1) // 3) * 3 + 1
+                    expected = (start.replace(month=month, day=1),
+                                start.replace(month=month + 2, day=monthrange(start.year, month + 2)[1]))
+                elif period == "Annual":
+                    expected = (start.replace(month=1, day=1), start.replace(month=12, day=31))
+                if expected and (start, end) != expected:
+                    _add_issue(issues, ValidationIssue("Period Start Date", "period_type_mismatch",
+                        f"{period} dates must match the full calendar period."))
+
+    if context:
+        issues.extend(_validate_relationships(entity_key, record, context))
+        issues.extend(_validate_duplicates(entity_key, record, context))
+    return issues
