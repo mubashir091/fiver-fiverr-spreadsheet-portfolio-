@@ -285,6 +285,28 @@ def _validate_duplicates(entity_key: str, record: Mapping[str, Any],
                     _add_issue(issues, ValidationIssue(field, "possible_duplicate",
                         f"{field} matches existing record {other.get(id_field, '(ID unavailable)')}.", "warning"))
                     break
+    if entity_key == "activities":
+        activity_date = str(record.get("Activity Date", "")).strip()
+        activity_type = str(record.get("Activity Type", "")).strip().casefold()
+        subject = " ".join(str(record.get("Subject", "")).split()).casefold()
+        related_fields = ("Lead ID", "Customer ID", "Deal ID")
+        if activity_date and activity_type and subject and any(not is_blank(record.get(field)) for field in related_fields):
+            for other in rows:
+                if str(other.get(id_field, "")).strip().casefold() == current_id:
+                    continue
+                same_related_record = any(
+                    not is_blank(record.get(field))
+                    and str(record.get(field)).strip().casefold() == str(other.get(field, "")).strip().casefold()
+                    for field in related_fields
+                )
+                other_subject = " ".join(str(other.get("Subject", "")).split()).casefold()
+                if (same_related_record
+                        and activity_date == str(other.get("Activity Date", "")).strip()
+                        and activity_type == str(other.get("Activity Type", "")).strip().casefold()
+                        and subject == other_subject):
+                    _add_issue(issues, ValidationIssue("Subject", "possible_duplicate_activity",
+                        f"Activity may match existing record {other.get(id_field, "(ID unavailable)")}; review before saving.", "warning"))
+                    break
     if entity_key in ("leads", "customers"):
         name = " ".join(str(record.get(f, "")).strip().casefold()
                         for f in ("First Name", "Last Name") if not is_blank(record.get(f)))
