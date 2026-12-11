@@ -60,7 +60,7 @@ def next_record_id(existing_ids: Iterable[str], prefix: str, width: int = ID_NUM
     abandoned, imported-then-removed or otherwise retired ID.
     """
     clean_prefix = prefix.strip().upper()
-    pattern = re.compile(rf"^{re.escape(clean_prefix)}-(\\d+)$")
+    pattern = re.compile(rf"^{re.escape(clean_prefix)}-(\d+)$")
     highest = 0
     for value in existing_ids:
         if not isinstance(value, str):
@@ -98,7 +98,7 @@ def validate_id_pool(record_ids: Iterable[str], prefix: str, expected_count: int
     clean_prefix = prefix.strip().upper()
     wrong_prefix = [
         value for value in values
-        if not isinstance(value, str) or not re.fullmatch(rf"{re.escape(clean_prefix)}-\\d+", value)
+        if not isinstance(value, str) or not re.fullmatch(rf"{re.escape(clean_prefix)}-\d+", value)
     ]
     if wrong_prefix:
         problems.append(f"{len(wrong_prefix)} IDs do not match the {clean_prefix}-NNNN pattern.")
@@ -197,7 +197,7 @@ class SQLiteIDRegistry:
         prefix = cls._entity_prefix(entity_key)
         if not isinstance(record_id, str):
             raise InvalidRecordIDError("Record ID must be text.")
-        match = re.fullmatch(rf"{re.escape(prefix)}-(\\d{{{ID_NUMBER_WIDTH},}})", record_id.strip().upper())
+        match = re.fullmatch(rf"{re.escape(prefix)}-(\d{{{ID_NUMBER_WIDTH},}})", record_id.strip().upper())
         if not match or int(match.group(1)) < 1:
             raise InvalidRecordIDError(
                 f"Record ID must match {prefix}-{('0' * (ID_NUMBER_WIDTH - 1))}1 or a higher sequence."
