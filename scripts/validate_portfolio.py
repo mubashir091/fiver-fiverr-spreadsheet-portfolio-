@@ -53,6 +53,13 @@ def validate(project):
                     raise AssertionError(f"{sheet_name} must print in landscape.")
             if len(workbook["Cleaned Data"].tables) != 1 or len(workbook["Raw Data"].tables) != 1:
                 raise AssertionError("Raw and cleaned records must remain structured Excel tables.")
+            summary = workbook["Summary"]
+            if summary.print_area != "'Summary'!$A$1:$B$15":
+                raise AssertionError("Summary must print the complete A1:B15 report area.")
+            if summary.page_setup.orientation != "portrait":
+                raise AssertionError("Summary must use portrait print orientation.")
+            if summary.page_setup.fitToWidth != 1 or summary.page_setup.fitToHeight != 1:
+                raise AssertionError("Summary must fit on one page.")
         finally:
             workbook.close()
         require_file(ROOT / "output/Excel/customer_database_validation.csv")
