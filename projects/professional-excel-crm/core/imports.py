@@ -1,0 +1,154 @@
+"""Batch import validation adapter over the shared record validator.
+
+This module stages no data and commits no records. It validates staged rows
+against existing records and the other rows in the same batch, producing a
+preview-ready result for a separate confirmation/commit workflow.
+"""
+from dataclasses import dataclass
+from typing import Any, Mapping, Sequence
+
+from core.validation import ValidationIssue, is_blank, validate_record
+from schema import get_entity_definition
+
+
+@dataclass(frozen=True)
+class ImportRowResult:
+    entity_key: str
+    row_number: int
+    record: Mapping[str, Any]
+    issues: tuple[ValidationIssue, ...]
+
+    @property
+    def errors(self) -> tuple[ValidationIssue, ...]:
+        return tuple(issue for issue in self.issues if issue.severity == "error")
+
+    @property
+    def warnings(self) -> tuple[ValidationIssue, ...]:
+        return tuple(issue for issue in self.issues if issue.severity == "warning")
+
+    @property
+    def status(self) -> str:
+        if self.errors:
+            return "rejected"
+        if self.warnings:
+            return "review_required"
+        return "ready"
+
+
+@dataclass(frozen=True)
+class ImportBatchResult:
+    batch_id: str
+    rows: tuple[ImportRowResult, ...]
+    batch_issues: tuple[ValidationIssue, ...] = ()
+
+    @property
+    def rejected_count(self) -> int:
+        return sum(row.status == "rejected" for row in self.rows)
+
+    @property
+    def review_required_count(self) -> int:
+        return sum(row.status == "review_required" for row in self.rows)
+
+    @property
+    def ready_count(self) -> int:
+        return sum(row.status == "ready" for row in self.rows)
+
+    @property
+    def row_count(self) -> int:
+        return len(self.rows)
+
+    @property
+    def is_valid(self) -> bool:
+        return not self.batch_issues and self.rejected_count == 0
+
+    @property
+    def requires_warning_review(self) -> bool:
+        return self.review_required_count > 0
+
+    @property
+    def ready_for_confirmation(self) -> bool:
+        """Validation passed; explicit user confirmation is still required."""
+        return self.is_valid
+
+
+def _existing_records(context: Mapping[str, Any] | None) -> dict[str, list[Mapping[str, Any]]]:
+    if not context:
+        return {}
+    source = context.get("records", context)
+    if not isinstance(source, Mapping):
+        return {}
+    result: dict[str, list[Mapping[str, Any]]] = {}
+    for entity_key, rows in source.items():
+        if entity_key not in {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}:
+            continue
+        result[entity_key] = list(rows.values()) if isinstance(rows, Mapping) else list(rows or ())
+    return result
+
+
+def validate_import_batch(
+    staged_records: Mapping[str, Sequence[Mapping[str, Any]]],
+    *,
+    batch_id: str,
+    context: Mapping[str, Any] | None = None,
+    choices: Mapping[str, Mapping[str, Any]] | None = None,
+    multi_user_entities: Sequence[str] = (),
+    date_format: str | None = None,
+    today=None,
+) -> ImportBatchResult:
+    """Validate a complete staged batch using validate_record for every row.
+
+    staged_records maps canonical entity keys to row sequences. Existing records,
+    staged records from all entities, and the issued-ID registry are passed into
+    the shared validator. The current staged row is excluded from its own
+    duplicate/relationship context. No IDs are allocated and no records commit.
+    """
+    batch_issues: list[ValidationIssue] = []
+    if is_blank(batch_id):
+        batch_issues.append(ValidationIssue("Batch ID", "required", "A unique Batch ID is required."))
+    elif context and str(batch_id).strip().casefold() in {
+        str(value).strip().casefold() for value in context.get("import_batch_ids", ())
+    }:
+        batch_issues.append(ValidationIssue("Batch ID", "duplicate_batch_id",
+            f"Batch ID {batch_id} has already been used."))
+
+    for entity_key, rows in staged_records.items():
+        get_entity_definition(entity_key)
+        if isinstance(rows, (str, bytes)) or not isinstance(rows, Sequence):
+            raise TypeError(f"Staged rows for {entity_key!r} must be a sequence of record mappings.")
+
+    existing = _existing_records(context)
+    staged = {key: list(rows) for key, rows in staged_records.items()}
+    combined = {key: list(rows) for key, rows in existing.items()}
+    for key, rows in staged.items():
+        combined.setdefault(key, []).extend(rows)
+
+    rows_out: list[ImportRowResult] = []
+    for entity_key, records in staged.items():
+        entity_choices = (choices or {}).get(entity_key)
+        for index, record in enumerate(records, start=1):
+            if not isinstance(record, Mapping):
+                issue = ValidationIssue("*", "invalid_record", "Each staged row must be a field-to-value mapping.")
+                rows_out.append(ImportRowResult(entity_key, index, {}, (issue,)))
+                continue
+
+            row_context = dict(context or {})
+            row_context["records"] = {
+                key: [
+                    candidate for candidate in values
+                    if not (key == entity_key and candidate is record)
+                ]
+                for key, values in combined.items()
+            }
+            issues = validate_record(
+                entity_key,
+                record,
+                choices=entity_choices,
+                context=row_context,
+                multi_user=entity_key in multi_user_entities,
+                date_format=date_format,
+                today=today,
+            )
+            rows_out.append(ImportRowResult(entity_key, index, record, tuple(issues)))
+
+    return ImportBatchResult(str(batch_id).strip() if not is_blank(batch_id) else "", tuple(rows_out),
+                             tuple(batch_issues))
