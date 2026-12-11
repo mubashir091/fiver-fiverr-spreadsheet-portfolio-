@@ -41,6 +41,28 @@ class RecordEntryResult:
 
 
 
+def build_record_entry_validation_context(
+    existing_records: Mapping[str, list[Mapping[str, Any]]],
+    registry: SQLiteIDRegistry,
+    *,
+    reserved_entity: str | None = None,
+    reserved_record_id: str | None = None,
+) -> dict[str, Any]:
+    """Build complete record-entry context from current records and the registry."""
+    missing = set(_ENTITY_KEYS) - set(existing_records)
+    if missing:
+        raise ValueError("Existing record snapshots are missing: " + ", ".join(sorted(missing)) + ".")
+    excluded = {}
+    if reserved_entity is not None or reserved_record_id is not None:
+        if not reserved_entity or not reserved_record_id:
+            raise ValueError("Both reserved_entity and reserved_record_id must be supplied together.")
+        excluded[reserved_entity] = reserved_record_id
+    return {
+        "records": {key: list(existing_records[key]) for key in _ENTITY_KEYS},
+        **registry.validation_context(exclude_reserved=excluded),
+    }
+
+
 def reserve_record_entry_id(
     entity_key: str,
     record: Mapping[str, Any],
@@ -155,5 +177,11 @@ def validate_record_entry(
         if not found:
             issues.append(ValidationIssue(definition.id_header, "record_not_found",
                 "An update must retain the ID of an existing record; the supplied ID was not found."))
+        issued_for_entity = registry_source.get(entity_key, ()) if isinstance(registry_source, Mapping) else ()
+        if str(record_id).strip().upper() not in {
+            str(value).strip().upper() for value in (issued_for_entity or ())
+        }:
+            issues.append(ValidationIssue(definition.id_header, "id_missing_from_registry",
+                "The existing record ID is missing from the permanent registry; reconcile the registry before editing."))
 
     return RecordEntryResult(entity_key, operation, tuple(issues))
