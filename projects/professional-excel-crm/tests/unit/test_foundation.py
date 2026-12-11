@@ -388,6 +388,7 @@ class TestRecordEntryWorkflow(unittest.TestCase):
     def test_create_and_update_share_rules_but_update_can_keep_existing_id(self):
         record = self._valid_lead()
         context = self._context(records={"leads": [record]}, issued_ids={"leads": ["LEAD-0011"]})
+        context["reserved_ids"] = {"leads": ["LEAD-0011"]}
         create = validate_record_entry("leads", record, context=context, operation="create")
         update = validate_record_entry("leads", record, context=context, operation="update")
         self.assertIn("duplicate_id", {issue.code for issue in create.errors})
@@ -397,7 +398,9 @@ class TestRecordEntryWorkflow(unittest.TestCase):
     def test_record_entry_exposes_warnings_without_turning_them_into_errors(self):
         record = self._valid_lead()
         record["Email"] = "not-an-email"
-        result = validate_record_entry("leads", record, context=self._context())
+        context = self._context()
+        context["reserved_ids"] = {"leads": ["LEAD-0011"]}
+        result = validate_record_entry("leads", record, context=context)
         self.assertTrue(result.is_valid)
         self.assertTrue(result.requires_warning_review)
         self.assertEqual(result.warnings[0].code, "invalid_email")
