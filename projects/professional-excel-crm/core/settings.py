@@ -574,6 +574,7 @@ def resolve_target_owner_identity(
     *,
     as_of: date,
     scope_choices: Mapping[str, str] | None = None,
+    require_active: bool = True,
 ) -> TargetOwnerResolution:
     """Resolve a Sales Target's display selection to a stable workspace ID."""
     if not _text(workspace_id):
@@ -593,11 +594,11 @@ def resolve_target_owner_identity(
 
     if scope == "individual":
         owner_id, issue = resolve_workspace_owner_id(
-            workspace_id, owner_value, owners, as_of=as_of, require_active=True
+            workspace_id, owner_value, owners, as_of=as_of, require_active=require_active
         )
     else:
         owner_id, issue = resolve_workspace_team_id(
-            workspace_id, owner_value, teams, require_active=True
+            workspace_id, owner_value, teams, require_active=require_active
         )
     if issue:
         return TargetOwnerResolution(None, scope, issue)
