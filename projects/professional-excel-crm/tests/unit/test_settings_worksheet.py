@@ -53,7 +53,7 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         stages = self.result["tables"]["tblDealStages"]
         self.assertEqual([ws.cell(r, 2).value for r in range(stages[1], stages[2] + 1)],
                          ["Discovery", "Qualified", "Proposal", "Negotiation", "Closed Won", "Closed Lost"])
-        self.assertEqual(ws["B1"].value, "CRM SETTINGS")
+        self.assertEqual(ws["A1"].value, "CRM SETTINGS")
         self.assertNotIn("Lead Type", [ws.cell(r, c).value for r in range(1, ws.max_row + 1)
                                         for c in range(1, ws.max_column + 1)])
 
