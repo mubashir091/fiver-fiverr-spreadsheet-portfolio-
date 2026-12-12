@@ -169,3 +169,29 @@ The first actual CRM worksheet using the verified reusable Data Entry family is 
 This is the worksheet layout and input-validation stage, not a complete live Sales Targets workflow. Actual Won Sales, Actual Won Deals, achievement, remaining targets and status remain blank until the Deals worksheet and closure-time owner/team attribution source are integrated. Owner/team selection will then resolve through the stable Settings identities. Do not replace these calculations with manual inputs or simplistic formulas that ignore closure history. The existing pure Sales Target service remains the calculation source of truth.
 
 Native Excel Desktop/Web behavior and WPS compatibility have not yet been verified. The review PDF was rendered with LibreOffice 26.2.7.3. Keep this work on `crm-foundation`; `main` remains untouched.
+
+
+## Leads worksheet layout milestone — 12 December 2026
+
+- Added `workbook/leads_sheet.py` with the approved 21-column Leads register and structured Excel Table `tblLeads`.
+- Added a separate quick-intake panel above the register. It is a presentation scaffold only; it does not submit records or issue IDs.
+- Integrated the reusable Data Entry template with a configurable start row so the intake panel remains separate from the filterable register.
+- Applied editable-input, calculated-field and system-managed-field styling; protected system/calculated columns; date, dropdown, non-negative value, minimum identity, Lost Reason and Converted-state validations; and semantic status/overdue formatting.
+- Added a review generator and included Leads workbook/PDF generation in the CRM foundation workflow.
+- The A3 landscape PDF uses a compact 21-column layout. The actual PDF was visually inspected after LibreOffice rendering; the intake panel, register, field legend and implementation note fit on one page without obvious clipping.
+
+### Verification — GitHub Actions Run 227
+
+- [CRM Foundation Run 227](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49016231008) completed successfully on `crm-foundation`.
+- Python compilation passed; **270/270 unit tests passed**.
+- Reusable template-family, Sales Targets and Leads review workbooks generated successfully; LibreOffice PDF rendering and artifact upload passed.
+- Inspected the actual Leads XLSX: one Leads sheet, 21 columns, table `tblLeads` at `A13:U38`, freeze pane `A14`, 14 data validations, protected system/calculated columns and editable input cells.
+- Inspected the actual one-page A3 landscape PDF. This verifies the LibreOffice-rendered review copy, not Excel Desktop/Web or WPS behavior.
+
+### Deliberate implementation boundary
+
+This milestone is the Leads worksheet layout and validation scaffold, not a complete operational Leads workflow. Permanent central ID allocation, saving from the intake panel, duplicate-match review, controlled Lead-to-Customer conversion, Settings-backed live dropdowns, Last Contact Date and Next Follow-up Date remain unimplemented. Those depend on the central CRM service and the Customers, Activities and Tasks workflows. Do not advertise these functions as live until their end-to-end behavior is implemented and tested.
+
+### Next staged work
+
+Build the Customers worksheet using the approved specification and reusable Data Entry template. Verify it independently before moving to Deals & Pipeline and closure-time Owner/Team attribution.
