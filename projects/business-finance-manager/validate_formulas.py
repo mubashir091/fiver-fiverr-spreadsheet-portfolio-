@@ -104,7 +104,7 @@ def run_payment_scenario(temp_root):
 def set_journal_bank_scenario(path):
     wb = load_workbook(path)
     journal = wb["Journal"]
-    for row in range(17, 22):
+    for row in range(17, 27):
         for col in range(1, 7):
             journal.cell(row, col).value = None
     journal_rows = [
@@ -194,6 +194,10 @@ def set_inventory_cogs_scenario(path, category="All", sales_category="Sales", in
     for row_number, movement in enumerate(movements, start=5):
         for col, value in enumerate(movement, start=1):
             inv.cell(row_number, col).value = value
+    payroll = wb["Payroll"]
+    for row in range(3, 205):
+        for col in range(1, 7):
+            payroll.cell(row, col).value = None
     tx = wb["Transactions"]
     for row in range(3, 1005):
         for col in range(1, 8):
@@ -408,6 +412,20 @@ def run_scenario(temp_root, name, movements, checks):
                     f"{name}: {sheet_name}!{cell_ref} expected {expected!r}, got {actual!r}"
                 )
 
+        if name == "editable_current_value":
+            expected_summary = {
+                "A3": "TOTAL REMAINING QTY: 150 units",
+                "D3": "TOTAL STOCK VALUE: USD 1,130.00",
+                "G3": "TOTAL COGS: USD 290.00",
+                "J3": "VALIDATION: ALL CLEAR",
+            }
+            for cell_ref, expected in expected_summary.items():
+                actual = inventory[cell_ref].value
+                if actual != expected:
+                    raise AssertionError(
+                        f"editable_current_value: Inventory!{cell_ref} expected {expected!r}, got {actual!r}"
+                    )
+
         if name == "oversell_recovery":
             net_stock_value = sum(
                 (inventory.cell(row, 12).value or 0)
@@ -430,6 +448,103 @@ def run_scenario(temp_root, name, movements, checks):
         wb.close()
 
 
+def run_sample_reconciliation_scenario(temp_root):
+    scenario_dir = temp_root / "sample_reconciliation"
+    scenario_dir.mkdir()
+    recalculated = recalculate_with_libreoffice(
+        SOURCE, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        checks = [
+            ("Dashboard", "A7", 12400.0),
+            ("Dashboard", "D7", 8600.0),
+            ("Dashboard", "G7", 3596.6666667),
+            ("Dashboard", "J7", 0.0),
+            ("Dashboard", "A10", 0.0),
+            ("Dashboard", "D10", 4750.0),
+            ("Dashboard", "G10", 1240.0),
+            ("Dashboard", "A13", 203.3333333),
+            ("Inventory", "M8", 1126.6666667),
+            ("Inventory", "M9", 90.0),
+            ("Profit & Loss", "C3", 4300.0),
+            ("Profit & Loss", "E3", -1100.0),
+            ("Profit & Loss", "C4", 4300.0),
+            ("Profit & Loss", "E4", 4696.6666667),
+            ("Cash Flow", "D3", 4175.0),
+            ("Cash Flow", "F3", 4025.0),
+            ("Cash Flow", "D4", 5595.0),
+            ("Cash Flow", "F4", 7630.0),
+            ("Monthly Budget", "D5", 2500.0),
+            ("Monthly Budget", "D12", 2500.0),
+            ("Tax", "B5", 3200.0),
+            ("Tax", "B6", 9200.0),
+            ("Tax", "H5", 320.0),
+            ("Tax", "H6", 920.0),
+            ("Journal", "E505", 32243.3333333),
+            ("Journal", "F505", 32243.3333333),
+        ]
+        for sheet_name, cell_ref, expected in checks:
+            actual = wb[sheet_name][cell_ref].value
+            if actual is None or abs(float(actual) - expected) > 0.01:
+                raise AssertionError(
+                    f"Sample reconciliation: {sheet_name}!{cell_ref} expected {expected}, got {actual!r}"
+                )
+        summary_checks = {
+            "A3": "TOTAL REMAINING QTY: 160 units",
+            "D3": "TOTAL STOCK VALUE: USD 1,216.67",
+            "G3": "TOTAL COGS: USD 203.33",
+            "J3": "VALIDATION: ALL CLEAR",
+        }
+        for cell_ref, expected in summary_checks.items():
+            actual = wb["Inventory"][cell_ref].value
+            if actual != expected:
+                raise AssertionError(
+                    f"Sample inventory summary: Inventory!{cell_ref} expected {expected!r}, got {actual!r}"
+                )
+        if wb["Journal"]["H505"].value != "BALANCED":
+            raise AssertionError("Sample Journal must remain balanced after all manual sample postings.")
+        for row_number in range(5, 15):
+            if wb["Reconciliation"].cell(row_number, 5).value != "OK":
+                raise AssertionError(
+                    f"Sample reconciliation row {row_number} expected OK, got {wb['Reconciliation'].cell(row_number, 5).value!r}"
+                )
+        if wb["Reconciliation"]["D16"].value != "ALL CHECKS PASS":
+            raise AssertionError(
+                f"Overall reconciliation expected ALL CHECKS PASS, got {wb['Reconciliation']['D16'].value!r}"
+            )
+    finally:
+        wb.close()
+
+
+def run_dashboard_period_filter_scenario(temp_root):
+    scenario_dir = temp_root / "dashboard_period_filters"
+    scenario_dir.mkdir()
+    input_path = scenario_dir / SOURCE.name
+    shutil.copy2(SOURCE, input_path)
+    wb = load_workbook(input_path)
+    wb["Dashboard"]["B4"] = date(2026, 1, 1)
+    wb["Dashboard"]["D4"] = date(2026, 1, 31)
+    wb.calculation.fullCalcOnLoad = True
+    wb.calculation.forceFullCalc = True
+    wb.calculation.calcMode = "auto"
+    wb.save(input_path)
+    wb.close()
+    recalculated = recalculate_with_libreoffice(
+        input_path, scenario_dir / "recalculated", scenario_dir / "lo-profile"
+    )
+    wb = load_workbook(recalculated, data_only=True, read_only=True)
+    try:
+        for cell_ref, expected in (("A7", 3200.0), ("D7", 4300.0), ("G7", -1100.0), ("D10", 2375.0), ("G10", 320.0), ("A13", 0.0)):
+            actual = wb["Dashboard"][cell_ref].value
+            if actual is None or abs(float(actual) - expected) > 0.01:
+                raise AssertionError(
+                    f"January Dashboard filter: {cell_ref} expected {expected}, got {actual!r}"
+                )
+    finally:
+        wb.close()
+
+
 def main():
     if not SOURCE.is_file():
         raise FileNotFoundError(f"Workbook not found: {SOURCE}. Run generate.py and apply_input_safeguards.py first.")
@@ -437,6 +552,26 @@ def main():
         raise RuntimeError("LibreOffice is required for this formula-recalculation check.")
 
     scenarios = [
+        (
+            "editable_current_value",
+            [
+                (date(2026, 1, 2), "SKU-001", "Widget", "Purchase", 100, 8),
+                (date(2026, 1, 4), "SKU-002", "Cable", "Purchase", 40, 3),
+                (date(2026, 2, 2), "SKU-001", "Widget", "Purchase", 50, 10),
+                (date(2026, 2, 2), "SKU-001", "Widget", "Sale", 30, 0),
+                (date(2026, 2, 2), "SKU-002", "Cable", "Sale", 10, 0),
+            ],
+            [
+                ("Inventory", "M8", 1040.0),
+                ("Inventory", "M9", 90.0),
+                ("Dashboard", "G7", 3510.0),
+                ("Dashboard", "J10", 1130.0),
+                ("Dashboard", "A13", 290.0),
+                ("Dashboard", "D37", 290.0),
+                ("Profit & Loss", "D4", 290.0),
+                ("Profit & Loss", "E4", 4610.0),
+            ],
+        ),
         (
             "weighted_average",
             [
@@ -452,6 +587,7 @@ def main():
                 ("Inventory", "K5", "OK"),
                 ("Inventory", "K6", "OK"),
                 ("Inventory", "K7", "OK"),
+                ("Inventory", "M7", 45.0),
             ],
         ),
         (
@@ -468,6 +604,7 @@ def main():
                 ("Inventory", "L7", 20.0),
                 ("Inventory", "I7", 2.0),
                 ("Inventory", "J7", 10.0),
+                ("Inventory", "M7", 20.0),
             ],
         ),
         (
@@ -482,6 +619,7 @@ def main():
                 ("Inventory", "I7", 18.0),
                 ("Inventory", "J7", 3.1111111111),
                 ("Inventory", "L7", 40.0),
+                ("Inventory", "M7", 56.0),
                 ("Dashboard", "J10", 56.0),
             ],
         ),
@@ -559,13 +697,15 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="finance-formula-check-") as directory:
         temp_root = Path(directory)
+        run_sample_reconciliation_scenario(temp_root)
+        run_dashboard_period_filter_scenario(temp_root)
         for name, movements, checks in scenarios:
             run_scenario(temp_root, name, movements, checks)
         run_payment_scenario(temp_root)
         run_journal_bank_scenario(temp_root)
         run_inventory_cogs_scenario(temp_root)
 
-    print("Finance formula checks passed: inventory costing and COGS integration, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
+    print("Finance formula checks passed: reconciled sample registers, payroll/P&L/budget/cash-flow integration, linked tax base, inventory costing and COGS integration, Receivables/Payables edge cases, journal debit/credit validation and bank statement amount/reference checks.")
 
 
 if __name__ == "__main__":

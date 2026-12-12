@@ -11,40 +11,29 @@ from openpyxl.styles import (
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
+from design_system import (
+    PALETTE, add_table as add_design_table, apply_workbook_theme, setup_sheet,
+    style_header, style_title,
+)
+
 
 # ==========================================
 # PROFESSIONAL EXCEL FORMATTING
 # ==========================================
 
-HEADER_COLOR = "1F4E78"
-WHITE = "FFFFFF"
-LIGHT_BLUE = "D9EAF7"
-DARK_TEXT = "243447"
+HEADER_COLOR = PALETTE["blue"]
+WHITE = PALETTE["white"]
+LIGHT_BLUE = PALETTE["pale_blue"]
+DARK_TEXT = PALETTE["ink"]
 
 
 def format_worksheet(ws):
 
-    # Header formatting
+    # Shared portfolio styling for data-table sheets.
     for cell in ws[1]:
+        style_header(cell)
 
-        cell.font = Font(
-            bold=True,
-            color=WHITE,
-            size=11
-        )
-
-        cell.fill = PatternFill(
-            start_color=HEADER_COLOR,
-            end_color=HEADER_COLOR,
-            fill_type="solid"
-        )
-
-        cell.alignment = Alignment(
-            horizontal="center",
-            vertical="center"
-        )
-
-    ws.row_dimensions[1].height = 25
+    ws.row_dimensions[1].height = 28
 
     # Column widths
     for column_cells in ws.columns:
@@ -63,8 +52,8 @@ def format_worksheet(ws):
             40
         )
 
-    # Navigation
-    ws.freeze_panes = "A2"
+    # Shared worksheet defaults preserve the selected freeze-pane position.
+    setup_sheet(ws, freeze="A2", zoom=90, tab_color=PALETTE["blue"])
 
     # Filter
     if ws.max_row > 1:
@@ -74,9 +63,17 @@ def format_worksheet(ws):
     for row in ws.iter_rows(min_row=2):
 
         for cell in row:
-            cell.alignment = Alignment(
-                vertical="center"
-            )
+            cell.alignment = Alignment(vertical="center")
+
+    # Validation messages must remain fully readable in Excel and print/PDF.
+    if ws.title == "Validation Report":
+        widths = {"A": 12, "B": 22, "C": 32, "D": 16, "E": 18, "F": 58}
+        for column, width in widths.items():
+            ws.column_dimensions[column].width = width
+        for row in range(2, ws.max_row + 1):
+            message = str(ws.cell(row, 6).value or "")
+            ws.cell(row, 6).alignment = Alignment(vertical="center", wrap_text=True)
+            ws.row_dimensions[row].height = max(24, 15 * ((len(message) + 57) // 58))
 
 
 def add_excel_table(ws, table_name):
@@ -84,22 +81,7 @@ def add_excel_table(ws, table_name):
     if ws.max_row < 2 or ws.max_column < 1:
         return
 
-    table = Table(
-        displayName=table_name,
-        ref=ws.dimensions
-    )
-
-    style = TableStyleInfo(
-        name="TableStyleMedium2",
-        showFirstColumn=False,
-        showLastColumn=False,
-        showRowStripes=True,
-        showColumnStripes=False
-    )
-
-    table.tableStyleInfo = style
-
-    ws.add_table(table)
+    return add_design_table(ws, table_name, ws.dimensions)
 
 
 def write_dataframe(writer, dataframe, sheet_name, table_name):
@@ -147,39 +129,14 @@ def create_summary_sheet(writer, summary):
 
     title = ws["A1"]
 
-    title.font = Font(
-        bold=True,
-        color=WHITE,
-        size=15
-    )
-
-    title.fill = PatternFill(
-        start_color=HEADER_COLOR,
-        end_color=HEADER_COLOR,
-        fill_type="solid"
-    )
-
-    title.alignment = Alignment(
-        horizontal="center",
-        vertical="center"
-    )
+    style_title(title, font_size=15, alignment="center")
 
     ws.row_dimensions[1].height = 35
 
     ws.append(["Metric", "Result"])
 
     for cell in ws[2]:
-
-        cell.font = Font(
-            bold=True,
-            color=WHITE
-        )
-
-        cell.fill = PatternFill(
-            start_color=HEADER_COLOR,
-            end_color=HEADER_COLOR,
-            fill_type="solid"
-        )
+        style_header(cell)
 
     for label, value in summary.items():
 
@@ -192,7 +149,13 @@ def create_summary_sheet(writer, summary):
     for row in range(3, ws.max_row + 1):
 
         ws.cell(row, 1).font = Font(
+            name="Aptos",
             bold=True,
+            color=DARK_TEXT
+        )
+
+        ws.cell(row, 2).font = Font(
+            name="Aptos",
             color=DARK_TEXT
         )
 
@@ -210,10 +173,10 @@ def create_summary_sheet(writer, summary):
                     fill_type="solid"
                 )
 
-    ws.column_dimensions["A"].width = 35
+    ws.column_dimensions["A"].width = 42
     ws.column_dimensions["B"].width = 22
 
-    ws.freeze_panes = "A3"
+    setup_sheet(ws, freeze="A3", zoom=90, tab_color=PALETTE["teal"])
 
 
 # ==========================================
@@ -285,6 +248,27 @@ def create_excel_file(
         create_summary_sheet(
             writer,
             summary
+        )
+
+        # Apply shared workbook defaults after project-specific formatting.
+        # Existing freeze panes, values, formulas and validation remain intact.
+        apply_workbook_theme(
+            writer.book,
+            data_sheets=("Raw Data", "Cleaned Data", "Validation Report"),
+            report_sheets=("Summary",),
+            print_settings={
+                "Raw Data": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Cleaned Data": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Validation Report": {
+                    "orientation": "landscape",
+                    "repeat_rows": "1:1",
+                },
+                "Summary": {
+                    "orientation": "portrait",
+                    "fit_to_width": 1,
+                    "fit_to_height": 1,
+                },
+            },
         )
 
         # Set active sheet

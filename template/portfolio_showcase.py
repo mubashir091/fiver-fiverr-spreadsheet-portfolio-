@@ -274,7 +274,7 @@ def create_portfolio_showcase(summary, output_path):
         ["Name", " JOHN smith ", "John Smith"],
         ["Email", "JOHN@EXAMPLE.COM", "john@example.com"],
         ["City", " lahore ", "Lahore"],
-        ["Date", "05/01/2026", "05-Jan-2026"]
+        ["Date", "2026-01-05", "05-Jan-2026"]
     ]
 
     comparison_table = Table(

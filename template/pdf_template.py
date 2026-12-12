@@ -443,7 +443,7 @@ def create_pdf_report(
             ],
             [
                 _paragraph("Date", styles["SmallCell"]),
-                _paragraph("05/01/2026", styles["SmallCell"]),
+                _paragraph("2026-01-05", styles["SmallCell"]),
                 _paragraph("05-Jan-2026", styles["SmallCell"]),
             ],
         ]

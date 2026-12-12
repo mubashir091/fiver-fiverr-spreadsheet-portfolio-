@@ -1,0 +1,400 @@
+"""Reusable, Excel-first visual design system for portfolio workbooks.
+
+Presentation helpers only: they do not create business logic, formulas,
+validation rules, source data, or project-specific calculations.
+"""
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.worksheet.table import Table, TableStyleInfo
+from openpyxl.utils import get_column_letter
+from openpyxl.drawing.text import CharacterProperties, Font as DrawingFont
+from openpyxl.drawing.line import LineProperties
+from openpyxl.chart.shapes import GraphicalProperties
+
+PALETTE = {
+    "navy": "17365D", "blue": "4472C4", "teal": "0F766E",
+    "ink": "263445", "muted": "64748B", "white": "FFFFFF",
+    "canvas": "F4F7FB", "pale_blue": "EAF2F8", "pale_teal": "E6F4F1",
+    "border": "D7E0EA", "success": "DCFCE7", "warning": "FEF3C7",
+    "danger": "FEE2E2", "input": "FFF8E7", "formula": "EEF2FF",
+    "soft_grey": "F1F5F9",
+}
+FONT_NAME = "Aptos"
+DISPLAY_FONT = "Aptos Display"
+TABLE_STYLE = "TableStyleMedium2"
+CHART_SERIES = ("17365D", "4472C4", "0F766E", "D97706", "7C3AED", "64748B")
+
+
+def solid_fill(color):
+    return PatternFill(fill_type="solid", fgColor=color)
+
+
+def _merge_once(ws, cell_range):
+    if cell_range not in {str(r) for r in ws.merged_cells.ranges}:
+        ws.merge_cells(cell_range)
+
+
+def style_title(cell, font_size=20, alignment="left"):
+    cell.font = Font(name=DISPLAY_FONT, size=font_size, bold=True, color=PALETTE["white"])
+    cell.fill = solid_fill(PALETTE["navy"])
+    cell.alignment = Alignment(horizontal=alignment, vertical="center", wrap_text=True)
+
+
+def style_subtitle(cell):
+    cell.font = Font(name=FONT_NAME, size=10, italic=True, color=PALETTE["muted"])
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+
+def style_header(cell, color=None):
+    cell.font = Font(name=FONT_NAME, size=10, bold=True, color=PALETTE["white"])
+    cell.fill = solid_fill(color or PALETTE["blue"])
+    cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    cell.border = Border(bottom=Side(style="thin", color=PALETTE["border"]))
+
+
+def style_section(cell, color=None):
+    cell.font = Font(name=FONT_NAME, size=10, bold=True, color=PALETTE["white"])
+    cell.fill = solid_fill(color or PALETTE["teal"])
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+
+def style_input_cell(cell):
+    """Visually identify a user-editable input; does not unlock/protect it."""
+    cell.fill = solid_fill(PALETTE["input"])
+    cell.font = Font(name=FONT_NAME, size=10, color=PALETTE["ink"])
+    cell.border = Border(bottom=Side(style="hair", color=PALETTE["border"]))
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+
+def style_formula_cell(cell):
+    """Visually identify a calculated cell; does not add or change formulas."""
+    cell.fill = solid_fill(PALETTE["formula"])
+    cell.font = Font(name=FONT_NAME, size=10, color=PALETTE["navy"])
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+
+def style_note(cell, emphasis=False):
+    cell.font = Font(name=FONT_NAME, size=9, italic=not emphasis,
+                     bold=emphasis, color=PALETTE["muted"])
+    cell.alignment = Alignment(vertical="top", wrap_text=True)
+
+
+def style_status(cell, status):
+    """Apply semantic status colour for success, warning, danger, or neutral."""
+    key = str(status).strip().lower()
+    color = {
+        "success": PALETTE["success"], "complete": PALETTE["success"],
+        "completed": PALETTE["success"], "approved": PALETTE["success"],
+        "warning": PALETTE["warning"], "pending": PALETTE["warning"],
+        "in progress": PALETTE["warning"], "danger": PALETTE["danger"],
+        "overdue": PALETTE["danger"], "failed": PALETTE["danger"],
+        "rejected": PALETTE["danger"], "error": PALETTE["danger"],
+        "neutral": PALETTE["soft_grey"], "not started": PALETTE["soft_grey"],
+    }.get(key, PALETTE["soft_grey"])
+    cell.fill = solid_fill(color)
+    cell.font = Font(name=FONT_NAME, size=10, color=PALETTE["ink"])
+    cell.alignment = Alignment(vertical="center", wrap_text=True)
+
+
+def title_block(ws, title, subtitle, end_column, title_row=1,
+                subtitle_row=2, alignment="left"):
+    if end_column < 1:
+        raise ValueError("end_column must be at least 1")
+    end = get_column_letter(end_column)
+    title_range = f"A{title_row}:{end}{title_row}"
+    subtitle_range = f"A{subtitle_row}:{end}{subtitle_row}"
+    _merge_once(ws, title_range)
+    _merge_once(ws, subtitle_range)
+    title_cell = ws.cell(title_row, 1, title)
+    subtitle_cell = ws.cell(subtitle_row, 1, subtitle)
+    style_title(title_cell, alignment=alignment)
+    style_subtitle(subtitle_cell)
+    ws.row_dimensions[title_row].height = 38
+    ws.row_dimensions[subtitle_row].height = 24
+    return title_cell, subtitle_cell
+
+
+def section_heading(ws, row, start_col, end_col, label, color=None):
+    if start_col < 1 or end_col < start_col:
+        raise ValueError("Invalid section column range")
+    if end_col > start_col:
+        _merge_once(ws, f"{get_column_letter(start_col)}{row}:{get_column_letter(end_col)}{row}")
+    cell = ws.cell(row, start_col, label)
+    style_section(cell, color)
+    ws.row_dimensions[row].height = max(ws.row_dimensions[row].height or 0, 23)
+    return cell
+
+
+def style_table_header(ws, row, start_col, end_col, color=None):
+    if start_col < 1 or end_col < start_col:
+        raise ValueError("Invalid table header column range")
+    for col in range(start_col, end_col + 1):
+        style_header(ws.cell(row, col), color)
+    ws.row_dimensions[row].height = max(ws.row_dimensions[row].height or 0, 28)
+
+
+def add_table(ws, table_name, reference=None, style_name=TABLE_STYLE):
+    """Add or restyle an Excel table. Caller owns header uniqueness and range."""
+    if reference is None:
+        if ws.max_row < 2 or ws.max_column < 1:
+            return None
+        reference = f"A1:{get_column_letter(ws.max_column)}{ws.max_row}"
+    for existing in ws.tables.values():
+        if existing.displayName == table_name:
+            existing.ref = reference
+            existing.tableStyleInfo = TableStyleInfo(
+                name=style_name, showFirstColumn=False, showLastColumn=False,
+                showRowStripes=True, showColumnStripes=False)
+            return existing
+    table = Table(displayName=table_name, ref=reference)
+    table.tableStyleInfo = TableStyleInfo(
+        name=style_name, showFirstColumn=False, showLastColumn=False,
+        showRowStripes=True, showColumnStripes=False)
+    ws.add_table(table)
+    return table
+
+
+def kpi_card(ws, label_range, value_range, label, formula,
+             accent=None, number_format="0"):
+    _merge_once(ws, label_range)
+    _merge_once(ws, value_range)
+    label_cell = ws[label_range.split(":")[0]]
+    value_cell = ws[value_range.split(":")[0]]
+    accent = accent or PALETTE["teal"]
+    label_cell.value = str(label).upper()
+    label_cell.fill = solid_fill(accent)
+    label_cell.font = Font(name=FONT_NAME, size=9, bold=True, color=PALETTE["white"])
+    label_cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    value_cell.value = formula
+    value_cell.fill = solid_fill(PALETTE["pale_blue"])
+    value_cell.font = Font(name=DISPLAY_FONT, size=17, bold=True, color=PALETTE["navy"])
+    value_cell.alignment = Alignment(horizontal="center", vertical="center")
+    value_cell.number_format = number_format
+    ws.row_dimensions[label_cell.row].height = 23
+    ws.row_dimensions[value_cell.row].height = 34
+    return label_cell, value_cell
+
+
+def dashboard_header(ws, title, subtitle, end_column):
+    return title_block(ws, title, subtitle, end_column)
+
+
+def data_entry_header(ws, title, subtitle, end_column):
+    return title_block(ws, title, subtitle, end_column)
+
+
+def report_header(ws, title, subtitle, end_column):
+    return title_block(ws, title, subtitle, end_column)
+
+
+def form_header(ws, title, subtitle, end_column):
+    return title_block(ws, title, subtitle, end_column)
+
+
+def dashboard_layout(ws, title, subtitle, end_column, kpi_labels,
+                     first_kpi_col=1, kpi_row=4, chart_section="PERFORMANCE"):
+    """Create a reusable title/KPI/chart-section scaffold and return its ranges."""
+    if not kpi_labels:
+        raise ValueError("At least one KPI label is required")
+    if end_column < 1 or first_kpi_col < 1:
+        raise ValueError("end_column and first_kpi_col must be at least 1")
+    last_kpi_col = first_kpi_col + (len(kpi_labels) - 1) * 3 + 1
+    if last_kpi_col > end_column:
+        raise ValueError("Not enough columns for KPI cards with spacer columns")
+    title_block(ws, title, subtitle, end_column)
+    cards = []
+    for index, label in enumerate(kpi_labels):
+        start = first_kpi_col + index * 3
+        end = start + 1
+        label_range = f"{get_column_letter(start)}{kpi_row}:{get_column_letter(end)}{kpi_row}"
+        value_range = f"{get_column_letter(start)}{kpi_row + 1}:{get_column_letter(end)}{kpi_row + 2}"
+        kpi_card(ws, label_range, value_range, label, None)
+        cards.append({"label_range": label_range, "value_range": value_range})
+    section_row = kpi_row + 4
+    section_heading(ws, section_row, 1, end_column, chart_section)
+    return {"kpis": cards, "chart_section_row": section_row,
+            "chart_start_row": section_row + 1}
+
+
+def data_entry_layout(ws, title, subtitle, headers, end_column=None,
+                      header_row=5, instructions=None):
+    """Create a reusable data-entry title, instruction and table-header scaffold."""
+    if not headers:
+        raise ValueError("At least one column header is required")
+    if header_row < 4:
+        raise ValueError("header_row must leave room for the title and subtitle")
+    end_column = end_column or len(headers)
+    if len(headers) > end_column:
+        raise ValueError("end_column cannot be smaller than the header count")
+    title_block(ws, title, subtitle, end_column)
+    if instructions:
+        _merge_once(ws, f"A3:{get_column_letter(end_column)}3")
+        ws.cell(3, 1, instructions)
+        style_note(ws.cell(3, 1))
+    for col, label in enumerate(headers, 1):
+        ws.cell(header_row, col, label)
+        style_header(ws.cell(header_row, col))
+    ws.row_dimensions[header_row].height = 28
+    return {"header_row": header_row, "first_data_row": header_row + 1,
+            "last_column": len(headers)}
+
+
+def report_layout(ws, title, subtitle, end_column, sections):
+    """Create a report title, executive-summary area and named section bands."""
+    if not sections:
+        raise ValueError("At least one report section is required")
+    title_block(ws, title, subtitle, end_column)
+    section_heading(ws, 4, 1, end_column, "EXECUTIVE SUMMARY")
+    _merge_once(ws, f"A5:{get_column_letter(end_column)}6")
+    style_note(ws.cell(5, 1))
+    section_rows = {}
+    row = 8
+    for name in sections:
+        section_heading(ws, row, 1, end_column, name)
+        section_rows[name] = row
+        row += 4
+    return {"summary_range": f"A5:{get_column_letter(end_column)}6",
+            "sections": section_rows}
+
+
+def form_layout(ws, title, subtitle, fields, end_column=6, input_start_col=2):
+    """Create a guided form with labelled, visually distinct input areas."""
+    if not fields:
+        raise ValueError("At least one form field is required")
+    if end_column < 2:
+        raise ValueError("end_column must leave room for a label and input")
+    if input_start_col < 2 or input_start_col > end_column:
+        raise ValueError("input_start_col must be between column 2 and end_column")
+    title_block(ws, title, subtitle, end_column)
+    section_heading(ws, 4, 1, end_column, "FORM DETAILS")
+    field_rows = {}
+    for row, field in enumerate(fields, 5):
+        label = str(field).strip()
+        if not label:
+            raise ValueError("Form field labels cannot be blank")
+        label_cell = ws.cell(row, 1, label)
+        label_cell.font = Font(name=FONT_NAME, size=10, bold=True,
+                               color=PALETTE["ink"])
+        if input_start_col < end_column:
+            _merge_once(ws, f"{get_column_letter(input_start_col)}{row}:"
+                            f"{get_column_letter(end_column)}{row}")
+        input_cell = ws.cell(row, input_start_col)
+        style_input_cell(input_cell)
+        field_rows[label] = row
+    return {"field_rows": field_rows, "first_field_row": 5,
+            "last_field_row": 4 + len(fields)}
+
+
+
+def style_chart(chart, title=None, series_colors=None, width=18, height=9,
+                legend_position="b"):
+    """Apply consistent portfolio chart colours, title, sizing, and legend placement."""
+    colors = tuple(series_colors or CHART_SERIES)
+    if not colors:
+        raise ValueError("At least one chart series colour is required")
+    if width <= 0 or height <= 0:
+        raise ValueError("Chart width and height must be positive")
+
+    chart.style = 10
+    if title is not None:
+        chart.title = title
+        try:
+            title_paragraph = chart.title.tx.rich.p[0]
+            title_paragraph.defRPr = CharacterProperties(
+                sz=1400, b=True, solidFill=PALETTE["navy"],
+                latin=DrawingFont(typeface=DISPLAY_FONT),
+            )
+        except (AttributeError, IndexError, TypeError):
+            pass
+    chart.width = width
+    chart.height = height
+    if chart.legend is not None:
+        chart.legend.position = legend_position
+
+    for index, series in enumerate(chart.series):
+        color = colors[index % len(colors)]
+        properties = getattr(series, "graphicalProperties", None)
+        if properties is not None:
+            properties.solidFill = color
+            if properties.line is None:
+                properties.line = LineProperties(solidFill=color)
+            else:
+                properties.line.solidFill = color
+        marker = getattr(series, "marker", None)
+        if marker is not None:
+            marker.symbol = "circle"
+            marker.size = 6
+            marker_properties = getattr(marker, "graphicalProperties", None)
+            if marker_properties is None:
+                marker.graphicalProperties = GraphicalProperties(
+                    solidFill=color, ln=LineProperties(solidFill=color)
+                )
+            else:
+                marker_properties.solidFill = color
+                if marker_properties.line is None:
+                    marker_properties.line = LineProperties(solidFill=color)
+                else:
+                    marker_properties.line.solidFill = color
+    return chart
+
+
+def configure_print_layout(ws, orientation="portrait", repeat_rows=None,
+                           print_area=None, fit_to_width=1, fit_to_height=0,
+                           paper_size="A4"):
+    """Set a predictable print layout for one worksheet without changing its data."""
+    orientation = str(orientation).strip().lower()
+    if orientation not in {"portrait", "landscape"}:
+        raise ValueError("orientation must be 'portrait' or 'landscape'")
+    if fit_to_width < 1 or fit_to_height < 0:
+        raise ValueError("fit_to_width must be positive and fit_to_height non-negative")
+    ws.page_setup.orientation = orientation
+    ws.page_setup.paperSize = (
+        ws.PAPERSIZE_A4 if str(paper_size).upper() == "A4" else paper_size
+    )
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.fitToWidth = fit_to_width
+    ws.page_setup.fitToHeight = fit_to_height
+    ws.print_area = print_area or ws.dimensions
+    if repeat_rows:
+        ws.print_title_rows = repeat_rows
+    return ws
+
+
+def setup_sheet(ws, freeze="A2", zoom=90, tab_color=None):
+    ws.sheet_view.showGridLines = False
+    ws.sheet_view.zoomScale = zoom
+    if freeze:
+        ws.freeze_panes = freeze
+    if tab_color:
+        ws.sheet_properties.tabColor = tab_color
+
+
+def apply_workbook_theme(wb, dashboard_sheets=(), data_sheets=(),
+                         report_sheets=(), guide_sheets=(), print_settings=None):
+    """Apply safe global defaults; preserve values, formulas and workbook logic."""
+    groups = (
+        (dashboard_sheets, PALETTE["teal"]),
+        (data_sheets, PALETTE["blue"]),
+        (report_sheets, PALETTE["navy"]),
+        (guide_sheets, PALETTE["muted"]),
+    )
+    for ws in wb.worksheets:
+        setup_sheet(ws, freeze=None, zoom=90)
+        for names, color in groups:
+            if ws.title in names:
+                ws.sheet_properties.tabColor = color
+                break
+        for table in ws.tables.values():
+            table.tableStyleInfo = TableStyleInfo(
+                name=TABLE_STYLE, showFirstColumn=False, showLastColumn=False,
+                showRowStripes=True, showColumnStripes=False)
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0
+        ws.page_margins.left = 0.25
+        ws.page_margins.right = 0.25
+        ws.page_margins.top = 0.5
+        ws.page_margins.bottom = 0.5
+        settings = (print_settings or {}).get(ws.title)
+        if settings:
+            configure_print_layout(ws, **settings)
+    return wb

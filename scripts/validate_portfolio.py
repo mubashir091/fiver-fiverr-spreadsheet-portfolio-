@@ -36,19 +36,64 @@ def check_pdf(path):
 
 def validate(project):
     if project == "customer-database-cleaning":
-        check_xlsx(ROOT / "output/Excel/customer_database_cleaned.xlsx",
+        workbook_path = ROOT / "output/Excel/customer_database_cleaned.xlsx"
+        check_xlsx(workbook_path,
                    ("Raw Data", "Cleaned Data", "Validation Report", "Summary"))
+        workbook = load_workbook(workbook_path, data_only=False)
+        try:
+            report = workbook["Validation Report"]
+            if report.page_setup.orientation != "landscape":
+                raise AssertionError("Validation Report must print in landscape.")
+            if report.print_title_rows != "$1:$1":
+                raise AssertionError("Validation Report must repeat its header row.")
+            if report.max_row > 1 and not report["F2"].alignment.wrap_text:
+                raise AssertionError("Validation issue messages must wrap instead of clipping.")
+            for sheet_name in ("Raw Data", "Cleaned Data"):
+                if workbook[sheet_name].page_setup.orientation != "landscape":
+                    raise AssertionError(f"{sheet_name} must print in landscape.")
+            if len(workbook["Cleaned Data"].tables) != 1 or len(workbook["Raw Data"].tables) != 1:
+                raise AssertionError("Raw and cleaned records must remain structured Excel tables.")
+            summary = workbook["Summary"]
+            if summary.print_area != "'Summary'!$A$1:$B$15":
+                raise AssertionError("Summary must print the complete A1:B15 report area.")
+            if summary.page_setup.orientation != "portrait":
+                raise AssertionError("Summary must use portrait print orientation.")
+            if summary.page_setup.fitToWidth != 1 or summary.page_setup.fitToHeight != 1:
+                raise AssertionError("Summary must fit on one page.")
+        finally:
+            workbook.close()
         require_file(ROOT / "output/Excel/customer_database_validation.csv")
         check_pdf(ROOT / "output/PDF/customer_database_report.pdf")
         check_pdf(ROOT / "output/PDF/customer_database_portfolio_showcase.pdf")
     elif project == "ecommerce-data-management":
-        check_xlsx(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx",
+        workbook_path = ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx"
+        check_xlsx(workbook_path,
                    ("Dashboard", "Product Catalogue", "Inventory Tracker", "Instructions"),
                    require_chart=True)
+        workbook = load_workbook(workbook_path, data_only=False)
+        try:
+            dashboard = workbook["Dashboard"]
+            if dashboard.print_area != "'Dashboard'!$A$1:$H$33":
+                raise AssertionError("Dashboard print area must include the full dashboard and chart.")
+            if dashboard.page_setup.orientation != "landscape" or dashboard.page_setup.fitToWidth != 1 or dashboard.page_setup.fitToHeight != 1:
+                raise AssertionError("Dashboard must fit on one landscape A4 page.")
+            for sheet_name in ("Product Catalogue", "Inventory Tracker"):
+                sheet = workbook[sheet_name]
+                if sheet.page_setup.orientation != "landscape" or sheet.page_setup.fitToWidth != 1:
+                    raise AssertionError(f"{sheet_name} must fit to one page wide in landscape.")
+                if sheet.print_title_rows != "$1:$4":
+                    raise AssertionError(f"{sheet_name} must repeat title and column headings.")
+            guide = workbook["Instructions"]
+            if guide.print_area != "'Instructions'!$A$1:$B$11" or guide.page_setup.fitToHeight != 1:
+                raise AssertionError("Instructions must print on one page using columns A:B.")
+        finally:
+            workbook.close()
+        check_pdf(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.pdf")
     elif project == "sales-performance-dashboard":
         check_xlsx(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
         check_pdf(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.pdf")
+        check_pdf(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.pdf")
         check_xlsx(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
     elif project == "business-finance-manager":

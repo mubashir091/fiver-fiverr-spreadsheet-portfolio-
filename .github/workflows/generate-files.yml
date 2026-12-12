@@ -1,6 +1,9 @@
 name: Generate Selected Portfolio Project
 
 on:
+  push:
+    branches:
+      - portfolio-design-system
   pull_request:
     branches:
       - main
@@ -71,53 +74,65 @@ jobs:
           if-no-files-found: error
 
       - name: Test E-commerce workbook generation and input validation
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         working-directory: projects/ecommerce-data-management
         run: python -m unittest -v test_workbook.py
 
       - name: Generate E-commerce Data Management
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python projects/ecommerce-data-management/create_workbook.py
 
+      - name: Install LibreOffice for spreadsheet recalculation and PDF export
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
+      - name: Export E-commerce Inventory Dashboard PDF
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        run: |
+          mkdir -p projects/ecommerce-data-management/output
+          libreoffice --headless --convert-to pdf --outdir projects/ecommerce-data-management/output projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx
+
       - name: Validate E-commerce Data Management outputs
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project ecommerce-data-management
 
       - name: Upload E-commerce Files
-        if: github.event_name == 'pull_request' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'ecommerce-data-management' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: ecommerce-data-management-files
           path: projects/ecommerce-data-management/output/
           if-no-files-found: error
 
-      - name: Install LibreOffice for spreadsheet recalculation
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libreoffice-calc
-
       - name: Generate Sales Performance Dashboard
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: |
           python projects/sales-performance-dashboard/generate.py
           python projects/sales-performance-dashboard/generate_v2.py
 
       - name: Recalculate V2 formulas and verify cached results
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: python scripts/recalculate_xlsx.py projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx
 
+      - name: Export Sales Performance Dashboard V2 PDF
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        run: |
+          mkdir -p projects/sales-performance-dashboard/output
+          libreoffice --headless --convert-to pdf --outdir projects/sales-performance-dashboard/output projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx
+
       - name: Test Sales Performance calculations and workbook formulas
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         working-directory: projects/sales-performance-dashboard
         run: python -m unittest -v test_sales.py
 
       - name: Validate Sales Performance Dashboard outputs
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         run: python scripts/validate_portfolio.py --project sales-performance-dashboard
 
       - name: Upload Sales Dashboard Files
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'all-projects'
         uses: actions/upload-artifact@v7
         with:
           name: sales-performance-dashboard-files
@@ -125,6 +140,7 @@ jobs:
             projects/sales-performance-dashboard/sales_performance_dashboard.xlsx
             projects/sales-performance-dashboard/sales_performance_dashboard.pdf
             projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx
+            projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.pdf
           if-no-files-found: error
 
       - name: Generate Business Finance Manager
