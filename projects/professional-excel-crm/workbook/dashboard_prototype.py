@@ -94,7 +94,7 @@ def _sumifs_formula(sum_range: str, extra_pairs: tuple[tuple[str, str], ...] = (
         ("$E$2:$E$25", source),
     ]
     pairs.extend(extra_pairs)
-    args = ",".join(f"{rng},{criteria}" for rng, criteria in pairs)
+    args = ",".join(f"{sheet_prefix}{rng},{criteria}" for rng, criteria in pairs)
     return f"=SUMIFS({sheet_prefix}{sum_range},{args})"
 
 
