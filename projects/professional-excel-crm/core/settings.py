@@ -214,7 +214,7 @@ def validate_option_table_change(
         for row in existing_options
     }
     proposed_keys = {
-        _text(_value(_as_mapping(row), "key", "Option Key", "Stable Key")).casefold()
+        _text(_value(_as_mapping(row), "key", "Option Key", "Stable Key", "Stage Key")).casefold()
         for row in proposed_options
     }
     missing = sorted(key for key in existing_keys if key and key not in proposed_keys)
