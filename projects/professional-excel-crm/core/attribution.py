@@ -238,11 +238,13 @@ def build_closure_attribution_snapshot(
     deal_owner: Any,
     actual_close_date: Any,
     owners: Sequence[Mapping[str, Any]],
+    teams: Sequence[Mapping[str, Any]],
     memberships: Sequence[Mapping[str, Any]],
 ) -> AttributionResult:
     """Capture immutable owner/team IDs for a Deal's closure date.
 
-    A missing team membership is a warning: individual attribution can still
+    Identity configuration must be valid before this service is used. A
+    missing team membership is a warning: individual attribution can still
     work, while team targets must exclude the Deal until the history is fixed.
     """
     workspace = str(workspace_id or "").strip()
@@ -263,6 +265,8 @@ def build_closure_attribution_snapshot(
             )
         return AttributionResult(None, (owner_issue,))
     team_id, team_issue = primary_team_on_date(owner_id, close_date, memberships)
+    if team_id:
+        team_id, team_issue = resolve_team_id(team_id, teams, require_active=False)
     if team_issue:
         return AttributionResult(
             ClosureAttribution(workspace, deal, close_date, owner_id, None),
@@ -304,6 +308,7 @@ def correct_closure_attribution(
     reason: Any,
     corrected_at: date,
     owners: Sequence[Mapping[str, Any]],
+    teams: Sequence[Mapping[str, Any]],
     memberships: Sequence[Mapping[str, Any]],
 ) -> CorrectionResult:
     """Create a replacement snapshot plus an auditable correction event.
@@ -320,6 +325,8 @@ def correct_closure_attribution(
     if owner_issue:
         return CorrectionResult(None, None, (owner_issue,))
     team_id, team_issue = primary_team_on_date(owner_id, snapshot.actual_close_date, memberships)
+    if team_id:
+        team_id, team_issue = resolve_team_id(team_id, teams, require_active=False)
     if team_issue:
         return CorrectionResult(None, None, (team_issue,))
     corrected_snapshot = ClosureAttribution(
