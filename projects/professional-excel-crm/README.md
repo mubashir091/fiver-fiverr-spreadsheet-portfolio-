@@ -22,7 +22,7 @@ python -m unittest discover -s tests -v
 - `schema.py`: shared entity identity, approved worksheet columns and conditional field requirements.
 - `core/ids.py`: row-independent ID formatting and a transactional SQLite prototype for reservations, imported IDs, batch history and backups.
 - `core/validation.py`: shared field, schema, duplicate and relationship validation. Workflow options support stable internal keys separated from client-editable display labels.
-- `core/attribution.py`: pure prototype for stable Owner/Team ID resolution, effective-dated primary-team validation, closure-time attribution snapshots and auditable correction event objects. It does not persist history; production storage belongs in the central database.
+- `core/attribution.py`: pure prototype for stable Owner/Team ID resolution, effective-dated primary-team validation, workspace-scoped closure snapshots, and owner/team-history correction event objects requiring an authenticated actor and reason. It does not persist history; production storage belongs in the central database.
 - `core/record_entry.py`: create/update validation with registry-backed ID reservation. Multi-user Task assignment is required by default; a solo workflow must explicitly opt out.
 - `core/imports.py`: whole-batch validation, retry reconciliation and imported-ID registration. Multi-user Task assignment is required by default.
 
