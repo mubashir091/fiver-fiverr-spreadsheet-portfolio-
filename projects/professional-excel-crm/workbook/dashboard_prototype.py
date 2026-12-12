@@ -122,20 +122,24 @@ def _build_sample_data(wb: Workbook):
         ws.column_dimensions[get_column_letter(col)].width = width
 
     # Visible, formula-driven chart source tables; these are not hidden helpers.
-    ws["N1"], ws["O1"] = "Deal Stage", "Deal Value (USD)"
-    ws["Q1"], ws["R1"] = "Lead Source", "Lead Count"
-    ws["T1"], ws["U1"] = "Month", "Lead Count"
-    for cell in ("N1", "O1", "Q1", "R1", "T1", "U1"):
+    ws["M1"] = "LIVE FILTERED CHART SOURCES — SYNTHETIC DATA"
+    ws.merge_cells("M1:U1")
+    style_section(ws["M1"], color=PALETTE["navy"])
+    ws.row_dimensions[1].height = 30
+    ws["N3"], ws["O3"] = "Deal Stage", "Deal Value (USD)"
+    ws["Q3"], ws["R3"] = "Lead Source", "Lead Count"
+    ws["T3"], ws["U3"] = "Month", "Lead Count"
+    for cell in ("N3", "O3", "Q3", "R3", "T3", "U3"):
         style_header(ws[cell])
-    for idx, stage in enumerate(STAGES, 2):
+    for idx, stage in enumerate(STAGES, 4):
         ws.cell(idx, 14, stage)
         ws.cell(idx, 15, _sumifs_formula("$H$2:$H$25", (("$G$2:$G$25", f"N{idx}"),)))
         ws.cell(idx, 15).number_format = '$#,##0'
-    for idx, source in enumerate(SOURCES, 2):
+    for idx, source in enumerate(SOURCES, 4):
         ws.cell(idx, 17, source)
         ws.cell(idx, 18, _countifs_formula((("$E$2:$E$25", f"Q{idx}"),)))
     for month in range(1, 13):
-        row = month + 1
+        row = month + 3
         ws.cell(row, 20, date(2026, month, 1))
         ws.cell(row, 20).number_format = "mmm"
         start, end, owner, source = _filter_expressions()
@@ -146,10 +150,6 @@ def _build_sample_data(wb: Workbook):
         ))
     for col, width in ((14, 18), (15, 20), (17, 18), (18, 16), (20, 14), (21, 16)):
         ws.column_dimensions[get_column_letter(col)].width = width
-    ws["M1"] = "LIVE FILTERED CHART SOURCES — SYNTHETIC DATA"
-    ws.merge_cells("M1:U1")
-    style_section(ws["M1"], color=PALETTE["navy"])
-    ws.row_dimensions[1].height = 30
     ws.freeze_panes = "A2"
     return ws
 
@@ -227,8 +227,8 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
     stage_chart = BarChart()
     stage_chart.type = "bar"
     stage_chart.style = 10
-    stage_chart.add_data(Reference(chart_source, min_col=15, min_row=1, max_row=7), titles_from_data=True)
-    stage_chart.set_categories(Reference(chart_source, min_col=14, min_row=2, max_row=7))
+    stage_chart.add_data(Reference(chart_source, min_col=15, min_row=3, max_row=9), titles_from_data=True)
+    stage_chart.set_categories(Reference(chart_source, min_col=14, min_row=4, max_row=9))
     stage_chart.y_axis.title = "Deal Stage"
     stage_chart.x_axis.title = "Deal Value (USD)"
     stage_chart.legend = None
@@ -237,8 +237,8 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
 
     source_chart = BarChart()
     source_chart.type = "col"
-    source_chart.add_data(Reference(chart_source, min_col=18, min_row=1, max_row=6), titles_from_data=True)
-    source_chart.set_categories(Reference(chart_source, min_col=17, min_row=2, max_row=6))
+    source_chart.add_data(Reference(chart_source, min_col=18, min_row=3, max_row=8), titles_from_data=True)
+    source_chart.set_categories(Reference(chart_source, min_col=17, min_row=4, max_row=8))
     source_chart.y_axis.title = "Leads"
     source_chart.x_axis.title = "Lead Source"
     source_chart.legend = None
@@ -246,8 +246,8 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
     ws.add_chart(source_chart, panel2["chart_anchor"])
 
     trend_chart = LineChart()
-    trend_chart.add_data(Reference(chart_source, min_col=21, min_row=1, max_row=13), titles_from_data=True)
-    trend_chart.set_categories(Reference(chart_source, min_col=20, min_row=2, max_row=13))
+    trend_chart.add_data(Reference(chart_source, min_col=21, min_row=3, max_row=15), titles_from_data=True)
+    trend_chart.set_categories(Reference(chart_source, min_col=20, min_row=4, max_row=15))
     trend_chart.y_axis.title = "Leads"
     trend_chart.x_axis.title = "Month (2026)"
     trend_chart.legend = None
