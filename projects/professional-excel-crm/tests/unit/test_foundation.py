@@ -283,6 +283,21 @@ class TestValidationIntegrity(unittest.TestCase):
         codes = {(x.field, x.code) for x in validate_record("activities", activity, context=context)}
         self.assertIn(("Customer ID", "inconsistent_relationship"), codes)
 
+    def test_task_update_checks_existing_activities_for_relationship_conflicts(self):
+        context = {"records": {
+            "leads": [{"Lead ID": "LEAD-0001"}],
+            "customers": [{"Customer ID": "CUST-0001"}, {"Customer ID": "CUST-0002"}],
+            "deals": [], "tasks": [],
+            "activities": [{"Activity ID": "ACT-0001", "Task ID": "TASK-0001",
+                            "Lead ID": "LEAD-0001", "Customer ID": "CUST-0002"}],
+        }}
+        task = {"Task ID": "TASK-0001", "Task Title": "Follow up", "Task Type": "Follow-up",
+                "Task Status": "To Do", "Priority": "High", "Created Date": "2026-01-01",
+                "Last Updated Date": "2026-01-01", "Lead ID": "LEAD-0001",
+                "Customer ID": "CUST-0001"}
+        codes = {(x.field, x.code) for x in validate_record("tasks", task, context=context)}
+        self.assertIn(("Customer ID", "inconsistent_relationship"), codes)
+
     def test_task_links_must_agree_with_linked_deal_and_lead(self):
         context = {"records": {
             "leads": [{"Lead ID": "LEAD-0001", "Customer ID": "CUST-0001"}],
