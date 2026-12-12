@@ -15,6 +15,8 @@ The portfolio demonstrates data cleaning, inventory operations, sales reporting 
 
 ## Reusable Client-Delivery Approach
 
+A shared visual toolkit and structured worksheet-template library lives in `template/`. It provides reusable Dashboard, Data Entry, Report and Form foundations. Dashboard quality is a portfolio-wide requirement wherever a dashboard adds business value, including CRM and future Power BI work. Each dashboard must use meaningful KPIs, purposeful charts, readable composition, working filters/interactions where appropriate, and evidence-based insights. See [the design-system guide](template/DESIGN_SYSTEM.md).
+
 The projects are being upgraded toward a consistent client-delivery standard:
 
 - Editable business settings and configurable categories or workflows where appropriate.
