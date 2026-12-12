@@ -46,8 +46,6 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         ws = self.result["worksheet"]
         source = ws.tables["tblLeadSources"]
         self.assertEqual(
-            [ws.cell(r, 2).value for r in range( source.ref.split(":")[0][1:], 0)]
-            if False else
             [ws.cell(r, 2).value for r in range(self.result["tables"]["tblLeadSources"][1],
                                                  self.result["tables"]["tblLeadSources"][2] + 1)],
             ["Website", "Referral", "Social Media", "Email", "Phone", "Event", "Other"],
@@ -63,6 +61,7 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         ws = self.result["worksheet"]
         general = self.result["tables"]["tblGeneralSettings"]
         self.assertFalse(ws.cell(general[1], 3).protection.locked)
+        self.assertTrue(ws.cell(general[1] + 1, 3).protection.locked)
         self.assertTrue(ws.cell(general[2], 3).protection.locked)
         lead_sources = self.result["tables"]["tblLeadSources"]
         self.assertTrue(ws.cell(lead_sources[1], 1).protection.locked)
@@ -72,6 +71,10 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         self.assertFalse(ws.cell(owners[1], 2).protection.locked)
         ids = self.result["tables"]["tblCRMIDReference"]
         self.assertTrue(ws.cell(ids[1], 1).protection.locked)
+        membership = self.result["tables"]["tblTeamMembershipHistory"]
+        self.assertTrue(ws.cell(membership[1], 1).protection.locked)
+        self.assertTrue(ws.cell(membership[1], 2).protection.locked)
+        self.assertFalse(ws.cell(membership[1], 3).protection.locked)
         self.assertTrue(ws.protection.sheet)
 
     def test_data_validations_and_print_layout_are_present(self):
