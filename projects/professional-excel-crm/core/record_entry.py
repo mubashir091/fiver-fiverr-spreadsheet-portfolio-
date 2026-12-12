@@ -4,7 +4,7 @@ This module validates one create/update operation. Persistence is deliberately
 owned by a later, controlled workbook/helper workflow.
 """
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any, Mapping, Sequence
 
 from core.validation import ValidationIssue, _workflow_record_with_canonical_labels, is_blank, validate_record
 from core.ids import SQLiteIDRegistry
@@ -54,10 +54,11 @@ def build_record_entry_validation_context(
     target_owner_ids: Mapping[str, str] | None = None,
     target_record: Mapping[str, Any] | None = None,
     workspace_id: str | None = None,
-    settings_owners: list[Mapping[str, Any]] | None = None,
-    settings_teams: list[Mapping[str, Any]] | None = None,
+    settings_owners: Sequence[Any] | None = None,
+    settings_teams: Sequence[Any] | None = None,
     target_as_of=None,
     target_scope_choices: Mapping[str, str] | None = None,
+    require_active_target_owner: bool = True,
 ) -> dict[str, Any]:
     """Build complete record-entry context from current records and the registry."""
     missing = set(_ENTITY_KEYS) - set(existing_records)
@@ -78,6 +79,7 @@ def build_record_entry_validation_context(
             settings_teams or (),
             as_of=target_as_of,
             scope_choices=target_scope_choices,
+            require_active=require_active_target_owner,
         )
         resolved_target_owner_id = resolution.owner_id
         resolved_target_scope = resolution.scope
