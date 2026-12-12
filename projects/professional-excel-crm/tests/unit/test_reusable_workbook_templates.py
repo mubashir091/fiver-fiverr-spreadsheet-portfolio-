@@ -1,4 +1,5 @@
 """Tests for the structured reusable workbook template families."""
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
@@ -115,6 +116,33 @@ class TestReusableWorkbookTemplates(unittest.TestCase):
                 ws, "TITLE", "Subtitle",
                 [{"label": "Source", "options": ["Website", "Website"]}],
             )
+
+
+    def test_review_generator_reports_all_six_sample_leads(self):
+        project_root = Path(__file__).resolve().parents[2]
+        script = project_root / "scripts" / "generate_template_family_review.py"
+        spec = importlib.util.spec_from_file_location("review_generator", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        with tempfile.TemporaryDirectory() as directory:
+            module.TARGET = Path(directory) / "review.xlsx"
+            module.build_review_workbook()
+            generated = load_workbook(module.TARGET, data_only=False)
+
+        data_entry = generated["Data Entry"]
+        report = generated["Report"]
+        form = generated["Form"]
+        self.assertEqual([data_entry.cell(r, 1).value for r in range(6, 12)],
+                         [f"LD-{1000 + n}" for n in range(1, 7)])
+        self.assertEqual(report.tables["tblReviewReport"].ref, "A12:F18")
+        self.assertEqual([report.cell(r, 1).value for r in range(13, 19)],
+                         [f"LD-{1000 + n}" for n in range(1, 7)])
+        self.assertEqual(report["A7"].value, "=COUNTA(A13:A18)")
+        self.assertEqual(report["C7"].value, '=COUNTIF(C13:C18,"Qualified")')
+        self.assertEqual(report["E7"].value, "=SUM(F13:F18)")
+        self.assertEqual(report["G7"].value, "=AVERAGE(F13:F18)")
+        self.assertIsNone(form["B16"].value)
 
     def test_generated_templates_survive_save_and_reload(self):
         ws = self.workbook.active
