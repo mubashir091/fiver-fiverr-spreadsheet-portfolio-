@@ -88,12 +88,13 @@ def _countifs_formula(extra_pairs: tuple[tuple[str, str], ...] = (), sheet_prefi
 
 
 def _sumifs_formula(sum_range: str, extra_pairs: tuple[tuple[str, str], ...] = (), sheet_prefix: str = "") -> str:
-    start, end, owner, source = _filter_expressions()
+    start, end, owner, source, stage = _filter_expressions()
     pairs = [
         ("$A$2:$A$25", '">="&' + start),
         ("$A$2:$A$25", '"<"&' + end),
         ("$D$2:$D$25", owner),
         ("$E$2:$E$25", source),
+        ("$G$2:$G$25", stage),
     ]
     pairs.extend(extra_pairs)
     args = ",".join(f"{sheet_prefix}{rng},{criteria}" for rng, criteria in pairs)
@@ -148,7 +149,7 @@ def _build_sample_data(wb: Workbook):
         ws.cell(row, 21, (
             f'=IF(OR(T{row}<{start},T{row}>={end}),NA(),'
             f'COUNTIFS($A$2:$A$25,">="&T{row},$A$2:$A$25,"<"&EDATE(T{row},1),'
-            f'$D$2:$D$25,{owner},$E$2:$E$25,{source}))'
+            f'$D$2:$D$25,{owner},$E$2:$E$25,{source},$G$2:$G$25,{stage}))'
         ))
     for col, width in ((14, 18), (15, 20), (17, 18), (18, 16), (20, 14), (21, 16)):
         ws.column_dimensions[get_column_letter(col)].width = width
