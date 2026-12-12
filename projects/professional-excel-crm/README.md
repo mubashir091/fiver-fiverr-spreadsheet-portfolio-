@@ -108,4 +108,45 @@ The workbook was generated with OpenPyXL and its PDF rendering inspected with Li
 
 ### Next work
 
-Proceed to the small CRM-shaped dashboard visual prototype with clearly labeled sample data. Use the Fiverr benchmark as a professional visualization reference, then refine shared dashboard templates before building the real CRM Dashboard and completing the remaining approved worksheet builders.
+The CRM-shaped dashboard visual prototype is now generated and inspected. Next refine the reusable dashboard template based on that review, then continue the remaining approved CRM worksheet builders and build the real data-connected CRM Dashboard.
+
+
+## CRM dashboard visual prototype — first data-connected proof
+
+A standalone two-sheet prototype demonstrates the professional CRM dashboard direction without changing the approved 11-sheet production scope:
+
+- Builder: `workbook/dashboard_prototype.py`.
+- Generator: `scripts/generate_dashboard_prototype.py`.
+- Live filter verification: `scripts/verify_dashboard_filters.py`.
+- Workflow: `.github/workflows/generate-crm-dashboard-prototype.yml`.
+- Generated artifact and PDF: [Dashboard prototype workflow](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48973737222).
+- CRM unit tests: [245/245 passed](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48973737171).
+
+### Prototype contents
+- Exactly two visible sheets: `Dashboard` and `Sample Data`; no hidden support sheet.
+- 24 clearly fictional CRM records for 2026.
+- Five formula-driven KPI cards: Total Leads, Qualified Leads, Open Pipeline Value, Won Deals and Overdue Tasks.
+- Three actual Excel dropdown filters: Reporting Period, Owner and Lead Source.
+- Three actual Excel charts: Deal Value by Stage, Leads by Source and Monthly Lead Trend.
+- Formula-driven insight/action statements.
+- Visible chart-source summary tables on the Sample Data sheet; chart ranges are connected to these formulas.
+- Dashboard and sample data print to a two-page A3 landscape PDF (one dashboard page, one sample-data page).
+
+### Live filter integration evidence
+The workflow recalculates a workbook copy in LibreOffice with Reporting Period = All, Owner = Alex and Lead Source = Website, then checks the cached KPI results against the underlying synthetic records:
+
+- Total Leads: 3
+- Qualified Leads: 2
+- Open Pipeline Value: USD 49,000
+- Won Deals: 1
+- Overdue Tasks: 2
+
+This is stronger than merely checking that dropdowns and formulas exist: one selected filter combination was recalculated and its KPI results compared with expected sample-data truth. It does not yet test every filter combination or Excel Desktop/Web behavior.
+
+### Visual review and remaining boundaries
+The generated PDF was inspected page by page. It shows a balanced KPI row, clear filter band, stage/source comparisons, a varying monthly trend and evidence-based insight statements. The sample data is explicitly labeled as synthetic. LibreOffice rendering is verified; Excel-native rendering, Excel recalculation, filter behavior in Excel Desktop/Web and WPS compatibility remain to be checked separately.
+
+This is a visual and formula-integration proof-of-concept only. It is not the production CRM Dashboard, does not use real CRM records, and does not establish the production Office Add-in or central database integration.
+
+### Next stage
+Refine the shared dashboard template based on the prototype review (including chart proportions, spacing and source-to-dashboard wiring patterns), then build the remaining approved CRM worksheet builders in small tested stages. When the production Dashboard is built, replace synthetic ranges with the actual CRM records and approved calculations. Keep the Fiverr visualization benchmark in view, but do not copy its exact designs.
