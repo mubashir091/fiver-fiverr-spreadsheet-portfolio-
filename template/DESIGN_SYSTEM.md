@@ -96,3 +96,34 @@ Use this standard for CRM dashboards and client data-visualization work where th
 - `dashboard_insight_panel`: creates a labeled insight/action area. Populate only with evidence-backed observations or actions.
 
 These are reusable presentation scaffolds, not a substitute for project-specific calculations, data connections, chart creation, filter wiring or workbook validation.
+
+
+## Structured reusable worksheet templates
+
+The shared template-family extensions live in `template/workbook_templates.py` and build on the design-system tokens/helpers.
+
+### Data-entry/database template
+- Builds a filterable Excel Table with a configurable number of prepared rows.
+- Separates editable input columns, calculated columns and neutral/system columns.
+- Marks required fields without changing the underlying table-header names.
+- Provides an input/calculated/required legend, frozen header row, useful column widths and landscape print setup.
+- Does not invent formulas, IDs, validation rules or sheet protection. The project builder supplies those.
+
+### Report template
+- Provides a structured executive-summary row with KPI cards and explicit number formats.
+- Supports named report sections, explanatory notes and optional structured detail tables.
+- Uses print-oriented layout, repeatable headings and a defined print area.
+- Metric formulas and report calculations remain project-owned and must be tested against source records.
+
+### Guided form template
+- Supports grouped fields, required/optional cues, field help text and prefilled defaults.
+- Supports explicit dropdown, date, whole-number and decimal validations.
+- Keeps input cells visually distinct and unlocked for deliberate downstream protection rules.
+- Required markers are a visual cue; project-specific save/submit logic must still enforce completeness.
+
+### Integration and review rules
+- These helpers are additive and preserve the earlier `design_system.py` API.
+- Test each family with generated workbooks, save/reload checks and actual PDF inspection.
+- Apply only the families a worksheet needs; do not force forms or report tables into every sheet.
+- Use the shared system across all projects, including future Excel/Google Sheets and Power BI dashboard work, while adapting to each platform and client brief.
+- Every dashboard needed in any project should meet the portfolio's professional data-visualization benchmark: decision-focused KPIs, meaningful charts, readable composition, genuine filters/interactions where appropriate, comparison/context tables, and evidence-based insights. The user's supplied Fiverr examples are the primary visual reference; create original layouts and improve readability rather than copying.
