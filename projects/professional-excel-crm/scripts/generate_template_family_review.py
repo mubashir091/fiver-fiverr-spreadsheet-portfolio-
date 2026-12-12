@@ -11,7 +11,7 @@ from template.workbook_templates import (
     build_report_template,
 )
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "review-output"
 OUTPUT.mkdir(exist_ok=True)
 TARGET = OUTPUT / "Reusable_Template_Family_Review.xlsx"
