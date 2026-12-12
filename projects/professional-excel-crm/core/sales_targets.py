@@ -177,6 +177,9 @@ def calculate_sales_target(
     deal_rows = [row for row in deals if isinstance(row, Mapping)]
     id_counts: dict[str, int] = {}
     for deal in deal_rows:
+        row_workspace = str(deal.get("Workspace ID", "")).strip()
+        if row_workspace and row_workspace.casefold() != workspace.casefold():
+            continue
         deal_id = str(deal.get("Deal ID", "")).strip().upper()
         if deal_id:
             id_counts[deal_id] = id_counts.get(deal_id, 0) + 1
@@ -192,6 +195,9 @@ def calculate_sales_target(
     seen_ids: set[str] = set()
 
     for deal in deal_rows:
+        row_workspace = str(deal.get("Workspace ID", "")).strip()
+        if row_workspace and row_workspace.casefold() != workspace.casefold():
+            continue
         deal_id = str(deal.get("Deal ID", "")).strip().upper()
         if not deal_id:
             warnings.append("A Deal with a blank Deal ID was excluded from target actuals.")
@@ -205,11 +211,6 @@ def calculate_sales_target(
         if deal_id in seen_ids:
             continue
         seen_ids.add(deal_id)
-
-        row_workspace = str(deal.get("Workspace ID", "")).strip()
-        if row_workspace and row_workspace.casefold() != workspace.casefold():
-            warnings.append(f"{deal_id}: Deal belongs to a different Workspace ID; excluded.")
-            continue
 
         category, stage_issue = _stage_category(deal, stage_settings)
         if stage_issue:
@@ -254,9 +255,9 @@ def calculate_sales_target(
             snapshot, target_workspace_id=workspace,
             target_scope=scope, target_owner_id=owner_id,
         ):
-            if scope == "individual" and not snapshot.owner_id_at_close:
-                warnings.append(f"{deal_id}: Owner ID at closure is unresolved; excluded.")
-            elif scope == "team" and snapshot.owner_id_at_close and not snapshot.team_id_at_close:
+            if not snapshot.owner_id_at_close:
+                warnings.append(f"{deal_id}: Owner ID at closure is unresolved; excluded from individual and team actuals.")
+            elif scope == "team" and not snapshot.team_id_at_close:
                 warnings.append(f"{deal_id}: Team ID at closure is unresolved; excluded from team actuals.")
             continue
 
