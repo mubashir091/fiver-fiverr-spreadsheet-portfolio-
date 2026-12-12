@@ -10,7 +10,12 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Sequence
 
-from core.attribution import validate_identity_configuration
+from core.attribution import (
+    primary_team_on_date as _primary_team_on_date,
+    resolve_owner_id as _resolve_owner_id,
+    resolve_team_id as _resolve_team_id,
+    validate_identity_configuration,
+)
 
 
 @dataclass(frozen=True)
@@ -68,8 +73,6 @@ class TeamIdentity:
     team_id: str
     team_name: str
     active_status: str
-    start_date: date | str | None = None
-    end_date: date | str | None = None
 
 
 @dataclass(frozen=True)
@@ -109,7 +112,6 @@ def _as_mapping(row: Any) -> dict[str, Any]:
         return {
             "Workspace ID": row.workspace_id, "Team ID": row.team_id,
             "Team Name": row.team_name, "Active Status": row.active_status,
-            "Start Date": row.start_date, "End Date": row.end_date,
         }
     if isinstance(row, TeamMembership):
         return {
@@ -485,3 +487,69 @@ def validate_reporting_currency(
                 "currency meaning and record the approved migration."
             )
     return SettingsValidationResult(tuple(issues), tuple(warnings))
+
+
+
+def _workspace_rows(
+    workspace_id: Any,
+    rows: Sequence[Any],
+    *,
+    entity_name: str,
+) -> tuple[list[dict[str, Any]], str | None]:
+    workspace = _text(workspace_id)
+    if not workspace:
+        return [], "Workspace ID is required for " + entity_name + " resolution."
+    scoped = []
+    for item in rows:
+        row = _as_mapping(item)
+        if _text(row.get("Workspace ID")).casefold() == workspace.casefold():
+            scoped.append(row)
+    return scoped, None
+
+
+def resolve_workspace_owner_id(
+    workspace_id: Any,
+    owner_value: Any,
+    owners: Sequence[OwnerIdentity | Mapping[str, Any]],
+    *,
+    as_of: date,
+    require_active: bool = True,
+) -> tuple[str | None, str | None]:
+    """Resolve an Owner only inside the requested workspace using its stable ID."""
+    if not isinstance(as_of, date):
+        return None, "A valid effective date is required for Owner resolution."
+    scoped, issue = _workspace_rows(workspace_id, owners, entity_name="Owner")
+    if issue:
+        return None, issue
+    return _resolve_owner_id(owner_value, scoped, as_of=as_of, require_active=require_active)
+
+
+def resolve_workspace_team_id(
+    workspace_id: Any,
+    team_value: Any,
+    teams: Sequence[TeamIdentity | Mapping[str, Any]],
+    *,
+    require_active: bool = True,
+) -> tuple[str | None, str | None]:
+    """Resolve a Team only inside the requested workspace using its stable ID."""
+    scoped, issue = _workspace_rows(workspace_id, teams, entity_name="Team")
+    if issue:
+        return None, issue
+    return _resolve_team_id(team_value, scoped, require_active=require_active)
+
+
+def resolve_workspace_primary_team(
+    workspace_id: Any,
+    owner_id: Any,
+    effective_date: date,
+    memberships: Sequence[TeamMembership | Mapping[str, Any]],
+) -> tuple[str | None, str | None]:
+    """Resolve the one primary Team effective for an Owner within a workspace."""
+    if not isinstance(effective_date, date):
+        return None, "A valid effective date is required for team membership resolution."
+    if not _text(owner_id):
+        return None, "Stable Owner ID is required for team membership resolution."
+    scoped, issue = _workspace_rows(workspace_id, memberships, entity_name="Team membership")
+    if issue:
+        return None, issue
+    return _primary_team_on_date(str(owner_id), effective_date, scoped)
