@@ -8,6 +8,7 @@ on:
     paths:
       - "projects/professional-excel-crm/workbook/dashboard_prototype.py"
       - "projects/professional-excel-crm/scripts/generate_dashboard_prototype.py"
+      - "projects/professional-excel-crm/scripts/verify_dashboard_filters.py"
       - "projects/professional-excel-crm/tests/unit/test_dashboard_visual_prototype.py"
       - "template/**"
       - ".github/workflows/generate-crm-dashboard-prototype.yml"
@@ -41,6 +42,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
+
+      - name: Verify live filter recalculation and KPI results
+        working-directory: projects/professional-excel-crm
+        run: python scripts/verify_dashboard_filters.py artifacts/CRM_Dashboard_Visual_Prototype.xlsx
 
       - name: Render dashboard workbook to PDF
         working-directory: projects/professional-excel-crm
