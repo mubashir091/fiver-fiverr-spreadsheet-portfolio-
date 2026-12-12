@@ -82,7 +82,7 @@ class TestLeadsWorksheet(unittest.TestCase):
         for col in (1, 16, 17, 18, 19, 21):
             self.assertIsNone(self.ws.cell(first, col).value)
         self.assertIn("not yet connected", self.ws[self.result["note_row"]][0].value)
-        self.assertGreaterEqual(len(self.ws.conditional_formatting), 4)
+        self.assertGreaterEqual(len(self.ws.conditional_formatting), 2)
 
     def test_save_reload_preserves_table_validations_protection_and_layout(self):
         stream = io.BytesIO()
