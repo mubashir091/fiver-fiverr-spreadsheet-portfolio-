@@ -372,6 +372,35 @@ def _validate_duplicates(entity_key: str, record: Mapping[str, Any],
                     _add_issue(issues, ValidationIssue(field, "possible_duplicate",
                         f"{field} matches existing record {other.get(id_field, '(ID unavailable)')}.", "warning"))
                     break
+    if entity_key == "sales_targets":
+        # Target Owner is a display label in the worksheet. Duplicate detection
+        # must use resolved permanent identity supplied by the controlled layer.
+        resolved_owner_id = context.get("resolved_target_owner_id") if isinstance(context, Mapping) else None
+        owner_ids = context.get("target_owner_ids", {}) if isinstance(context, Mapping) else {}
+        if isinstance(resolved_owner_id, str) and resolved_owner_id.strip() and isinstance(owner_ids, Mapping):
+            from datetime import date
+            current_scope = str(record.get("Target Scope", "")).strip().casefold()
+            current_start = _parse_date(record.get("Period Start Date"))
+            current_end = _parse_date(record.get("Period End Date"))
+            if current_scope and current_start and current_end:
+                for other in rows:
+                    other_id = str(other.get(id_field, "")).strip()
+                    if not other_id or other_id.casefold() == current_id:
+                        continue
+                    other_owner_id = owner_ids.get(other_id) or owner_ids.get(other_id.upper())
+                    if not isinstance(other_owner_id, str) or other_owner_id.strip().casefold() != resolved_owner_id.strip().casefold():
+                        continue
+                    if str(other.get("Target Scope", "")).strip().casefold() != current_scope:
+                        continue
+                    other_start = _parse_date(other.get("Period Start Date"))
+                    other_end = _parse_date(other.get("Period End Date"))
+                    if other_start == current_start and other_end == current_end:
+                        _add_issue(issues, ValidationIssue(
+                            "Target Owner", "possible_duplicate_target",
+                            f"This target may duplicate {other_id} for the same stable owner/team, scope and period. Review before saving.",
+                            "warning",
+                        ))
+                        break
     if entity_key == "activities":
         activity_date = str(record.get("Activity Date", "")).strip()
         activity_type = str(record.get("Activity Type", "")).strip().casefold()
