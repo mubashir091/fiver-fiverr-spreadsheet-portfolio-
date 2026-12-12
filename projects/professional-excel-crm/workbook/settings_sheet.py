@@ -6,6 +6,7 @@ configuration to the production API.
 """
 from __future__ import annotations
 
+from copy import copy
 from typing import Any, Mapping, Sequence
 
 from openpyxl import Workbook
@@ -159,7 +160,7 @@ def build_settings_sheet(
         ws.merge_cells(start_row=row, start_column=col, end_row=row, end_column=col + 3)
         cell.hyperlink = f"#'Settings'!A{key}"
         cell.style = "Hyperlink"
-        cell.fill = ws["A3"].fill
+        cell.fill = copy(ws["A3"].fill)
         cell.alignment = ws["A3"].alignment.copy(horizontal="left", vertical="center")
         nav_rows[key] = row
     ws.row_dimensions[9].height = 8
