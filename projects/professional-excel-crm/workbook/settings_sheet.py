@@ -205,6 +205,7 @@ def build_settings_sheet(
     # Keep currency locked until a controlled migration path can protect
     # existing monetary values; do not expose a misleading partial currency list.
     ws.cell(general_first + 1, 3).protection = ws.cell(general_first + 1, 3).protection.copy(locked=True)
+    ws.cell(general_first + 6, 3).protection = ws.cell(general_first + 6, 3).protection.copy(locked=True)
     _add_validation(ws, f"C{general_first + 3}:C{general_first + 3}", "0", kind="whole", operator="between", formula2="4")
     _add_validation(ws, f"C{general_first + 4}:C{general_first + 4}", '"dd-mmm-yyyy,dd/mm/yyyy,mm/dd/yyyy,yyyy-mm-dd"')
     _add_validation(ws, f"C{general_first + 5}:C{general_first + 5}", '"Current Month,Previous Month,Current Quarter,Previous Quarter,Current Year,Previous Year"')
