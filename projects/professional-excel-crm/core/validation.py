@@ -305,17 +305,23 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
         if task:
             compare_shared_links(record, task, field_prefix="Task", require_shared=True)
 
-    if entity_key == "tasks" and not is_blank(record.get("Completion Activity ID")):
-        activity = _find_record(context, "activities", record.get("Completion Activity ID"))
-        if activity:
-            normalized_activity = _workflow_record_with_canonical_labels(activity, choices or {})
-            if str(normalized_activity.get("Activity Status", "")).strip() != "Completed":
-                _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_not_completed",
-                    "Completion Activity ID must point to a Completed Activity."))
-            if normalized_id(activity.get("Task ID")) != normalized_id(record.get("Task ID")):
-                _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_task_mismatch",
-                    "The completion Activity must link back to this Task through its Task ID."))
-            compare_shared_links(activity, record, field_prefix="Task", require_shared=True)
+    if entity_key == "tasks":
+        task_id = normalized_id(record.get("Task ID"))
+        for activity in (_records(context, "activities") or []):
+            if normalized_id(activity.get("Task ID")) == task_id and task_id:
+                compare_shared_links(activity, record, field_prefix="Task", require_shared=True)
+
+        if not is_blank(record.get("Completion Activity ID")):
+            activity = _find_record(context, "activities", record.get("Completion Activity ID"))
+            if activity:
+                normalized_activity = _workflow_record_with_canonical_labels(activity, choices or {})
+                if str(normalized_activity.get("Activity Status", "")).strip() != "Completed":
+                    _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_not_completed",
+                        "Completion Activity ID must point to a Completed Activity."))
+                if normalized_id(activity.get("Task ID")) != task_id:
+                    _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_task_mismatch",
+                        "The completion Activity must link back to this Task through its Task ID."))
+                compare_shared_links(activity, record, field_prefix="Task", require_shared=True)
 
     if entity_key == "customers" and not is_blank(record.get("Origin Lead ID")):
         lead = _find_record(context, "leads", record.get("Origin Lead ID"))
@@ -330,13 +336,13 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
                 if not is_blank(record.get(field)) and not is_blank(deal.get(field)):
                     if str(record.get(field)).strip().casefold() != str(deal.get(field)).strip().casefold():
                         _add_issue(issues, ValidationIssue(field, "inconsistent_relationship",
-                            f"The Activity {field} conflicts with its linked Deal."))
+                            f"The {entity_key[:-1].title()} {field} conflicts with its linked Deal."))
     if entity_key in ("activities", "tasks") and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
         lead = _find_record(context, "leads", record.get("Lead ID"))
         if lead and not is_blank(lead.get("Customer ID")):
             if normalized_id(lead.get("Customer ID")) != normalized_id(record.get("Customer ID")):
                 _add_issue(issues, ValidationIssue("Customer ID", "inconsistent_relationship",
-                    f"The {entity_key[:-1].title()} Customer ID conflicts with the Customer linked to its Lead."))
+                    f"The {"Activity" if entity_key == "activities" else "Task"} Customer ID conflicts with the Customer linked to its Lead."))
 
     if entity_key == "deals" and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
         lead = _find_record(context, "leads", record.get("Lead ID"))
