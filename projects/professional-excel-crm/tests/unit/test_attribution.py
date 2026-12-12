@@ -5,6 +5,7 @@ from datetime import date
 from core.attribution import (
     ClosureAttribution,
     build_closure_attribution_snapshot,
+    build_membership_correction_event,
     correct_closure_attribution,
     matches_target_attribution,
     primary_team_on_date,
@@ -271,7 +272,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         )
         corrected = correct_closure_attribution(
             original, corrected_owner="OWN-002", reason="Approved ownership correction",
-            corrected_at=date(2026, 12, 12), owners=self.owners, teams=self.teams,
+            corrected_at=date(2026, 12, 12), actor_id="USER-7", owners=self.owners, teams=self.teams,
             memberships=self.memberships,
         )
         self.assertEqual(original.owner_id_at_close, "OWN-001")
@@ -284,6 +285,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         self.assertEqual(corrected.audit_event.corrected_team_id, "TEAM-02")
         self.assertEqual(corrected.audit_event.effective_date, date(2026, 6, 30))
         self.assertEqual(corrected.audit_event.corrected_at, date(2026, 12, 12))
+        self.assertEqual(corrected.audit_event.actor_id, "USER-7")
         self.assertEqual(corrected.audit_event.reason, "Approved ownership correction")
 
     def test_owner_correction_requires_reason_and_does_not_create_audit_event(self):
@@ -298,6 +300,85 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         self.assertIsNone(result.snapshot)
         self.assertIsNone(result.audit_event)
         self.assertTrue(result.issues)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class TestMembershipCorrectionAudit(unittest.TestCase):
+    def test_membership_correction_preserves_old_and_new_history_values(self):
+        previous = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-01",
+            "Effective From": "2025-01-01", "Effective To": "2026-06-30",
+        }
+        corrected = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-02",
+            "Effective From": "2025-01-01", "Effective To": "2026-06-30",
+        }
+        event, issues = build_membership_correction_event(
+            workspace_id="WS-01", previous_membership=previous,
+            corrected_membership=corrected, corrected_at=date(2026, 12, 12),
+            actor_id="USER-7", reason="Approved team-history correction",
+        )
+        self.assertEqual(issues, ())
+        self.assertEqual(event.owner_id, "OWN-001")
+        self.assertEqual(event.previous_team_id, "TEAM-01")
+        self.assertEqual(event.corrected_team_id, "TEAM-02")
+        self.assertEqual(event.previous_effective_from, date(2025, 1, 1))
+        self.assertEqual(event.corrected_effective_from, date(2025, 1, 1))
+        self.assertEqual(event.previous_effective_to, date(2026, 6, 30))
+        self.assertEqual(event.corrected_effective_to, date(2026, 6, 30))
+        self.assertEqual(event.corrected_at, date(2026, 12, 12))
+        self.assertEqual(event.actor_id, "USER-7")
+        self.assertEqual(event.reason, "Approved team-history correction")
+        self.assertEqual(previous["Team ID"], "TEAM-01")
+
+    def test_membership_correction_rejects_owner_change_or_missing_reason(self):
+        previous = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-01",
+            "Effective From": "2025-01-01", "Effective To": "",
+        }
+        changed_owner = {
+            "Owner ID": "OWN-002", "Team ID": "TEAM-02",
+            "Effective From": "2025-01-01", "Effective To": "",
+        }
+        event, issues = build_membership_correction_event(
+            workspace_id="WS-01", previous_membership=previous,
+            corrected_membership=changed_owner, corrected_at=date(2026, 12, 12),
+            actor_id="USER-7", reason="Correction",
+        )
+        self.assertIsNone(event)
+        self.assertTrue(issues)
+
+        corrected = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-02",
+            "Effective From": "2025-01-01", "Effective To": "",
+        }
+        event, issues = build_membership_correction_event(
+            workspace_id="WS-01", previous_membership=previous,
+            corrected_membership=corrected, corrected_at=date(2026, 12, 12),
+            actor_id="USER-7", reason="",
+        )
+        self.assertIsNone(event)
+        self.assertIn("reason is required", issues[0])
+
+    def test_membership_correction_requires_authenticated_actor(self):
+        previous = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-01",
+            "Effective From": "2025-01-01", "Effective To": "",
+        }
+        corrected = {
+            "Owner ID": "OWN-001", "Team ID": "TEAM-02",
+            "Effective From": "2025-01-01", "Effective To": "",
+        }
+        event, issues = build_membership_correction_event(
+            workspace_id="WS-01", previous_membership=previous,
+            corrected_membership=corrected, corrected_at=date(2026, 12, 12),
+            actor_id="", reason="Approved correction",
+        )
+        self.assertIsNone(event)
+        self.assertIn("actor ID is required", issues[0])
 
 
 if __name__ == "__main__":
