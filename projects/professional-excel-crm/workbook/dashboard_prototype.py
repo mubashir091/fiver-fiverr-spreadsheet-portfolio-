@@ -192,18 +192,18 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
     start, end, owner, source = _filter_expressions()
 
     formulas = [
-        _countifs_formula(),
-        _countifs_formula((("$F$2:$F$25", '"Qualified"'),)),
+        _countifs_formula(sheet_prefix="'Sample Data'!"),
+        _countifs_formula((("$F$2:$F$25", '"Qualified"'),), sheet_prefix="'Sample Data'!"),
         _sumifs_formula("$H$2:$H$25", (
             ("$G$2:$G$25", '"<>Closed Won"'),
             ("$G$2:$G$25", '"<>Closed Lost"'),
-        )),
-        _countifs_formula((("$I$2:$I$25", '"Won"'),)),
+        ), sheet_prefix="'Sample Data'!"),
+        _countifs_formula((("$I$2:$I$25", '"Won"'),), sheet_prefix="'Sample Data'!"),
         _countifs_formula((
             ("$J$2:$J$25", '"<"&TODAY()'),
             ("$K$2:$K$25", '"<>Completed"'),
             ("$K$2:$K$25", '"<>"'),
-        )),
+        ), sheet_prefix="'Sample Data'!"),
     ]
     number_formats = ("0", "0", '$#,##0', "0", "0")
     for card, formula, number_format in zip(layout["kpis"], formulas, number_formats):
