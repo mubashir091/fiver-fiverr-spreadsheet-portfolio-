@@ -119,15 +119,15 @@ A standalone two-sheet prototype demonstrates the professional CRM dashboard dir
 - Generator: `scripts/generate_dashboard_prototype.py`.
 - Live filter verification: `scripts/verify_dashboard_filters.py`.
 - Workflow: `.github/workflows/generate-crm-dashboard-prototype.yml`.
-- Generated artifact and PDF: [Dashboard prototype workflow](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48973737222).
-- CRM unit tests: [245/245 passed](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48973737171).
+- Generated artifact and PDF: [Dashboard prototype workflow](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48974171572).
+- CRM unit tests: [245/245 passed](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48974171570).
 
 ### Prototype contents
 - Exactly two visible sheets: `Dashboard` and `Sample Data`; no hidden support sheet.
 - 24 clearly fictional CRM records for 2026.
 - Five formula-driven KPI cards: Total Leads, Qualified Leads, Open Pipeline Value, Won Deals and Overdue Tasks.
-- Three actual Excel dropdown filters: Reporting Period, Owner and Lead Source.
-- Three actual Excel charts: Deal Value by Stage, Leads by Source and Monthly Lead Trend.
+- Four actual Excel dropdown filters: Reporting Period, Owner, Lead Source and Deal Stage.
+- Three actual Excel charts: Deal Value by Stage, Leads by Source and Monthly Lead Trend. Chart panels use a restrained canvas with a clean outer border rather than dense cell-by-cell grid lines.
 - Formula-driven insight/action statements.
 - Visible chart-source summary tables on the Sample Data sheet; chart ranges are connected to these formulas.
 - Dashboard and sample data print to a two-page A3 landscape PDF (one dashboard page, one sample-data page).
@@ -141,7 +141,7 @@ The workflow recalculates a workbook copy in LibreOffice with Reporting Period =
 - Won Deals: 1
 - Overdue Tasks: 2
 
-This is stronger than merely checking that dropdowns and formulas exist: one selected filter combination was recalculated and its KPI results compared with expected sample-data truth. It does not yet test every filter combination or Excel Desktop/Web behavior.
+The workflow recalculates two filter combinations in LibreOffice and compares the KPI results with expected sample-data truth. The Owner + Source scenario and the Owner + Source + Deal Stage scenario both passed. This is stronger than merely checking that dropdowns and formulas exist, but it does not yet test every possible filter combination or Excel Desktop/Web behavior.
 
 ### Visual review and remaining boundaries
 The generated PDF was inspected page by page. It shows a balanced KPI row, clear filter band, stage/source comparisons, a varying monthly trend and evidence-based insight statements. The sample data is explicitly labeled as synthetic. LibreOffice rendering is verified; Excel-native rendering, Excel recalculation, filter behavior in Excel Desktop/Web and WPS compatibility remain to be checked separately.
