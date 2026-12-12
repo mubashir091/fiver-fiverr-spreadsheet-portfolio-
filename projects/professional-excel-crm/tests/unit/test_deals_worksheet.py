@@ -98,7 +98,7 @@ class TestDealsWorksheet(unittest.TestCase):
         for col in (1, 9, 11, 16):
             self.assertIsNone(self.ws.cell(first, col).value)
         self.assertIn("not yet connected", self.ws[self.result["note_row"]][0].value)
-        self.assertIn("closure-time Owner/Team attribution", self.ws[self.result["note_row"]][0].value)
+        self.assertIn("Closure-time Owner/Team attribution", self.ws[self.result["note_row"]][0].value)
         self.assertGreaterEqual(len(self.ws.conditional_formatting), 2)
 
     def test_save_reload_preserves_table_validations_protection_and_formats(self):
