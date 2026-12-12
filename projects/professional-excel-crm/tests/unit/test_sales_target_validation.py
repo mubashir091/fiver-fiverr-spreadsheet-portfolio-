@@ -157,7 +157,7 @@ class TestSalesTargetSettingsResolution(unittest.TestCase):
         self.entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
         self.owners = [
             OwnerIdentity("WS-1", "OWN-01", "Alex Morgan", "Active", "2025-01-01"),
-            OwnerIdentity("WS-1", "OWN-02", "Inactive Owner", "Inactive", "2024-01-01", "2025-12-31"),
+            OwnerIdentity("WS-1", "OWN-02", "Inactive Owner", "Inactive", "2024-01-01", "2027-12-31"),
             OwnerIdentity("WS-2", "OWN-01", "Other Alex", "Active", "2025-01-01"),
         ]
         self.teams = [
