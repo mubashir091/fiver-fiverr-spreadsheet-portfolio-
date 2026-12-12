@@ -356,16 +356,16 @@ def validate_deal_stage_table(
             issues.append(f"Lost stage {key!r} must have 0% probability.")
         normalized_rows.append((key.casefold(), label.casefold(), category, probability, active, order))
 
-    for index, (key_field, label_field, order_field) in enumerate(
-        (("Stage Key", 0, "key"), ("Stage Name", 1, "label"), ("Display Order", 5, "order"))
+    for field_name, field_index in (
+        ("Stage Key", 0), ("Stage Name", 1), ("Display Order", 5)
     ):
         seen: set[Any] = set()
         for row in normalized_rows:
-            value = row[index]
+            value = row[field_index]
             if value in (None, ""):
                 continue
             if value in seen:
-                issues.append(f"Deal Stages contains duplicate {key_field} value {value!r}.")
+                issues.append(f"Deal Stages contains duplicate {field_name} value {value!r}.")
             seen.add(value)
 
     for required_key in required_stage_keys:
