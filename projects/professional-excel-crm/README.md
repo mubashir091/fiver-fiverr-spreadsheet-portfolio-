@@ -150,3 +150,22 @@ This is a visual and formula-integration proof-of-concept only. It is not the pr
 
 ### Next stage
 Refine the shared dashboard template based on the prototype review (including chart proportions, spacing and source-to-dashboard wiring patterns), then build the remaining approved CRM worksheet builders in small tested stages. When the production Dashboard is built, replace synthetic ranges with the actual CRM records and approved calculations. Keep the Fiverr visualization benchmark in view, but do not copy its exact designs.
+
+## Sales Targets worksheet — staged template integration
+
+The first actual CRM worksheet using the verified reusable Data Entry family is now implemented:
+
+- Builder: `workbook/sales_targets_sheet.py`.
+- Test: `tests/unit/test_sales_targets_worksheet.py`.
+- Review generator: `scripts/generate_sales_targets_review.py`.
+- The worksheet preserves the approved 16-column order and creates `tblSalesTargets`.
+- Cream input cells, blue calculated fields and grey system-managed fields are distinguished; IDs, calculated fields and Last Updated Date are protected.
+- Seven validations cover non-empty text, scope, period type, valid dates, start/end ordering, positive Sales Target and optional positive whole-number Won Deals Target.
+- Print setup: A3 landscape, one page wide, repeated title/header rows; freeze pane A6.
+- GitHub Actions Run 210: [260/260 unit tests passed; workbook generation, LibreOffice PDF rendering and artifact upload succeeded](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49013278101). The generated XLSX and PDF were retrieved and inspected.
+
+### Deliberate integration boundary
+
+This is the worksheet layout and input-validation stage, not a complete live Sales Targets workflow. Actual Won Sales, Actual Won Deals, achievement, remaining targets and status remain blank until the Deals worksheet and closure-time owner/team attribution source are integrated. Owner/team selection will then resolve through the stable Settings identities. Do not replace these calculations with manual inputs or simplistic formulas that ignore closure history. The existing pure Sales Target service remains the calculation source of truth.
+
+Native Excel Desktop/Web behavior and WPS compatibility have not yet been verified. The review PDF was rendered with LibreOffice 26.2.7.3. Keep this work on `crm-foundation`; `main` remains untouched.
