@@ -23,7 +23,7 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         self.assertIn("tblSyntheticCRMRecords", self.data.tables)
 
     def test_filters_are_real_dropdowns_and_have_formula_consumers(self):
-        self.assertEqual(len(self.dashboard.data_validations.dataValidation), 3)
+        self.assertEqual(len(self.dashboard.data_validations.dataValidation), 4)
         self.assertEqual(
             [self.dashboard[cell].value for cell in ("A6", "D6", "G6")],
             ["All", "All", "All"],
@@ -51,6 +51,7 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         self.assertEqual(self.data["O4"].value.startswith("=SUMIFS("), True)
         self.assertEqual(self.data["R4"].value.startswith("=COUNTIFS("), True)
         self.assertIn("Dashboard!$A$6", self.data["U4"].value)
+        self.assertIn("Dashboard!$J$6", self.data["U4"].value)
         self.assertEqual(self.dashboard._charts[0].anchor, "A16")
         self.assertEqual(self.dashboard._charts[1].anchor, "H16")
         self.assertEqual(self.dashboard._charts[2].anchor, "A34")
@@ -72,7 +73,7 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         stream.seek(0)
         loaded = load_workbook(stream)
         self.assertEqual(len(loaded["Dashboard"]._charts), 3)
-        self.assertEqual(len(loaded["Dashboard"].data_validations.dataValidation), 3)
+        self.assertEqual(len(loaded["Dashboard"].data_validations.dataValidation), 4)
         self.assertEqual(len(loaded["Sample Data"].tables), 1)
         self.assertIn("SUMIFS", loaded["Dashboard"]["G9"].value)
         self.assertTrue(loaded.calculation.fullCalcOnLoad)
