@@ -34,27 +34,27 @@ from template.design_system import (
 SAMPLE_ROWS = (
     (date(2026, 1, 12), "LEAD-0001", "Northwind Foods", "Alex", "Website", "Qualified", "Proposal", 18500, "Open", date(2026, 12, 4), "In Progress"),
     (date(2026, 1, 28), "LEAD-0002", "Brightline Studio", "Maya", "Referral", "Contacted", "Discovery", 7200, "Open", date(2026, 12, 18), "To Do"),
-    (date(2026, 2, 9), "LEAD-0003", "Cedar Health", "Jordan", "Social Media", "Qualified", "Negotiation", 26400, "Open", date(2026, 11, 28), "In Progress"),
+    (date(2026, 1, 19), "LEAD-0003", "Cedar Health", "Jordan", "Social Media", "Qualified", "Negotiation", 26400, "Open", date(2026, 11, 28), "In Progress"),
     (date(2026, 2, 22), "LEAD-0004", "Summit Retail", "Sam", "Email", "New", "Discovery", 5400, "Open", date(2026, 12, 20), "To Do"),
     (date(2026, 3, 14), "LEAD-0005", "Blue Oak Services", "Alex", "Website", "Converted", "Closed Won", 32000, "Won", date(2026, 11, 30), "Completed"),
     (date(2026, 3, 26), "LEAD-0006", "Riverstone Labs", "Maya", "Event", "Qualified", "Proposal", 14800, "Open", date(2026, 12, 7), "To Do"),
-    (date(2026, 4, 8), "LEAD-0007", "Atlas Learning", "Jordan", "Referral", "Contacted", "Qualified", 9800, "Open", date(2026, 12, 15), "In Progress"),
+    (date(2026, 3, 30), "LEAD-0007", "Atlas Learning", "Jordan", "Referral", "Contacted", "Qualified", 9800, "Open", date(2026, 12, 15), "In Progress"),
     (date(2026, 4, 21), "LEAD-0008", "Harbor Property", "Sam", "Website", "Qualified", "Negotiation", 21800, "Open", date(2026, 11, 25), "In Progress"),
     (date(2026, 5, 6), "LEAD-0009", "Pinecrest Media", "Alex", "Social Media", "Lost", "Closed Lost", 6200, "Lost", date(2026, 12, 9), "Completed"),
     (date(2026, 5, 19), "LEAD-0010", "Silverline Travel", "Maya", "Email", "New", "Discovery", 4100, "Open", date(2026, 12, 22), "To Do"),
     (date(2026, 6, 11), "LEAD-0011", "Evergreen Supply", "Jordan", "Referral", "Qualified", "Proposal", 17200, "Open", date(2026, 12, 2), "In Progress"),
     (date(2026, 6, 27), "LEAD-0012", "Metro Design", "Sam", "Event", "Converted", "Closed Won", 28500, "Won", date(2026, 12, 5), "Completed"),
-    (date(2026, 7, 5), "LEAD-0013", "Cobalt Systems", "Alex", "Website", "Qualified", "Negotiation", 30500, "Open", date(2026, 11, 29), "In Progress"),
+    (date(2026, 6, 29), "LEAD-0013", "Cobalt Systems", "Alex", "Website", "Qualified", "Negotiation", 30500, "Open", date(2026, 11, 29), "In Progress"),
     (date(2026, 7, 23), "LEAD-0014", "Maple & Main", "Maya", "Social Media", "Contacted", "Qualified", 8300, "Open", date(2026, 12, 16), "To Do"),
     (date(2026, 8, 10), "LEAD-0015", "Orchard Finance", "Jordan", "Email", "Qualified", "Proposal", 19500, "Open", date(2026, 12, 1), "In Progress"),
     (date(2026, 8, 29), "LEAD-0016", "Keystone Logistics", "Sam", "Referral", "New", "Discovery", 7600, "Open", date(2026, 12, 21), "To Do"),
-    (date(2026, 9, 12), "LEAD-0017", "Redwood Care", "Alex", "Event", "Converted", "Closed Won", 41200, "Won", date(2026, 12, 3), "Completed"),
+    (date(2026, 8, 31), "LEAD-0017", "Redwood Care", "Alex", "Event", "Converted", "Closed Won", 41200, "Won", date(2026, 12, 3), "Completed"),
     (date(2026, 9, 26), "LEAD-0018", "Clearwater Apps", "Maya", "Website", "Qualified", "Negotiation", 23700, "Open", date(2026, 11, 27), "In Progress"),
     (date(2026, 10, 7), "LEAD-0019", "Westbridge Auto", "Jordan", "Social Media", "Contacted", "Qualified", 11200, "Open", date(2026, 12, 14), "To Do"),
     (date(2026, 10, 24), "LEAD-0020", "Golden Field Co", "Sam", "Email", "New", "Discovery", 5900, "Open", date(2026, 12, 19), "To Do"),
     (date(2026, 11, 9), "LEAD-0021", "Lakeside Energy", "Alex", "Referral", "Qualified", "Proposal", 22100, "Open", date(2026, 11, 30), "In Progress"),
     (date(2026, 11, 22), "LEAD-0022", "Juniper Commerce", "Maya", "Website", "Qualified", "Closed Won", 36500, "Won", date(2026, 12, 11), "Completed"),
-    (date(2026, 12, 2), "LEAD-0023", "Stonegate Partners", "Jordan", "Event", "New", "Discovery", 6800, "Open", date(2026, 12, 23), "To Do"),
+    (date(2026, 11, 27), "LEAD-0023", "Stonegate Partners", "Jordan", "Event", "New", "Discovery", 6800, "Open", date(2026, 12, 23), "To Do"),
     (date(2026, 12, 8), "LEAD-0024", "Willow Tech", "Sam", "Social Media", "Contacted", "Qualified", 12900, "Open", date(2026, 12, 6), "In Progress"),
 )
 
@@ -109,7 +109,7 @@ def _build_sample_data(wb: Workbook):
     for col, header in enumerate(headers, 1):
         cell = ws.cell(1, col, header)
         style_header(cell)
-    for row_idx, record in enumerate(SAMPLE_ROWS, 2):
+    for row_idx, record in enumerate(sorted(SAMPLE_ROWS, key=lambda item: item[0]), 2):
         for col, value in enumerate(record, 1):
             cell = ws.cell(row_idx, col, value)
             cell.alignment = Alignment(vertical="center")
