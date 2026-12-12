@@ -47,9 +47,9 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         self.assertEqual(self.data["O4"].value.startswith("=SUMIFS("), True)
         self.assertEqual(self.data["R4"].value.startswith("=COUNTIFS("), True)
         self.assertIn("Dashboard!$A$6", self.data["U4"].value)
-        self.assertEqual(self.dashboard._charts[0].anchor._from.row, 15)
-        self.assertEqual(self.dashboard._charts[1].anchor._from.row, 15)
-        self.assertEqual(self.dashboard._charts[2].anchor._from.row, 33)
+        self.assertEqual(self.dashboard._charts[0].anchor, "A16")
+        self.assertEqual(self.dashboard._charts[1].anchor, "H16")
+        self.assertEqual(self.dashboard._charts[2].anchor, "A34")
 
     def test_insights_are_formula_driven_and_data_is_labeled_synthetic(self):
         self.assertTrue(self.dashboard["C52"].value.startswith("=IFERROR("))
