@@ -12,6 +12,9 @@ from core.settings import (
     validate_deal_stage_table_change,
     validate_identity_configuration_change,
     validate_reporting_currency,
+    resolve_workspace_owner_id,
+    resolve_workspace_primary_team,
+    resolve_workspace_team_id,
     validate_option_table,
     validate_option_table_change,
     validate_workspace_identity_configuration,
@@ -286,3 +289,52 @@ class TestReportingCurrencySettings(unittest.TestCase):
             ReportingCurrency("EUR", "€", 2), currency_catalog={}
         )
         self.assertTrue(any("not present in the supplied ISO currency catalog" in issue for issue in result.issues))
+
+
+
+class TestWorkspaceScopedIdentityResolution(unittest.TestCase):
+    def setUp(self):
+        self.owners = [
+            OwnerIdentity("WS-1", "OWN-001", "Alex Morgan", "Active", "2025-01-01"),
+            OwnerIdentity("WS-2", "OWN-001", "Different Alex", "Active", "2025-01-01"),
+            OwnerIdentity("WS-1", "OWN-002", "Inactive Owner", "Inactive", "2024-01-01", "2025-12-31"),
+        ]
+        self.teams = [
+            TeamIdentity("WS-1", "TEAM-01", "North", "Active"),
+            TeamIdentity("WS-2", "TEAM-01", "Other North", "Active"),
+        ]
+        self.memberships = [
+            TeamMembership("WS-1", "OWN-001", "TEAM-01", "2025-01-01", "2026-06-30"),
+            TeamMembership("WS-2", "OWN-001", "TEAM-01", "2025-01-01"),
+        ]
+
+    def test_owner_resolves_only_within_requested_workspace(self):
+        self.assertEqual(resolve_workspace_owner_id(
+            "WS-1", "OWN-001", self.owners, as_of=__import__("datetime").date(2026, 1, 1)
+        ), ("OWN-001", None))
+        self.assertEqual(resolve_workspace_owner_id(
+            "WS-3", "OWN-001", self.owners, as_of=__import__("datetime").date(2026, 1, 1)
+        )[0], None)
+
+    def test_inactive_owner_cannot_be_assigned(self):
+        owner_id, issue = resolve_workspace_owner_id(
+            "WS-1", "OWN-002", self.owners, as_of=__import__("datetime").date(2025, 6, 1)
+        )
+        self.assertIsNone(owner_id)
+        self.assertIn("inactive", issue)
+
+    def test_team_resolution_is_workspace_scoped(self):
+        self.assertEqual(resolve_workspace_team_id(
+            "WS-1", "TEAM-01", self.teams
+        ), ("TEAM-01", None))
+        team_id, issue = resolve_workspace_team_id("WS-3", "TEAM-01", self.teams)
+        self.assertIsNone(team_id)
+        self.assertIn("does not match", issue)
+
+    def test_primary_team_uses_workspace_and_inclusive_effective_dates(self):
+        self.assertEqual(resolve_workspace_primary_team(
+            "WS-1", "OWN-001", __import__("datetime").date(2026, 6, 30), self.memberships
+        ), ("TEAM-01", None))
+        self.assertEqual(resolve_workspace_primary_team(
+            "WS-1", "OWN-001", __import__("datetime").date(2026, 7, 1), self.memberships
+        ), (None, None))
