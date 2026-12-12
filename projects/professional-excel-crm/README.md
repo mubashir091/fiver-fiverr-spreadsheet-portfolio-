@@ -221,3 +221,30 @@ This milestone is the Customers worksheet layout and validation scaffold, not a 
 ### Next staged work
 
 Build Deals & Pipeline using its approved specification and the reusable Data Entry template, including closure-time Owner/Team attribution needed by Sales Targets. Verify that worksheet independently before connecting Sales Targets actuals and later building the production Dashboard and Reports.
+
+
+## Deals & Pipeline worksheet layout milestone — 12 December 2026
+
+- Added `workbook/deals_sheet.py` with the approved 16-column opportunity register and structured Excel Table `tblDeals`.
+- Added a separate quick-intake panel with Deal Name, Lead ID, Customer ID, Deal Stage, Deal Value, Expected Close Date, Deal Owner and Next Step. It is a layout scaffold only; it does not save records or allocate IDs.
+- Integrated the reusable Data Entry template with editable-input, calculated-field and system-managed-field styling; protected Deal ID, Last Updated Date, Stage Probability and Weighted Forecast Value.
+- Added validations for required Deal Name, Date Created, Deal Stage and non-negative Deal Value; at least one Lead/Customer link; and the Open / Closed Won / Closed Lost date and Lost Reason rules.
+- Added default stage and Lost Reason dropdowns, semantic Won/Lost formatting, overdue expected-close formatting, and a warning when Expected Close Date precedes Date Created.
+- Added a review generator and included Deals & Pipeline workbook/PDF generation in the CRM foundation workflow.
+- The A3 landscape PDF was visually inspected after LibreOffice rendering; the intake panel, register, field legend and implementation note fit on one page without obvious clipping.
+
+### Verification — GitHub Actions Run 238
+
+- [CRM Foundation Run 238](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49017263475) completed successfully on `crm-foundation`.
+- Python compilation passed; **286/286 unit tests passed**.
+- Reusable template-family, Sales Targets, Leads, Customers and Deals & Pipeline review workbooks generated successfully; LibreOffice PDF rendering and artifact upload passed.
+- Inspected the actual Deals XLSX: one Deals & Pipeline sheet, 16 columns, table `tblDeals` at `A13:P38`, freeze pane `A14`, 14 validations, editable input cells and protected calculated/system-managed fields.
+- Inspected the actual one-page A3 landscape PDF. This verifies LibreOffice rendering, not Excel Desktop/Web or WPS behavior.
+
+### Deliberate implementation boundary
+
+This milestone is the Deals layout and validation scaffold, not a complete operational Deal workflow. Stage Probability and Weighted Forecast Value are not yet connected to Settings; Deal Owner and stage dropdowns are not yet live Settings-backed selections; Lead/Customer IDs are not yet checked against source registers; duplicate review and controlled stage transitions are not connected. The closure-attribution service prototype exists, but durable Owner/Team snapshots, correction history and Sales Target actuals must be persisted and reconciled by the future central CRM service. Do not treat weighted pipeline or Sales Target actuals as live.
+
+### Next staged work
+
+Connect Deals to Settings and the shared Lead/Customer validation services, then implement the controlled closure workflow that persists immutable Owner/Team attribution snapshots and correction events. Only after those source workflows pass their own tests should Sales Targets actuals and the production Dashboard/Reports be connected.
