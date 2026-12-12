@@ -194,7 +194,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
     _validation(ws, "list", '"' + ",".join(LOST_REASON_OPTIONS) + '"',
                 f"T{first}:T{last}")
     _validation(
-        ws, "custom", f'=COUNTA($C{first}:$F{first})>0',
+        ws, "custom", f'=COUNTA($C{first}:$D{first},$F{first})>0',
         f"C{first}:F{last}", allow_blank=True,
         message="Enter at least a first name, last name, or company for each lead.",
     )
@@ -202,6 +202,12 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         ws, "custom",
         f'=OR($L{first}<>"Lost",LEN(TRIM($T{first}))>0)',
         f"L{first}:L{last}",
+        message="A Lost lead must have a Lost Reason.",
+    )
+    _validation(
+        ws, "custom",
+        f'=OR($L{first}<>"Lost",LEN(TRIM(T{first}))>0)',
+        f"T{first}:T{last}",
         message="A Lost lead must have a Lost Reason.",
     )
     _validation(
