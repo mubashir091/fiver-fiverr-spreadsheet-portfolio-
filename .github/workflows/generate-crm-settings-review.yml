@@ -10,6 +10,7 @@ on:
       - "projects/professional-excel-crm/scripts/generate_settings_review.py"
       - "template/**"
       - ".github/workflows/generate-crm-settings-review.yml"
+      - "projects/professional-excel-crm/README.md"
 
 permissions:
   contents: read
