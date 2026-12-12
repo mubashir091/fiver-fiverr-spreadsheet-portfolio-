@@ -49,10 +49,10 @@ class TestLeadsWorksheet(unittest.TestCase):
         self.assertEqual(self.ws["P14"].fill.fgColor.rgb[-6:], "EEF2FF")
         self.assertFalse(self.ws.sheet_view.showGridLines)
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
-        self.assertEqual(int(self.ws.page_setup.paperSize), int(self.ws.PAPERSIZE_A2))
+        self.assertEqual(int(self.ws.page_setup.paperSize), int(self.ws.PAPERSIZE_A3))
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
         self.assertEqual(self.ws.row_dimensions[13].height, 34)
-        self.assertEqual(self.ws.row_dimensions[14].height, 22)
+        self.assertEqual(self.ws.row_dimensions[14].height, 28)
 
     def test_user_inputs_are_unlocked_and_calculated_system_fields_are_locked(self):
         first = self.result["first_data_row"]
