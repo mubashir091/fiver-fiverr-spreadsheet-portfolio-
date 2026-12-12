@@ -280,6 +280,8 @@ expected_editable = {
 for sheet_name, cells in expected_editable.items():
     sh = wb[sheet_name]
     assert sh.protection.sheet, f"{sheet_name} must protect calculated cells"
+    assert sh.protection.selectUnlockedCells is True, f"{sheet_name} must allow users to select unlocked input cells"
+    assert sh.protection.selectLockedCells is False, f"{sheet_name} must keep locked formula cells unselectable"
     assert sh.protection.autoFilter is False, f"{sheet_name} must allow existing table filters"
     for address in cells:
         assert sh[address].protection.locked is False, f"{sheet_name}!{address} must remain editable"
