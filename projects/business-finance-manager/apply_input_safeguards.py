@@ -400,6 +400,14 @@ for sheet_name, ranges in editable_ranges.items():
     # Locked formula cells remain protected and are not selectable.
     sh.protection.selectUnlockedCells = True
     sh.protection.selectLockedCells = False
+    # Keep the saved active selection inside the scrollable pane. Openpyxl's
+    # freeze_panes setter leaves the default A1 selection behind, above frozen
+    # header rows, which can prevent Excel for the web from selecting inputs.
+    if sh.sheet_view.selection:
+        active_cell = sh.freeze_panes or "A1"
+        for selection in sh.sheet_view.selection:
+            selection.activeCell = active_cell
+            selection.sqref = active_cell
     # Existing table filters remain usable; sorting is blocked to avoid breaking
     # chronological inventory costing and other row-dependent workflows.
     sh.protection.autoFilter = False
