@@ -294,7 +294,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         )
         result = correct_closure_attribution(
             original, corrected_owner="OWN-002", reason="",
-            corrected_at=date(2026, 12, 12), owners=self.owners, teams=self.teams,
+            corrected_at=date(2026, 12, 12), actor_id="USER-7", owners=self.owners, teams=self.teams,
             memberships=self.memberships,
         )
         self.assertIsNone(result.snapshot)
