@@ -58,16 +58,26 @@ def build_review_workbook():
     leads.sheet_properties.pageSetUpPr.fitToPage = True
 
     report = wb.create_sheet("Report")
+    report_data = [
+        ["LD-1001", "Ayesha Khan", "Qualified", "Website", "Alex", 18500],
+        ["LD-1002", "Hamza Ali", "Contacted", "Referral", "Mina", 9200],
+        ["LD-1003", "Sara Ahmed", "New", "Event", "Alex", 6400],
+        ["LD-1004", "Bilal Shah", "Proposal", "Website", "Omar", 24000],
+        ["LD-1005", "Noor Malik", "Qualified", "Referral", "Mina", 12750],
+        ["LD-1006", "Zain Raza", "Contacted", "LinkedIn", "Omar", 15800],
+    ]
+    report_first_row = 13
+    report_last_row = report_first_row + len(report_data) - 1
     report_result = build_report_template(
         report,
         "LEAD GENERATION PERFORMANCE",
         "Sample management report | Illustrative records only",
         8,
         [
-            {"label": "Total Leads", "value": "=COUNTA(A13:A17)", "number_format": "0"},
-            {"label": "Qualified Leads", "value": '=COUNTIF(C13:C17,"Qualified")', "number_format": "0"},
-            {"label": "Pipeline Value", "value": "=SUM(F13:F17)", "number_format": '$#,##0'},
-            {"label": "Average Lead Value", "value": "=AVERAGE(F13:F17)", "number_format": '$#,##0'},
+            {"label": "Total Leads", "value": f"=COUNTA(A{report_first_row}:A{report_last_row})", "number_format": "0"},
+            {"label": "Qualified Leads", "value": f'=COUNTIF(C{report_first_row}:C{report_last_row},"Qualified")', "number_format": "0"},
+            {"label": "Pipeline Value", "value": f"=SUM(F{report_first_row}:F{report_last_row})", "number_format": '$#,##0'},
+            {"label": "Average Lead Value", "value": f"=AVERAGE(F{report_first_row}:F{report_last_row})", "number_format": '$#,##0'},
         ],
         [
             {
@@ -75,7 +85,7 @@ def build_review_workbook():
                 "description": "A compact record-level view that supports the KPI summary above.",
                 "headers": ["Lead ID", "Lead Name", "Status", "Source", "Owner", "Estimated Value"],
                 "table_name": "tblReviewReport",
-                "rows": 5,
+                "rows": len(report_data),
             },
             {
                 "title": "MANAGEMENT OBSERVATIONS",
@@ -84,26 +94,22 @@ def build_review_workbook():
         ],
         period_label="Reporting period: 1–12 December 2026",
     )
-    report_data = [
-        ["LD-1001", "Ayesha Khan", "Qualified", "Website", "Alex", 18500],
-        ["LD-1002", "Hamza Ali", "Contacted", "Referral", "Mina", 9200],
-        ["LD-1003", "Sara Ahmed", "New", "Event", "Alex", 6400],
-        ["LD-1004", "Bilal Shah", "Proposal", "Website", "Omar", 24000],
-        ["LD-1005", "Noor Malik", "Qualified", "Referral", "Mina", 12750],
-    ]
-    for r, values in enumerate(report_data, 13):
+    for r, values in enumerate(report_data, report_first_row):
         for c, value in enumerate(values, 1):
             report.cell(r, c, value)
-    report["A23"] = "Example insight"
-    report["A23"].font = Font(name="Aptos", size=10, bold=True, color=PALETTE["navy"])
-    report.merge_cells("B23:H24")
-    report["B23"] = "Website leads carry the largest estimated value in this small sample. Review conversion quality before increasing channel spend."
-    style_note(report["B23"])
-    report["B23"].alignment = Alignment(wrap_text=True, vertical="top")
+    insight_row = report_result["section_rows"]["MANAGEMENT OBSERVATIONS"] + 3
+    report.cell(insight_row, 1, "Example insight")
+    report.cell(insight_row, 1).font = Font(name="Aptos", size=10, bold=True, color=PALETTE["navy"])
+    report.merge_cells(start_row=insight_row, start_column=2,
+                       end_row=insight_row + 1, end_column=8)
+    insight = report.cell(insight_row, 2)
+    insight.value = "Website leads carry the largest estimated value in this small sample. Review conversion quality before increasing channel spend."
+    style_note(insight)
+    insight.alignment = Alignment(wrap_text=True, vertical="top")
     for col, width in {"A": 20, "B": 21, "C": 17, "D": 17, "E": 15, "F": 17, "G": 16, "H": 16}.items():
         report.column_dimensions[col].width = width
-    report.row_dimensions[23].height = 28
-    report.row_dimensions[24].height = 28
+    report.row_dimensions[insight_row].height = 28
+    report.row_dimensions[insight_row + 1].height = 28
     report_result["last_row"]
 
     form = wb.create_sheet("Form")
@@ -119,7 +125,7 @@ def build_review_workbook():
              "help": "Use a valid business email address. Format checking can be added by the project."},
             {"label": "Lead Source", "required": True,
              "options": ["Website", "Referral", "Event", "LinkedIn", "Other"]},
-            {"label": "Estimated Value", "type": "decimal", "default": 0},
+            {"label": "Estimated Value", "type": "decimal"},
             {"label": "Assigned Owner", "options": ["Alex", "Mina", "Omar"]},
             {"label": "Next Follow-up Date", "type": "date"},
             {"label": "Priority", "group": "FOLLOW-UP PLAN",
