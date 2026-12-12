@@ -57,6 +57,7 @@ def build_data_entry_template(
     table_name=None,
     instructions="Enter records in the highlighted cells. Calculated columns are shaded blue.",
     column_widths=None,
+    start_row=1,
 ):
     """Build a formatted, filterable record-entry table with a clear cell legend.
 
@@ -65,6 +66,8 @@ def build_data_entry_template(
     own formulas, validations, and protection after this presentation scaffold.
     """
     headers, header_set = _headers_index(headers)
+    if not isinstance(start_row, int) or start_row < 1:
+        raise ValueError("start_row must be a positive integer")
     if rows < 1:
         raise ValueError("rows must be at least 1")
     formula_columns = tuple(formula_columns or ())
@@ -77,19 +80,19 @@ def build_data_entry_template(
     if not set(required_columns).issubset(input_columns):
         raise ValueError("Required columns must be editable input columns")
 
-    header_row = 5
+    header_row = start_row + 4
     last_col = len(headers)
     last_row = header_row + rows
-    title_block(ws, title, subtitle, last_col)
-    ws.merge_cells(start_row=3, start_column=1, end_row=3, end_column=last_col)
-    ws.cell(3, 1, instructions)
-    style_note(ws.cell(3, 1))
-    ws.cell(4, 1, "EDITABLE INPUT")
-    style_input_cell(ws.cell(4, 1))
-    ws.cell(4, 2, "CALCULATED FIELD")
-    style_formula_cell(ws.cell(4, 2))
-    ws.cell(4, 3, "* REQUIRED FIELD")
-    ws.cell(4, 3).font = Font(name="Aptos", size=9, bold=True, color="9A3412")
+    title_block(ws, title, subtitle, last_col, title_row=start_row, subtitle_row=start_row + 1)
+    ws.merge_cells(start_row=start_row + 2, start_column=1, end_row=start_row + 2, end_column=last_col)
+    ws.cell(start_row + 2, 1, instructions)
+    style_note(ws.cell(start_row + 2, 1))
+    ws.cell(start_row + 3, 1, "EDITABLE INPUT")
+    style_input_cell(ws.cell(start_row + 3, 1))
+    ws.cell(start_row + 3, 2, "CALCULATED FIELD")
+    style_formula_cell(ws.cell(start_row + 3, 2))
+    ws.cell(start_row + 3, 3, "* REQUIRED FIELD")
+    ws.cell(start_row + 3, 3).font = Font(name="Aptos", size=9, bold=True, color="9A3412")
 
     for col, header in enumerate(headers, 1):
         cell = ws.cell(header_row, col, header)
@@ -124,8 +127,8 @@ def build_data_entry_template(
     setup_sheet(ws, freeze=f"A{header_row + 1}", zoom=85,
                 tab_color=PALETTE["blue"])
     configure_print_layout(
-        ws, orientation="landscape", repeat_rows=f"1:{header_row}",
-        print_area=f"A1:{get_column_letter(last_col)}{last_row}",
+        ws, orientation="landscape", repeat_rows=f"{start_row}:{header_row}",
+        print_area=f"A{start_row}:{get_column_letter(last_col)}{last_row}",
     )
     return {
         "header_row": header_row,
