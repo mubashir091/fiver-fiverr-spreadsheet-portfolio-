@@ -218,7 +218,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         result = build_closure_attribution_snapshot(
             workspace_id="WS-01", deal_id="DEAL-101",
             deal_owner="", actual_close_date="2026-06-30",
-            owners=self.owners, memberships=self.memberships,
+            owners=self.owners, teams=self.teams, memberships=self.memberships,
         )
         self.assertIsNone(result.snapshot.owner_id_at_close)
         self.assertTrue(result.warnings)
