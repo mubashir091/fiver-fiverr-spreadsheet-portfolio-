@@ -145,7 +145,7 @@ def _build_sample_data(wb: Workbook):
         row = month + 3
         ws.cell(row, 20, date(2026, month, 1))
         ws.cell(row, 20).number_format = "mmm"
-        start, end, owner, source = _filter_expressions()
+        start, end, owner, source, stage = _filter_expressions()
         ws.cell(row, 21, (
             f'=IF(OR(T{row}<{start},T{row}>={end}),NA(),'
             f'COUNTIFS($A$2:$A$25,">="&T{row},$A$2:$A$25,"<"&EDATE(T{row},1),'
