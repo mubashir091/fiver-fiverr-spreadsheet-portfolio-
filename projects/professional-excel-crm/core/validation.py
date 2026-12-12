@@ -342,7 +342,7 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
         if lead and not is_blank(lead.get("Customer ID")):
             if normalized_id(lead.get("Customer ID")) != normalized_id(record.get("Customer ID")):
                 _add_issue(issues, ValidationIssue("Customer ID", "inconsistent_relationship",
-                    f"The {"Activity" if entity_key == "activities" else "Task"} Customer ID conflicts with the Customer linked to its Lead."))
+                    "The linked record Customer ID conflicts with the Customer linked to its Lead."))
 
     if entity_key == "deals" and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
         lead = _find_record(context, "leads", record.get("Lead ID"))
