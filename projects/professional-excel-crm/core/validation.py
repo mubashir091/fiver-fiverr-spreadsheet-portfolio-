@@ -261,8 +261,30 @@ def _rule_active(rule, record: Mapping[str, Any]) -> bool:
 
 
 def _validate_relationships(entity_key: str, record: Mapping[str, Any],
-                            context: Mapping[str, Any]) -> list[ValidationIssue]:
+                            context: Mapping[str, Any],
+                            choices: Mapping[str, Any] | None = None) -> list[ValidationIssue]:
     issues = []
+    related_fields = ("Lead ID", "Customer ID", "Deal ID")
+
+    def normalized_id(value):
+        return "" if is_blank(value) else str(value).strip().casefold()
+
+    def compare_shared_links(left, right, *, field_prefix, require_shared=False):
+        """Flag every conflicting shared CRM link; optionally require one exact shared link."""
+        left_links = {field: normalized_id(left.get(field)) for field in related_fields
+                      if not is_blank(left.get(field))}
+        right_links = {field: normalized_id(right.get(field)) for field in related_fields
+                       if not is_blank(right.get(field))}
+        for field in set(left_links) & set(right_links):
+            if left_links[field] != right_links[field]:
+                _add_issue(issues, ValidationIssue(field, "inconsistent_relationship",
+                    f"{field} conflicts with the linked {field_prefix}."))
+        if require_shared and right_links and not any(
+                field in left_links and left_links[field] == value
+                for field, value in right_links.items()):
+            _add_issue(issues, ValidationIssue(field_prefix, "inconsistent_relationship",
+                f"The record must share at least one matching Lead, Customer or Deal link with its linked {field_prefix}."))
+
     links = {
         "leads": (("Customer ID", "customers"),),
         "customers": (("Origin Lead ID", "leads"),),
@@ -281,22 +303,19 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
     if entity_key == "activities" and not is_blank(record.get("Task ID")):
         task = _find_record(context, "tasks", record.get("Task ID"))
         if task:
-            related = ("Lead ID", "Customer ID", "Deal ID")
-            task_links = {f: str(task.get(f)).strip().casefold() for f in related if not is_blank(task.get(f))}
-            activity_links = {f: str(record.get(f)).strip().casefold() for f in related if not is_blank(record.get(f))}
-            if task_links and not any(activity_links.get(f) == value for f, value in task_links.items()):
-                _add_issue(issues, ValidationIssue("Task ID", "inconsistent_relationship",
-                    "The Activity must share at least one Lead, Customer or Deal link with its Task."))
+            compare_shared_links(record, task, field_prefix="Task", require_shared=True)
 
     if entity_key == "tasks" and not is_blank(record.get("Completion Activity ID")):
         activity = _find_record(context, "activities", record.get("Completion Activity ID"))
         if activity:
-            if str(activity.get("Activity Status", "")).strip() != "Completed":
+            normalized_activity = _workflow_record_with_canonical_labels(activity, choices or {})
+            if str(normalized_activity.get("Activity Status", "")).strip() != "Completed":
                 _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_not_completed",
                     "Completion Activity ID must point to a Completed Activity."))
-            if str(activity.get("Task ID", "")).strip().casefold() != str(record.get("Task ID", "")).strip().casefold():
+            if normalized_id(activity.get("Task ID")) != normalized_id(record.get("Task ID")):
                 _add_issue(issues, ValidationIssue("Completion Activity ID", "activity_task_mismatch",
                     "The completion Activity must link back to this Task through its Task ID."))
+            compare_shared_links(activity, record, field_prefix="Task", require_shared=True)
 
     if entity_key == "customers" and not is_blank(record.get("Origin Lead ID")):
         lead = _find_record(context, "leads", record.get("Origin Lead ID"))
@@ -304,7 +323,7 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
             _add_issue(issues, ValidationIssue("Origin Lead ID", "inconsistent_relationship",
                 "The Origin Lead must link back to this Customer through its Customer ID."))
 
-    if entity_key == "activities":
+    if entity_key in ("activities", "tasks"):
         deal = _find_record(context, "deals", record.get("Deal ID"))
         if deal:
             for field in ("Lead ID", "Customer ID"):
@@ -312,11 +331,12 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
                     if str(record.get(field)).strip().casefold() != str(deal.get(field)).strip().casefold():
                         _add_issue(issues, ValidationIssue(field, "inconsistent_relationship",
                             f"The Activity {field} conflicts with its linked Deal."))
-        if not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
-            lead = _find_record(context, "leads", record.get("Lead ID"))
-            if lead and str(lead.get("Customer ID", "")).strip().casefold() != str(record.get("Customer ID")).strip().casefold():
+    if entity_key in ("activities", "tasks") and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
+        lead = _find_record(context, "leads", record.get("Lead ID"))
+        if lead and not is_blank(lead.get("Customer ID")):
+            if normalized_id(lead.get("Customer ID")) != normalized_id(record.get("Customer ID")):
                 _add_issue(issues, ValidationIssue("Customer ID", "inconsistent_relationship",
-                    "An Activity linked to both a Lead and Customer must use the Customer linked to that Lead."))
+                    f"The {entity_key[:-1].title()} Customer ID conflicts with the Customer linked to its Lead."))
 
     if entity_key == "deals" and not is_blank(record.get("Lead ID")) and not is_blank(record.get("Customer ID")):
         lead = _find_record(context, "leads", record.get("Lead ID"))
@@ -570,6 +590,6 @@ def validate_record(
                         f"{period} dates must match the full calendar period."))
 
     if context:
-        issues.extend(_validate_relationships(entity_key, record, context))
+        issues.extend(_validate_relationships(entity_key, record, context, choices))
         issues.extend(_validate_duplicates(entity_key, record, context))
     return issues
