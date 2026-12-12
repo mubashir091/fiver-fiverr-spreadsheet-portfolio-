@@ -48,3 +48,27 @@ jobs:
 
       - name: Run CRM foundation unit tests
         run: python -m unittest discover -s tests -v
+
+      - name: Generate reusable template-family review workbook
+        run: python scripts/generate_template_family_review.py
+
+      - name: Install LibreOffice for PDF visual review
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
+      - name: Render review workbook to PDF
+        run: |
+          mkdir -p review-output
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/Reusable_Template_Family_Review.xlsx
+          test -s review-output/Reusable_Template_Family_Review.pdf
+
+      - name: Upload workbook and PDF review artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: reusable-template-family-review
+          path: |
+            review-output/Reusable_Template_Family_Review.xlsx
+            review-output/Reusable_Template_Family_Review.pdf
+          if-no-files-found: error
+          retention-days: 14
