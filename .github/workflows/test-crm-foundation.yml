@@ -68,7 +68,7 @@ jobs:
         with:
           name: reusable-template-family-review
           path: |
-            review-output/Reusable_Template_Family_Review.xlsx
-            review-output/Reusable_Template_Family_Review.pdf
+            projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.xlsx
+            projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.pdf
           if-no-files-found: error
           retention-days: 14
