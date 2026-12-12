@@ -1,5 +1,6 @@
 """Sales Target record validation and permanent-ID acceptance checks."""
 import tempfile
+from datetime import date
 import unittest
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from core.record_entry import (
     validate_record_entry,
 )
 from core.validation import validate_record
+from core.settings import OwnerIdentity, TeamIdentity
 
 
 class TestSalesTargetDuplicateWarnings(unittest.TestCase):
@@ -144,3 +146,73 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestSalesTargetSettingsResolution(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.registry = SQLiteIDRegistry(Path(self.temp_dir.name) / "crm_ids.sqlite3")
+        self.entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        self.owners = [
+            OwnerIdentity("WS-1", "OWN-01", "Alex Morgan", "Active", "2025-01-01"),
+            OwnerIdentity("WS-1", "OWN-02", "Inactive Owner", "Inactive", "2024-01-01", "2025-12-31"),
+            OwnerIdentity("WS-2", "OWN-01", "Other Alex", "Active", "2025-01-01"),
+        ]
+        self.teams = [
+            TeamIdentity("WS-1", "TEAM-01", "Sales Team", "Active"),
+            TeamIdentity("WS-2", "TEAM-01", "Other Team", "Active"),
+        ]
+
+    def build_context(self, record):
+        return build_record_entry_validation_context(
+            {entity: [] for entity in self.entities},
+            self.registry,
+            reserved_entity="sales_targets",
+            reserved_record_id=record["Target ID"],
+            target_record=record,
+            workspace_id="WS-1",
+            settings_owners=self.owners,
+            settings_teams=self.teams,
+            target_as_of=date(2026, 12, 12),
+        )
+
+    def test_individual_target_resolves_display_name_to_stable_owner_id(self):
+        record = reserve_record_entry_id("sales_targets", {
+            **TestSalesTargetPermanentIDs().valid_target(),
+        }, self.registry, today=date(2026, 12, 12))
+        context = self.build_context(record)
+        self.assertEqual(context["resolved_target_owner_id"], "OWN-01")
+        self.assertEqual(context["resolved_target_scope"], "individual")
+        result = validate_record_entry("sales_targets", record, context=context, today=date(2026, 12, 12))
+        self.assertTrue(result.is_valid, result.errors)
+
+    def test_team_target_resolves_display_name_to_stable_team_id(self):
+        values = TestSalesTargetPermanentIDs().valid_target()
+        values["Target Scope"] = "Team"
+        values["Target Owner"] = "Sales Team"
+        record = reserve_record_entry_id("sales_targets", values, self.registry, today=date(2026, 12, 12))
+        context = self.build_context(record)
+        self.assertEqual(context["resolved_target_owner_id"], "TEAM-01")
+        self.assertEqual(context["resolved_target_scope"], "team")
+        result = validate_record_entry("sales_targets", record, context=context, today=date(2026, 12, 12))
+        self.assertTrue(result.is_valid, result.errors)
+
+    def test_inactive_owner_is_rejected_for_new_target(self):
+        values = TestSalesTargetPermanentIDs().valid_target()
+        values["Target Owner"] = "Inactive Owner"
+        record = reserve_record_entry_id("sales_targets", values, self.registry, today=date(2026, 12, 12))
+        context = self.build_context(record)
+        result = validate_record_entry("sales_targets", record, context=context, today=date(2026, 12, 12))
+        self.assertIn("target_owner_unresolved", {issue.code for issue in result.errors})
+        self.assertIn("inactive", next(issue.message for issue in result.errors if issue.code == "target_owner_unresolved"))
+
+    def test_owner_from_another_workspace_cannot_be_resolved(self):
+        values = TestSalesTargetPermanentIDs().valid_target()
+        values["Target Owner"] = "Other Alex"
+        record = reserve_record_entry_id("sales_targets", values, self.registry, today=date(2026, 12, 12))
+        context = self.build_context(record)
+        result = validate_record_entry("sales_targets", record, context=context, today=date(2026, 12, 12))
+        self.assertIn("target_owner_unresolved", {issue.code for issue in result.errors})
+        self.assertIn("does not match", next(issue.message for issue in result.errors if issue.code == "target_owner_unresolved"))
