@@ -286,11 +286,11 @@ expected_editable_ranges = {
 assert set(expected_editable_ranges) == required, "Protection map must cover all 16 workbook sheets"
 for sheet_name, sh in ((name, wb[name]) for name in required):
     assert sh.protection.sheet, f"{sheet_name} must protect calculated cells"
-    assert sh.protection.selectUnlockedCells is True, f"{sheet_name} must allow selecting unlocked input cells"
+    assert sh.protection.selectUnlockedCells is False, f"{sheet_name} must allow selecting unlocked input cells"
     expected_active = sh.freeze_panes or "A1"
     assert sh.sheet_view.selection, f"{sheet_name} must have a saved active selection"
     assert all(sel.activeCell == expected_active and str(sel.sqref) == expected_active for sel in sh.sheet_view.selection), f"{sheet_name} active selection must be inside the frozen-pane scroll area ({expected_active})"
-    assert sh.protection.selectLockedCells is False, f"{sheet_name} must keep locked cells unselectable"
+    assert sh.protection.selectLockedCells is True, f"{sheet_name} must prevent selecting locked cells"
     assert sh.protection.autoFilter is False, f"{sheet_name} must allow existing table filters"
     assert sh.protection.password is None, f"{sheet_name} must not introduce an unknown protection password"
 
