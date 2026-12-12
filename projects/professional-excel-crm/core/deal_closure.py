@@ -15,6 +15,7 @@ from core.attribution import (
     ClosureAttribution,
     build_closure_attribution_snapshot,
     correct_closure_attribution,
+    resolve_owner_id,
 )
 from core.validation import _parse_date, is_blank
 
@@ -200,9 +201,24 @@ def prepare_deal_closure(
                         f"An already closed Deal requires exactly one existing attribution snapshot for {actual_close_date.isoformat()}; reconcile history before editing.",
                     ),
                 )
-            old_owner = _normal(existing_deal.get("Deal Owner"))
-            new_owner = _normal(proposed_deal.get("Deal Owner"))
-            if old_owner == new_owner:
+            new_owner_value = proposed_deal.get("Deal Owner")
+            if is_blank(new_owner_value):
+                if matches[0].owner_id_at_close is None:
+                    return DealClosureResult("reuse_snapshot", snapshot=matches[0])
+                new_owner_id, owner_issue = None, "A closed Deal cannot clear its historical Owner; provide a valid Owner correction."
+            else:
+                new_owner_id, owner_issue = resolve_owner_id(
+                    new_owner_value, owners, as_of=actual_close_date, require_active=False,
+                )
+            if owner_issue:
+                return DealClosureResult("blocked", issues=(owner_issue,))
+            if (
+                new_owner_id is None and matches[0].owner_id_at_close is None
+            ) or (
+                new_owner_id is not None
+                and matches[0].owner_id_at_close is not None
+                and new_owner_id.casefold() == matches[0].owner_id_at_close.casefold()
+            ):
                 return DealClosureResult("reuse_snapshot", snapshot=matches[0])
             if not isinstance(corrected_at, date):
                 return DealClosureResult(
