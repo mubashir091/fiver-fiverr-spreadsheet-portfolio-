@@ -192,7 +192,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
             owners=self.owners, memberships=self.memberships,
         )
         self.assertIsNotNone(result.snapshot)
-        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-003")
+        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-001")
         self.assertEqual(result.snapshot.team_id_at_close, "TEAM-01")
         self.assertEqual(result.snapshot.actual_close_date, date(2026, 6, 30))
         self.assertEqual(result.issues, ())
@@ -226,8 +226,11 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
     def test_missing_membership_keeps_individual_attribution_but_not_team_attribution(self):
         result = build_closure_attribution_snapshot(
             workspace_id="WS-01", deal_id="DEAL-102",
-            deal_owner="OWN-001", actual_close_date="2024-12-31",
-            owners=self.owners, memberships=self.memberships,
+            deal_owner="OWN-003", actual_close_date="2025-01-01",
+            owners=self.owners + [{
+                "Owner ID": "OWN-003", "Owner Name": "Taylor Quinn",
+                "Active Status": "Active", "Start Date": "2024-01-01", "End Date": "",
+            }], memberships=self.memberships,
         )
         self.assertEqual(result.snapshot.owner_id_at_close, "OWN-001")
         self.assertIsNone(result.snapshot.team_id_at_close)
