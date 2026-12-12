@@ -41,6 +41,29 @@ class TestReusableWorkbookTemplates(unittest.TestCase):
         self.assertEqual(ws.tables["tblLeadRegister"].ref, "A5:D17")
         self.assertEqual(ws.page_setup.orientation, "landscape")
 
+    def test_data_entry_template_supports_a_separate_top_panel(self):
+        ws = self.workbook.active
+        ws.title = "Leads"
+        result = build_data_entry_template(
+            ws, "LEAD REGISTER", "Register subtitle",
+            ["Lead ID", "Company", "Status"], rows=5,
+            input_columns=["Company", "Status"], formula_columns=["Lead ID"],
+            table_name="tblLeadRegister", start_row=9,
+        )
+        self.assertEqual(result["header_row"], 13)
+        self.assertEqual(result["first_data_row"], 14)
+        self.assertEqual(result["last_data_row"], 18)
+        self.assertEqual(ws.freeze_panes, "A14")
+        self.assertEqual(ws["A9"].value, "LEAD REGISTER")
+        self.assertEqual(ws["A11"].value, "Enter records in the highlighted cells. Calculated columns are shaded blue.")
+        self.assertEqual(ws.tables["tblLeadRegister"].ref, "A13:C18")
+        self.assertEqual(ws.print_area, "'Leads'!$A$9:$C$18")
+
+    def test_data_entry_rejects_invalid_start_row(self):
+        ws = self.workbook.active
+        with self.assertRaisesRegex(ValueError, "start_row must be a positive integer"):
+            build_data_entry_template(ws, "TITLE", "Subtitle", ["Name"], start_row=0)
+
     def test_data_entry_rejects_overlapping_or_unknown_columns(self):
         ws = self.workbook.active
         with self.assertRaisesRegex(ValueError, "both editable and calculated"):
