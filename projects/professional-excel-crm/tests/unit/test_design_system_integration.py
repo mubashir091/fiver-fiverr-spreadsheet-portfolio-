@@ -104,11 +104,6 @@ class TestCRMDesignSystemIntegration(unittest.TestCase):
         self.assertEqual(self.dashboard.page_setup.orientation, "landscape")
         self.assertEqual(self.dashboard.print_title_rows, "$1:$1")
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_filter_band_creates_real_dropdowns_and_returns_link_cells(self):
         result = dashboard_filter_band(
             self.dashboard,
@@ -146,3 +141,7 @@ if __name__ == "__main__":
             dashboard_filter_band(self.dashboard, {"Owner": ["Alex", "Alex"]})
         with self.assertRaisesRegex(ValueError, "255-character"):
             dashboard_filter_band(self.dashboard, {"Long": ["X" * 260]})
+
+
+if __name__ == "__main__":
+    unittest.main()
