@@ -118,16 +118,16 @@ def _build_quick_entry_panel(ws):
         ws.row_dimensions[label_row].height = 18
         ws.row_dimensions[value_row].height = 25
 
-    ws["L6"].comment = Comment(
+    ws["K8"].comment = Comment(
         "Default choices for this review scaffold. Production dropdowns will resolve through Settings.",
         "CRM",
     )
-    ws["P6"].comment = Comment(
+    ws["G8"].comment = Comment(
         "Owner selection will be connected to workspace-scoped Settings identities.",
         "CRM",
     )
-    ws["T6"].number_format = '#,##0.00;[Red](#,##0.00);-'
-    ws["T6"].comment = Comment(
+    ws["S8"].number_format = '#,##0.00;[Red](#,##0.00);-'
+    ws["S8"].comment = Comment(
         "Display format follows the workbook reporting currency after Settings integration.",
         "CRM",
     )
