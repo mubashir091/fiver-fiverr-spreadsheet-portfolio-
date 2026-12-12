@@ -64,21 +64,23 @@ STAGES = ("Discovery", "Qualified", "Proposal", "Negotiation", "Closed Won", "Cl
 PERIODS = ("Q1 2026", "Q2 2026", "Q3 2026", "Q4 2026")
 
 
-def _filter_expressions() -> tuple[str, str, str, str]:
+def _filter_expressions() -> tuple[str, str, str, str, str]:
     start = 'IF(Dashboard!$A$6="All",DATE(2026,1,1),DATE(VALUE(RIGHT(Dashboard!$A$6,4)),VALUE(MID(Dashboard!$A$6,2,1))*3-2,1))'
     end = 'IF(Dashboard!$A$6="All",DATE(2027,1,1),EDATE(DATE(VALUE(RIGHT(Dashboard!$A$6,4)),VALUE(MID(Dashboard!$A$6,2,1))*3-2,1),3))'
     owner = 'IF(Dashboard!$D$6="All","<>",Dashboard!$D$6)'
     source = 'IF(Dashboard!$G$6="All","<>",Dashboard!$G$6)'
-    return start, end, owner, source
+    stage = 'IF(Dashboard!$J$6="All","<>",Dashboard!$J$6)'
+    return start, end, owner, source, stage
 
 
 def _countifs_formula(extra_pairs: tuple[tuple[str, str], ...] = (), sheet_prefix: str = "") -> str:
-    start, end, owner, source = _filter_expressions()
+    start, end, owner, source, stage = _filter_expressions()
     pairs = [
         ("$A$2:$A$25", '">="&' + start),
         ("$A$2:$A$25", '"<"&' + end),
         ("$D$2:$D$25", owner),
         ("$E$2:$E$25", source),
+        ("$G$2:$G$25", stage),
     ]
     pairs.extend(extra_pairs)
     args = ",".join(f"{sheet_prefix}{rng},{criteria}" for rng, criteria in pairs)
@@ -190,6 +192,7 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
             "Reporting Period": list(PERIODS),
             "Owner": list(OWNERS),
             "Lead Source": list(SOURCES),
+            "Deal Stage": list(STAGES),
         },
         start_row=4,
         start_col=1,
