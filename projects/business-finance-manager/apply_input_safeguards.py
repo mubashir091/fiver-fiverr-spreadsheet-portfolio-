@@ -396,6 +396,10 @@ for sheet_name, ranges in editable_ranges.items():
                 cell.protection = protection
 
     sh.protection.sheet = True
+    # Users must be able to select the unlocked input cells while protection is on.
+    # Locked formula cells remain protected and are not selectable.
+    sh.protection.selectUnlockedCells = True
+    sh.protection.selectLockedCells = False
     # Existing table filters remain usable; sorting is blocked to avoid breaking
     # chronological inventory costing and other row-dependent workflows.
     sh.protection.autoFilter = False
