@@ -6,7 +6,7 @@ owned by a later, controlled workbook/helper workflow.
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from core.validation import ValidationIssue, is_blank, validate_record
+from core.validation import ValidationIssue, _workflow_record_with_canonical_labels, is_blank, validate_record
 from core.ids import SQLiteIDRegistry
 from schema import get_entity_definition
 
@@ -47,6 +47,9 @@ def build_record_entry_validation_context(
     *,
     reserved_entity: str | None = None,
     reserved_record_id: str | None = None,
+    resolved_target_owner_id: str | None = None,
+    resolved_target_scope: str | None = None,
+    target_owner_ids: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build complete record-entry context from current records and the registry."""
     missing = set(_ENTITY_KEYS) - set(existing_records)
@@ -60,6 +63,9 @@ def build_record_entry_validation_context(
     return {
         "records": {key: list(existing_records[key]) for key in _ENTITY_KEYS},
         **registry.validation_context(exclude_reserved=excluded),
+        "resolved_target_owner_id": resolved_target_owner_id,
+        "resolved_target_scope": resolved_target_scope,
+        "target_owner_ids": dict(target_owner_ids or {}),
     }
 
 
@@ -154,6 +160,28 @@ def validate_record_entry(
         issues.append(ValidationIssue("Record Context", "incomplete_issued_registry",
             "Issued-ID registry snapshots for all six CRM entities are required; missing: "
             + ", ".join(sorted(missing_registry)) + "."))
+
+    if entity_key == "sales_targets":
+        resolved_owner_id = context.get("resolved_target_owner_id") if isinstance(context, Mapping) else None
+        resolved_scope = context.get("resolved_target_scope") if isinstance(context, Mapping) else None
+        canonical_scope = _workflow_record_with_canonical_labels(
+            {"Target Scope": record.get("Target Scope")}, choices
+        ).get("Target Scope")
+        if is_blank(resolved_owner_id):
+            issues.append(ValidationIssue(
+                "Target Owner", "target_owner_unresolved",
+                "Target Owner must resolve through Settings to a permanent Owner ID or Team ID before saving.",
+            ))
+        if str(resolved_scope or "").strip().casefold() not in {"individual", "team"}:
+            issues.append(ValidationIssue(
+                "Target Owner", "target_owner_scope_unresolved",
+                "The resolved Target Owner identity must be confirmed as an Individual or Team.",
+            ))
+        elif str(canonical_scope or "").strip().casefold() != str(resolved_scope).strip().casefold():
+            issues.append(ValidationIssue(
+                "Target Scope", "target_owner_scope_mismatch",
+                "Target Scope does not match the type of the resolved Target Owner identity.",
+            ))
 
     record_id = record.get(definition.id_header)
     if operation == "create" and not is_blank(record_id):
