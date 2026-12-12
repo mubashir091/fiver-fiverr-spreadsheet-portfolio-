@@ -282,7 +282,7 @@ def _validate_relationships(entity_key: str, record: Mapping[str, Any],
         if require_shared and right_links and not any(
                 field in left_links and left_links[field] == value
                 for field, value in right_links.items()):
-            _add_issue(issues, ValidationIssue(field_prefix, "inconsistent_relationship",
+            _add_issue(issues, ValidationIssue("Task ID" if field_prefix == "Task" else field_prefix, "inconsistent_relationship",
                 f"The record must share at least one matching Lead, Customer or Deal link with its linked {field_prefix}."))
 
     links = {
