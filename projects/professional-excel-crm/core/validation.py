@@ -589,9 +589,22 @@ def validate_record(
     if entity_key == "tasks":
         if not is_blank(record.get("Due Time")) and not _parse_time(record.get("Due Time")):
             _add_issue(issues, ValidationIssue("Due Time", "invalid_time", "Due Time must use HH:MM or HH:MM:SS."))
-        if str(workflow_record.get("Task Status", "")).strip() in ("To Do", "In Progress", "Waiting") and is_blank(record.get("Due Date")):
+        task_status = str(workflow_record.get("Task Status", "")).strip()
+        if task_status in ("To Do", "In Progress", "Waiting") and is_blank(record.get("Due Date")):
             _add_issue(issues, ValidationIssue("Due Date", "open_task_undated",
                 "This open Task has no Due Date; add one if it needs a scheduled deadline.", "warning"))
+        task_created = _parse_date(record.get("Created Date"), date_format)
+        task_completed = _parse_date(record.get("Last Completed Date"), date_format)
+        task_updated = _parse_date(record.get("Last Updated Date"), date_format)
+        if task_status == "Completed" and task_completed is None:
+            _add_issue(issues, ValidationIssue("Last Completed Date", "completion_date_required",
+                "A Completed Task must have a fixed Last Completed Date."))
+        if task_created and task_completed and task_completed < task_created:
+            _add_issue(issues, ValidationIssue("Last Completed Date", "completion_before_created",
+                "Last Completed Date cannot be earlier than Created Date."))
+        if task_created and task_updated and task_updated < task_created:
+            _add_issue(issues, ValidationIssue("Last Updated Date", "date_before_created",
+                "Last Updated Date cannot be earlier than Created Date."))
 
     if entity_key == "deals":
         created = _parse_date(record.get("Date Created"), date_format)
