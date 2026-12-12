@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.ids import SQLiteIDRegistry
+from core.ids import DuplicateRecordIDError, SQLiteIDRegistry
 from core.record_entry import (
     abandon_record_entry_id,
     build_record_entry_validation_context,
@@ -114,7 +114,7 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
             1,
         )
         self.assertEqual(self.registry.reserve_id("sales_targets"), "TGT-0013")
-        with self.assertRaises(Exception):
+        with self.assertRaises(DuplicateRecordIDError):
             self.registry.register_imported_id("sales_targets", "TGT-0012")
 
 
