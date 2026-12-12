@@ -34,7 +34,7 @@ Import from `template/design_system.py`:
 - Layout scaffolds: `dashboard_layout`, `data_entry_layout`, `report_layout`, `form_layout`
 - Styling: `style_title`, `style_subtitle`, `style_header`, `style_table_header`, `style_section`
 - Cell meaning: `style_input_cell`, `style_formula_cell`, `style_note`, `style_status`
-- Components: `section_heading`, `kpi_card`, `add_table`
+- Components: `section_heading`, `kpi_card`, `add_table`, `dashboard_filter_band`, `dashboard_chart_panel`, `dashboard_insight_panel`
 - Sheet/workbook defaults: `setup_sheet`, `apply_workbook_theme`
 - Tokens: `PALETTE`, `CHART_SERIES`
 
