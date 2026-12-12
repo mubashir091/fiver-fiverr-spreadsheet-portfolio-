@@ -1,11 +1,10 @@
 """Central configuration for the Professional Excel CRM.
 
-Keep business defaults here so workbook builders do not hard-code them.
-Client-editable workbook settings will be written to the Settings sheet later.
+These are starting defaults for the approved Settings design. Client-editable
+Settings tables and protected system metadata will be implemented separately.
 """
-
 PROJECT_NAME = "Professional Excel CRM"
-PROJECT_VERSION = "0.1.0"
+PROJECT_VERSION = "0.1.0"  # System-maintained workbook version source.
 
 # Initial V1 record capacities. These are limits, not pre-created worksheet rows.
 RECORD_CAPACITIES = {
@@ -32,42 +31,34 @@ ID_PREFIXES = {
 }
 ID_NUMBER_WIDTH = 4
 
+# These are workbook-wide display defaults, not an implemented Settings store.
+# Reporting Currency Code remains authoritative; symbol is only a display aid.
 DEFAULT_BUSINESS_SETTINGS = {
     "business_name": "",
     "currency_code": "USD",
     "currency_symbol": "$",
+    "currency_decimal_places": 2,
     "date_format": "dd-mmm-yyyy",
-    "fiscal_year_start_month": 1,
-    "default_country_region": "",
+    "default_report_period": "Current Month",
 }
 
-LEAD_SCORE_VALUES = {
-    "Strong": 100,
-    "Good": 70,
-    "Weak": 30,
-    "Unknown": None,
-}
-DEFAULT_LEAD_SCORE_WEIGHTS = {
-    "need_fit": 0.25,
-    "budget_fit": 0.25,
-    "decision_authority": 0.25,
-    "buying_timeline": 0.25,
-}
-
-DEAL_STAGE_PROBABILITIES = {
-    "Discovery": 0.10,
-    "Qualified": 0.25,
-    "Proposal": 0.50,
-    "Negotiation": 0.75,
-    "Closed Won": 1.00,
-    "Closed Lost": 0.00,
-}
-
-MONITORING_THRESHOLDS_DAYS = {
-    "lead_inactivity": 14,
-    "customer_inactivity": 60,
-    "stale_open_deal": 30,
-}
+# Stable stage keys and outcome categories must survive display-label changes.
+# Settings may customize Open stages/probabilities while preserving terminal
+# Won/Lost meanings and their 100%/0% probabilities.
+DEFAULT_DEAL_STAGES = (
+    {"key": "discovery", "label": "Discovery", "probability": 0.10,
+     "category": "Open", "active": True, "display_order": 1},
+    {"key": "qualified", "label": "Qualified", "probability": 0.25,
+     "category": "Open", "active": True, "display_order": 2},
+    {"key": "proposal", "label": "Proposal", "probability": 0.50,
+     "category": "Open", "active": True, "display_order": 3},
+    {"key": "negotiation", "label": "Negotiation", "probability": 0.75,
+     "category": "Open", "active": True, "display_order": 4},
+    {"key": "closed_won", "label": "Closed Won", "probability": 1.00,
+     "category": "Won", "active": True, "display_order": 5},
+    {"key": "closed_lost", "label": "Closed Lost", "probability": 0.00,
+     "category": "Lost", "active": True, "display_order": 6},
+)
 
 # Excel is the primary target. WPS is a secondary compatibility target.
 # Native Excel/WPS testing is required before claiming full compatibility.
