@@ -44,12 +44,12 @@ STATUS_OPTIONS = ("New", "Contacted", "Qualified", "Unqualified", "Converted", "
 PRIORITY_OPTIONS = ("High", "Medium", "Low")
 LOST_REASON_OPTIONS = ("No Response", "Not a Fit", "Budget", "Chose Competitor", "Timing", "Other")
 COLUMN_WIDTHS = {
-    "Lead ID": 15, "Date Added": 15, "First Name": 17, "Last Name": 17,
-    "Job Title": 19, "Company": 23, "Email": 27, "Phone": 18, "Website": 25,
-    "Lead Source": 17, "Lead Owner": 19, "Status": 16, "Priority": 13,
-    "Estimated Value": 18, "Qualification Notes": 32, "Last Contact Date": 18,
-    "Next Follow-up Date": 19, "Customer ID": 16, "Conversion Date": 17,
-    "Lost Reason": 21, "Last Updated Date": 18,
+    "Lead ID": 10, "Date Added": 11, "First Name": 11, "Last Name": 11,
+    "Job Title": 12, "Company": 14, "Email": 17, "Phone": 11, "Website": 15,
+    "Lead Source": 12, "Lead Owner": 12, "Status": 11, "Priority": 9,
+    "Estimated Value": 12, "Qualification Notes": 18, "Last Contact Date": 13,
+    "Next Follow-up Date": 14, "Customer ID": 11, "Conversion Date": 12,
+    "Lost Reason": 13, "Last Updated Date": 13,
 }
 
 
@@ -175,7 +175,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         ws.cell(row, 14).number_format = '#,##0.00;[Red](#,##0.00);-'
         for col in (1, 7, 8, 9, 18):
             ws.cell(row, col).number_format = "@"
-        ws.row_dimensions[row].height = 22
+        ws.row_dimensions[row].height = 28
         for col in range(1, len(HEADERS) + 1):
             cell = ws.cell(row, col)
             protection = copy(cell.protection)
@@ -272,7 +272,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
     ws.print_area = f"A1:U{note_row}"
     ws.print_title_rows = "9:13"
     ws.page_setup.orientation = "landscape"
-    ws.page_setup.paperSize = ws.PAPERSIZE_A2
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
