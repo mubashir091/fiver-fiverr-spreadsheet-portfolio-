@@ -2,11 +2,16 @@
 import unittest
 
 from core.settings import (
+    DealStage,
     OwnerIdentity,
+    ReportingCurrency,
     SettingsOption,
     TeamIdentity,
     TeamMembership,
+    validate_deal_stage_table,
+    validate_deal_stage_table_change,
     validate_identity_configuration_change,
+    validate_reporting_currency,
     validate_option_table,
     validate_option_table_change,
     validate_workspace_identity_configuration,
@@ -149,3 +154,119 @@ class TestWorkspaceIdentityConfiguration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestDealStageSettings(unittest.TestCase):
+    def setUp(self):
+        self.stages = [
+            DealStage("discovery", "Discovery", 0.10, "Open", True, 1),
+            DealStage("proposal", "Proposal", 0.50, "Open", True, 2),
+            DealStage("closed_won", "Closed Won", 1.00, "Won", True, 3),
+            DealStage("closed_lost", "Closed Lost", 0.00, "Lost", True, 4),
+        ]
+
+    def test_valid_stage_table_passes(self):
+        self.assertEqual(validate_deal_stage_table(self.stages), ())
+
+    def test_open_probability_can_be_customized(self):
+        changed = [DealStage("discovery", "Initial Contact", 0.35, "Open", True, 1),
+                   *self.stages[1:]]
+        self.assertEqual(validate_deal_stage_table(changed), ())
+
+    def test_probability_category_and_duplicate_fields_are_validated(self):
+        rows = [
+            {"Stage Key": "open", "Stage Name": "Open", "Probability": 1.2,
+             "Stage Category": "Open", "Active": True, "Display Order": 1},
+            {"Stage Key": "open", "Stage Name": "Open", "Probability": 0.5,
+             "Stage Category": "Won", "Active": True, "Display Order": 1},
+            {"Stage Key": "closed_won", "Stage Name": "Won", "Probability": 0.9,
+             "Stage Category": "Won", "Active": True, "Display Order": 3},
+            {"Stage Key": "closed_lost", "Stage Name": "Lost", "Probability": 0.1,
+             "Stage Category": "Lost", "Active": True, "Display Order": 4},
+        ]
+        issues = validate_deal_stage_table(rows)
+        self.assertTrue(any("0% to 100%" in issue for issue in issues))
+        self.assertTrue(any("duplicate Stage Key" in issue for issue in issues))
+        self.assertTrue(any("duplicate Stage Name" in issue for issue in issues))
+        self.assertTrue(any("duplicate Display Order" in issue for issue in issues))
+        self.assertTrue(any("100% probability" in issue for issue in issues))
+        self.assertTrue(any("0% probability" in issue for issue in issues))
+
+    def test_terminal_categories_must_remain_available_and_active(self):
+        issues = validate_deal_stage_table(self.stages[:2])
+        self.assertTrue(any("required terminal Stage Key 'closed_won'" in issue for issue in issues))
+        self.assertTrue(any("required terminal Stage Key 'closed_lost'" in issue for issue in issues))
+
+    def test_stage_label_and_open_probability_can_change_but_stage_cannot_be_deleted(self):
+        changed = [
+            DealStage("discovery", "First Meeting", 0.20, "Open", True, 1),
+            *self.stages[1:],
+        ]
+        self.assertEqual(validate_deal_stage_table_change(self.stages, changed), ())
+        issues = validate_deal_stage_table_change(self.stages, changed[:-1])
+        self.assertTrue(any("cannot delete historical option key 'closed_lost'" in issue for issue in issues))
+
+    def test_existing_stage_category_cannot_be_reclassified(self):
+        changed = [self.stages[0], self.stages[1],
+                   DealStage("closed_won", "Closed Won", 0, "Open", True, 3),
+                   self.stages[3]]
+        issues = validate_deal_stage_table_change(self.stages, changed)
+        self.assertTrue(any("cannot change its historical Won category" in issue for issue in issues))
+
+
+class TestReportingCurrencySettings(unittest.TestCase):
+    CATALOG = {"USD": 2, "JPY": 0, "KWD": 3, "PKR": 2}
+
+    def test_valid_iso_currency_passes(self):
+        result = validate_reporting_currency(
+            ReportingCurrency("PKR", "Rs", 2), currency_catalog=self.CATALOG
+        )
+        self.assertTrue(result.is_valid)
+        self.assertEqual(result.issues, ())
+        self.assertEqual(result.warnings, ())
+
+    def test_invalid_currency_code_and_missing_symbol_are_rejected(self):
+        result = validate_reporting_currency(
+            ReportingCurrency("USX", "", 2), currency_catalog=self.CATALOG
+        )
+        self.assertFalse(result.is_valid)
+        self.assertTrue(any("not present in the supplied ISO currency catalog" in issue for issue in result.issues))
+        self.assertTrue(any("Currency Symbol is required" in issue for issue in result.issues))
+
+    def test_currency_code_must_have_iso_shape(self):
+        result = validate_reporting_currency(
+            ReportingCurrency("US", "$", 2), currency_catalog=self.CATALOG
+        )
+        self.assertTrue(any("three-letter ISO 4217 code" in issue for issue in result.issues))
+
+    def test_decimal_places_are_supported_and_override_is_visible(self):
+        result = validate_reporting_currency(
+            ReportingCurrency("JPY", "¥", 2), currency_catalog=self.CATALOG
+        )
+        self.assertTrue(result.is_valid)
+        self.assertTrue(any("deliberately differs" in warning for warning in result.warnings))
+        invalid = validate_reporting_currency(
+            ReportingCurrency("USD", "$", 5), currency_catalog=self.CATALOG
+        )
+        self.assertTrue(any("from 0 to 4" in issue for issue in invalid.issues))
+
+    def test_currency_change_with_existing_records_requires_confirmation(self):
+        blocked = validate_reporting_currency(
+            ReportingCurrency("PKR", "Rs", 2), currency_catalog=self.CATALOG,
+            existing_currency_code="USD", existing_records_present=True,
+        )
+        self.assertTrue(any("requires a controlled migration" in issue for issue in blocked.issues))
+        confirmed = validate_reporting_currency(
+            ReportingCurrency("PKR", "Rs", 2), currency_catalog=self.CATALOG,
+            existing_currency_code="USD", existing_records_present=True,
+            migration_confirmed=True,
+        )
+        self.assertTrue(confirmed.is_valid)
+        self.assertTrue(any("preserve the historical currency meaning" in warning for warning in confirmed.warnings))
+
+    def test_currency_catalog_must_be_authoritative_input(self):
+        result = validate_reporting_currency(
+            ReportingCurrency("EUR", "€", 2), currency_catalog={}
+        )
+        self.assertTrue(any("not present in the supplied ISO currency catalog" in issue for issue in result.issues))
