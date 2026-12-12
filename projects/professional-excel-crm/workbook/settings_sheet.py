@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.pagebreak import Break
 
 from template.design_system import (
     PALETTE,
@@ -75,6 +76,10 @@ def _table(
         for col, header in enumerate(headers, 1):
             value = values[col - 1] if col <= len(values) else None
             cell = ws.cell(row_index, col, value)
+            alignment = copy(cell.alignment)
+            alignment.wrap_text = True
+            alignment.vertical = "center"
+            cell.alignment = alignment
             if header in editable_columns:
                 style_input_cell(cell)
                 cell.protection = cell.protection.copy(locked=False)
@@ -163,7 +168,8 @@ def build_settings_sheet(
         cell.fill = copy(ws["A3"].fill)
         cell.alignment = ws["A3"].alignment.copy(horizontal="left", vertical="center")
         nav_rows[key] = row
-    ws.row_dimensions[9].height = 8
+    ws.row_dimensions[9].height = 22
+    ws.row_dimensions[10].height = 8
 
     row = 11
     sections: dict[str, int] = {}
@@ -449,6 +455,8 @@ def build_settings_sheet(
     ws.page_margins.top = 0.5
     ws.page_margins.bottom = 0.5
     ws.print_title_rows = "1:3"
+    # Keep logical Settings groups together in print/PDF output.
+    ws.row_breaks.brk = [Break(id=break_row) for break_row in (56, 89, 125, 170, 202)]
 
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
