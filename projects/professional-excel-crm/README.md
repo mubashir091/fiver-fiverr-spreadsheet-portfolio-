@@ -53,7 +53,7 @@ The shared design system and its documentation/catalogue have been copied into t
 - The new `dashboard_insight_panel` helper creates a structured area for evidence-backed insights and actions.
 - The detailed professional visualization standard is documented in `template/DESIGN_SYSTEM.md`.
 
-These results prove the tested Python scaffolds only. No complete CRM workbook has yet been generated or visually inspected, and no CRM Dashboard has been built.
+These results prove the tested Python scaffolds only. A standalone Settings-only review workbook has now been generated and its PDF print rendering inspected with LibreOffice. No complete CRM workbook has yet been generated, and no CRM Dashboard has been built.
 
 ## Approved production architecture
 
@@ -86,3 +86,26 @@ The approved CRM product specifications and client-facing project documentation 
 ## Testing boundary
 
 A green Python test run proves only the tested Python behavior. It does not prove Office Add-in lifecycle behavior, central database synchronization, multi-employee conflict handling, Excel Desktop/Web compatibility, deployment, workbook usability or WPS compatibility. Those require separate proof-of-concept and end-to-end tests.
+
+
+## Settings worksheet visual review — first generated workbook
+
+A dedicated generator and GitHub Actions workflow now produce a review-only Settings workbook and PDF artifact:
+
+- Generator: `scripts/generate_settings_review.py`.
+- Workflow: `.github/workflows/generate-crm-settings-review.yml`.
+- Latest generated artifact: [Settings visual review run](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48972374554).
+- Latest CRM test run: [238/238 tests passed](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/48972383652).
+- Generated workbook has exactly one worksheet (Settings), 10 approved sections, 27 Excel tables and 21 data validations.
+- Verified workbook structure: freeze panes A11, worksheet protection enabled, landscape orientation, A3 paper size, one-page width scaling and defined print area.
+- The first generated PDF exposed an overlapping navigation row and split table pagination. These were corrected by increasing the final navigation row height, wrapping cell text, sizing rows for readability, adjusting column proportions and using tested logical page breaks.
+- Latest PDF output was inspected page by page: six logical A3 landscape pages, with each Settings section/table group kept intact. Repeated workbook title and guidance rows remain visible.
+- Demo values are clearly identified as sample configuration (Northstar Demo CRM, USD); this is a visual review artifact, not a client workbook.
+
+### Verification boundary
+
+The workbook was generated with OpenPyXL and its PDF rendering inspected with LibreOffice Calc. The automated suite verifies the Settings builder and workbook structure, not every interactive behavior in Excel. Excel Desktop and Excel for the web visual/behavior checks remain outstanding; WPS remains a separate secondary compatibility check. The Settings service is still an in-memory prototype: this sheet does not persist to the central database, issue permanent IDs, execute currency migrations or create an automatic audit log. Do not present it as a finished production CRM.
+
+### Next work
+
+Proceed to the small CRM-shaped dashboard visual prototype with clearly labeled sample data. Use the Fiverr benchmark as a professional visualization reference, then refine shared dashboard templates before building the real CRM Dashboard and completing the remaining approved worksheet builders.
