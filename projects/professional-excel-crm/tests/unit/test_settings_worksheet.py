@@ -84,7 +84,7 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         self.assertEqual(ws.page_setup.fitToWidth, 1)
         self.assertEqual(ws.freeze_panes, "A11")
         self.assertEqual(ws.print_title_rows, "$1:$3")
-        self.assertEqual(ws.page_setup.paperSize, ws.PAPERSIZE_A3)
+        self.assertEqual(int(ws.page_setup.paperSize), int(ws.PAPERSIZE_A3))
         self.assertEqual(len(ws.row_breaks.brk), 0)
         self.assertGreater(ws.row_dimensions[9].height, 15)
 
