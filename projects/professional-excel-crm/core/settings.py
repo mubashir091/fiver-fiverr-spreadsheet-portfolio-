@@ -210,7 +210,7 @@ def validate_option_table_change(
 ) -> tuple[str, ...]:
     """Prevent removal of historical option keys; renaming/deactivation is allowed."""
     existing_keys = {
-        _text(_value(_as_mapping(row), "key", "Option Key", "Stable Key")).casefold()
+        _text(_value(_as_mapping(row), "key", "Option Key", "Stable Key", "Stage Key")).casefold()
         for row in existing_options
     }
     proposed_keys = {
