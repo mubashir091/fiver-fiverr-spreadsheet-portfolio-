@@ -1,0 +1,60 @@
+name: Generate CRM Settings Visual Review
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - crm-foundation
+    paths:
+      - "projects/professional-excel-crm/workbook/settings_sheet.py"
+      - "projects/professional-excel-crm/scripts/generate_settings_review.py"
+      - "template/**"
+      - ".github/workflows/generate-crm-settings-review.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-settings-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install workbook dependency
+        run: python -m pip install openpyxl
+
+      - name: Generate Settings workbook
+        working-directory: projects/professional-excel-crm
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python scripts/generate_settings_review.py
+
+      - name: Install LibreOffice for PDF rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
+      - name: Render workbook to PDF
+        working-directory: projects/professional-excel-crm
+        run: |
+          mkdir -p artifacts/pdf
+          libreoffice --headless --convert-to pdf --outdir artifacts/pdf artifacts/CRM_Settings_Visual_Review.xlsx
+          test -s artifacts/pdf/CRM_Settings_Visual_Review.pdf
+          mv artifacts/pdf/CRM_Settings_Visual_Review.pdf artifacts/
+
+      - name: Upload review files
+        uses: actions/upload-artifact@v4
+        with:
+          name: crm-settings-visual-review
+          path: |
+            projects/professional-excel-crm/artifacts/CRM_Settings_Visual_Review.xlsx
+            projects/professional-excel-crm/artifacts/CRM_Settings_Visual_Review.pdf
+          if-no-files-found: error
+          retention-days: 14
