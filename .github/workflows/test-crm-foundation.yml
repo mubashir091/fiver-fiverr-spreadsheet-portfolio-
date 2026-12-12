@@ -6,13 +6,12 @@ on:
       - crm-foundation
     paths:
       - "projects/professional-excel-crm/**"
-      - "template/design_system.py"
-      - "template/DESIGN_SYSTEM.md"
-      - "template/TEMPLATE_CATALOG.md"
+      - "template/**"
       - ".github/workflows/test-crm-foundation.yml"
   pull_request:
     paths:
       - "projects/professional-excel-crm/**"
+      - "template/**"
       - ".github/workflows/test-crm-foundation.yml"
 
 permissions:
