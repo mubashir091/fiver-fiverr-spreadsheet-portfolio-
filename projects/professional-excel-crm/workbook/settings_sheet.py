@@ -93,6 +93,16 @@ def _table(
                     cell.protection = cell.protection.copy(locked=False)
                 else:
                     cell.protection = cell.protection.copy(locked=True)
+    widths = (24, 25, 22, 22, 22, 22, 25, 22)
+    for row_index, values in enumerate(data_rows, header_row + 1):
+        estimated_lines = 1
+        for col, value in enumerate(values, 1):
+            if value is None:
+                continue
+            width = widths[col - 1] if col <= len(widths) else 20
+            estimated_lines = max(estimated_lines, (len(str(value)) + width - 1) // width)
+        ws.row_dimensions[row_index].height = min(48, max(18, estimated_lines * 12))
+
     last_row = header_row + len(data_rows)
     last_col = len(headers)
     ref = f"A{header_row}:{get_column_letter(last_col)}{last_row}"
