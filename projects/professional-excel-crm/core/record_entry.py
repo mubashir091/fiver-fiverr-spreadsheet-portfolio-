@@ -9,6 +9,7 @@ from typing import Any, Mapping
 from core.validation import ValidationIssue, _workflow_record_with_canonical_labels, is_blank, validate_record
 from core.ids import SQLiteIDRegistry
 from core.system_fields import prepare_system_managed_fields
+from core.settings import resolve_target_owner_identity
 from schema import get_entity_definition
 
 
@@ -51,6 +52,12 @@ def build_record_entry_validation_context(
     resolved_target_owner_id: str | None = None,
     resolved_target_scope: str | None = None,
     target_owner_ids: Mapping[str, str] | None = None,
+    target_record: Mapping[str, Any] | None = None,
+    workspace_id: str | None = None,
+    settings_owners: list[Mapping[str, Any]] | None = None,
+    settings_teams: list[Mapping[str, Any]] | None = None,
+    target_as_of=None,
+    target_scope_choices: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build complete record-entry context from current records and the registry."""
     missing = set(_ENTITY_KEYS) - set(existing_records)
@@ -61,11 +68,27 @@ def build_record_entry_validation_context(
         if not reserved_entity or not reserved_record_id:
             raise ValueError("Both reserved_entity and reserved_record_id must be supplied together.")
         excluded[reserved_entity] = reserved_record_id
+    target_resolution_issue = None
+    if target_record is not None:
+        resolution = resolve_target_owner_identity(
+            workspace_id,
+            target_record.get("Target Owner"),
+            target_record.get("Target Scope"),
+            settings_owners or (),
+            settings_teams or (),
+            as_of=target_as_of,
+            scope_choices=target_scope_choices,
+        )
+        resolved_target_owner_id = resolution.owner_id
+        resolved_target_scope = resolution.scope
+        target_resolution_issue = resolution.issue
+
     return {
         "records": {key: list(existing_records[key]) for key in _ENTITY_KEYS},
         **registry.validation_context(exclude_reserved=excluded),
         "resolved_target_owner_id": resolved_target_owner_id,
         "resolved_target_scope": resolved_target_scope,
+        "target_owner_resolution_issue": target_resolution_issue,
         "target_owner_ids": dict(target_owner_ids or {}),
     }
 
@@ -188,7 +211,12 @@ def validate_record_entry(
         canonical_scope = _workflow_record_with_canonical_labels(
             {"Target Scope": record.get("Target Scope")}, choices
         ).get("Target Scope")
-        if is_blank(resolved_owner_id):
+        resolution_issue = context.get("target_owner_resolution_issue") if isinstance(context, Mapping) else None
+        if not is_blank(resolution_issue):
+            issues.append(ValidationIssue(
+                "Target Owner", "target_owner_unresolved", str(resolution_issue),
+            ))
+        elif is_blank(resolved_owner_id):
             issues.append(ValidationIssue(
                 "Target Owner", "target_owner_unresolved",
                 "Target Owner must resolve through Settings to a permanent Owner ID or Team ID before saving.",
