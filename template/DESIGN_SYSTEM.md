@@ -117,7 +117,7 @@ The shared template-family extensions live in `template/workbook_templates.py` a
 
 ### Guided form template
 - Supports grouped fields, required/optional cues, field help text and prefilled defaults.
-- Supports explicit dropdown, date, whole-number and decimal validations.
+- Supports explicit dropdown, required-text, date, whole-number and decimal validations.
 - Keeps input cells visually distinct and unlocked for deliberate downstream protection rules.
 - Required markers are a visual cue; project-specific save/submit logic must still enforce completeness.
 
