@@ -279,10 +279,13 @@ def build_closure_attribution_snapshot(
 def matches_target_attribution(
     snapshot: ClosureAttribution,
     *,
+    target_workspace_id: str,
     target_scope: str,
     target_owner_id: str,
 ) -> bool:
-    """Match a target using stable IDs; display names are never compared."""
+    """Match a target using workspace-scoped stable IDs, never display names."""
+    if not target_workspace_id or snapshot.workspace_id.casefold() != target_workspace_id.strip().casefold():
+        return False
     scope = _normal(target_scope)
     target_id = str(target_owner_id or "").strip()
     if not target_id:
