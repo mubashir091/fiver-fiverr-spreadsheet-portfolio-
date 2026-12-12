@@ -17,6 +17,7 @@ from template.design_system import (
     PALETTE,
     section_heading,
     solid_fill,
+    style_formula_cell,
     style_input_cell,
     style_note,
     style_status,
@@ -165,6 +166,21 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         start_row=9,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    legend_row = result["header_row"] - 1
+    for cell_range in (
+        f"A{legend_row}:C{legend_row}",
+        f"D{legend_row}:F{legend_row}",
+        f"G{legend_row}:I{legend_row}",
+    ):
+        ws.merge_cells(cell_range)
+    ws.cell(legend_row, 1, "EDITABLE INPUT")
+    style_input_cell(ws.cell(legend_row, 1))
+    ws.cell(legend_row, 4, "CALCULATED FIELD")
+    style_formula_cell(ws.cell(legend_row, 4))
+    ws.cell(legend_row, 7, "* REQUIRED FIELD")
+    ws.cell(legend_row, 7).font = Font(name="Aptos", size=9, bold=True, color="9A3412")
+    ws.cell(legend_row, 7).alignment = Alignment(vertical="center")
+    ws.row_dimensions[legend_row].height = 22
     ws.row_dimensions[result["header_row"]].height = 34
     result["quick_entry_cells"] = quick_entry_cells
 
