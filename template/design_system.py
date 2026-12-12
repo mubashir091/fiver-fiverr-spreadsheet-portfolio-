@@ -490,11 +490,13 @@ def dashboard_chart_panel(ws, title, start_row, start_col, end_row, end_col,
         for col in range(start_col, end_col + 1):
             cell = ws.cell(row, col)
             cell.fill = solid_fill(PALETTE["canvas"])
+            # Keep the panel quiet: draw only its outer edge, not a dense
+            # worksheet-like grid behind the chart object.
             cell.border = Border(
-                left=Side(style="hair", color=PALETTE["border"]),
-                right=Side(style="hair", color=PALETTE["border"]),
-                top=Side(style="hair", color=PALETTE["border"]),
-                bottom=Side(style="hair", color=PALETTE["border"]),
+                left=Side(style="thin", color=PALETTE["border"]) if col == start_col else Side(),
+                right=Side(style="thin", color=PALETTE["border"]) if col == end_col else Side(),
+                top=Side(style="thin", color=PALETTE["border"]) if row == body_start else Side(),
+                bottom=Side(style="thin", color=PALETTE["border"]) if row == end_row else Side(),
             )
     return {
         "title_range": heading_ref,
