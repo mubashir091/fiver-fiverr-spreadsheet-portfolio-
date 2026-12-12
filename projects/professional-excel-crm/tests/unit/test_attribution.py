@@ -28,6 +28,10 @@ class TestIdentityConfiguration(unittest.TestCase):
             {"Team ID": "TEAM-02", "Team Name": "South",
              "Active Status": "Active", "Start Date": "", "End Date": ""},
         ]
+        self.teams = [
+            {"Team ID": "TEAM-01", "Team Name": "North", "Active Status": "Active"},
+            {"Team ID": "TEAM-02", "Team Name": "South", "Active Status": "Active"},
+        ]
         self.memberships = [
             {"Owner ID": "OWN-001", "Team ID": "TEAM-01",
              "Effective From": "2025-01-01", "Effective To": "2026-06-30"},
@@ -189,7 +193,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         result = build_closure_attribution_snapshot(
             workspace_id="WS-01", deal_id="DEAL-100",
             deal_owner="Alex Morgan", actual_close_date="2026-06-30",
-            owners=self.owners, memberships=self.memberships,
+            owners=self.owners, teams=self.teams, memberships=self.memberships,
         )
         self.assertIsNotNone(result.snapshot)
         self.assertEqual(result.snapshot.owner_id_at_close, "OWN-001")
@@ -230,7 +234,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
             owners=self.owners + [{
                 "Owner ID": "OWN-003", "Owner Name": "Taylor Quinn",
                 "Active Status": "Active", "Start Date": "2024-01-01", "End Date": "",
-            }], memberships=self.memberships,
+            }], teams=self.teams, memberships=self.memberships,
         )
         self.assertEqual(result.snapshot.owner_id_at_close, "OWN-003")
         self.assertIsNone(result.snapshot.team_id_at_close)
@@ -267,7 +271,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         )
         corrected = correct_closure_attribution(
             original, corrected_owner="OWN-002", reason="Approved ownership correction",
-            corrected_at=date(2026, 12, 12), owners=self.owners,
+            corrected_at=date(2026, 12, 12), owners=self.owners, teams=self.teams,
             memberships=self.memberships,
         )
         self.assertEqual(original.owner_id_at_close, "OWN-001")
