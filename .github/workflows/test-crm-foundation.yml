@@ -52,6 +52,9 @@ jobs:
       - name: Generate reusable template-family review workbook
         run: python scripts/generate_template_family_review.py
 
+      - name: Generate Sales Targets worksheet review workbook
+        run: python scripts/generate_sales_targets_review.py
+
       - name: Install LibreOffice for PDF visual review
         run: |
           sudo apt-get update
@@ -61,7 +64,9 @@ jobs:
         run: |
           mkdir -p review-output
           libreoffice --headless --convert-to pdf --outdir review-output review-output/Reusable_Template_Family_Review.xlsx
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Sales_Targets_Review.xlsx
           test -s review-output/Reusable_Template_Family_Review.pdf
+          test -s review-output/CRM_Sales_Targets_Review.pdf
 
       - name: Upload workbook and PDF review artifacts
         uses: actions/upload-artifact@v4
@@ -70,5 +75,7 @@ jobs:
           path: |
             projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.xlsx
             projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.pdf
+            projects/professional-excel-crm/review-output/CRM_Sales_Targets_Review.xlsx
+            projects/professional-excel-crm/review-output/CRM_Sales_Targets_Review.pdf
           if-no-files-found: error
           retention-days: 14
