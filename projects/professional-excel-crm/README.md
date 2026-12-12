@@ -43,9 +43,17 @@ GitHub Actions Run 126 passed Python compilation and 220/220 unit tests, includi
 
 ## Reusable visual design system — CRM integration
 
-The shared design system and its documentation/catalogue have been copied into this branch without merging the separate `portfolio-design-system` branch or changing `main`. The CRM workflow now watches `template/**`, adds the repository root to `PYTHONPATH`, and compiles the shared template package. Focused CRM integration tests exercise the dashboard/data-entry/report/form scaffolds and verify that shared theme application preserves formulas, data validation, charts, tables and freeze panes.
+The shared design system and its documentation/catalogue have been copied into this branch without merging the separate `portfolio-design-system` branch or changing `main`. The CRM workflow watches `template/**`, adds the repository root to `PYTHONPATH`, and compiles the shared template package. Focused CRM integration tests cover dashboard/data-entry/report/form scaffolds and verify that shared theme application preserves formulas, data validation, charts, tables and freeze panes.
 
-The source design-system workflow Run 149 passed on `portfolio-design-system`. CRM-branch integration verification is still pending: Run 130 is queued/pending after earlier concurrent runs were cancelled. Do not call the CRM-side integration tested until the latest CRM workflow completes successfully. No CRM workbook sheet layout has been generated yet.
+- CRM design-system integration Run 131 passed: 225/225 tests.
+- Settings worksheet scaffold Run 139 passed after correcting safe copying of the navigation cell fill style.
+- Professional dashboard component Run 144 passed: 237/237 tests, including new tests for filter dropdown controls, chart panel scaffolds, insight/action panels and invalid filter lists.
+- The new `dashboard_filter_band` helper creates real Excel dropdowns, but it does not itself filter data; project formulas or pivot connections must consume its returned cells.
+- The new `dashboard_chart_panel` helper creates a chart area and anchor; project code must insert a real chart backed by correct source data.
+- The new `dashboard_insight_panel` helper creates a structured area for evidence-backed insights and actions.
+- The detailed professional visualization standard is documented in `template/DESIGN_SYSTEM.md`.
+
+These results prove the tested Python scaffolds only. No complete CRM workbook has yet been generated or visually inspected, and no CRM Dashboard has been built.
 
 ## Approved production architecture
 
