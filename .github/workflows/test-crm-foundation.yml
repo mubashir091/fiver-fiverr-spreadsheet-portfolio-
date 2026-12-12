@@ -6,6 +6,9 @@ on:
       - crm-foundation
     paths:
       - "projects/professional-excel-crm/**"
+      - "template/design_system.py"
+      - "template/DESIGN_SYSTEM.md"
+      - "template/TEMPLATE_CATALOG.md"
       - ".github/workflows/test-crm-foundation.yml"
   pull_request:
     paths:
@@ -23,6 +26,8 @@ jobs:
   unit-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      PYTHONPATH: ${{ github.workspace }}
     defaults:
       run:
         working-directory: projects/professional-excel-crm
@@ -38,8 +43,8 @@ jobs:
       - name: Install workbook prototype test dependency
         run: python -m pip install openpyxl
 
-      - name: Compile CRM foundation
-        run: python -m compileall -q .
+      - name: Compile CRM foundation and shared design system
+        run: python -m compileall -q . ../../template
 
       - name: Run CRM foundation unit tests
         run: python -m unittest discover -s tests -v
