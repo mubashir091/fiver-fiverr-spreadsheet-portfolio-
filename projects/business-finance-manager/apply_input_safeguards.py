@@ -396,10 +396,11 @@ for sheet_name, ranges in editable_ranges.items():
                 cell.protection = protection
 
     sh.protection.sheet = True
-    # Users must be able to select the unlocked input cells while protection is on.
-    # Locked formula cells remain protected and are not selectable.
-    sh.protection.selectUnlockedCells = True
-    sh.protection.selectLockedCells = False
+    # OOXML sheetProtection flags protect the selection action when True.
+    # False permits selecting unlocked inputs; True prevents selecting locked
+    # formula/report cells while the sheet remains protected.
+    sh.protection.selectUnlockedCells = False
+    sh.protection.selectLockedCells = True
     # Keep the saved active selection inside the scrollable pane. Openpyxl's
     # freeze_panes setter leaves the default A1 selection behind, above frozen
     # header rows, which can prevent Excel for the web from selecting inputs.
