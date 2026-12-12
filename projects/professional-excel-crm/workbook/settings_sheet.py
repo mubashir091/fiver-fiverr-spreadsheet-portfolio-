@@ -189,7 +189,7 @@ def build_settings_sheet(
     begin("general", "1. GENERAL WORKBOOK SETTINGS")
     general_rows = [
         ("business_name", "Business Name", values["business_name"], "Shown in supported workbook headings and reports.", "Client editable"),
-        ("currency_code", "Reporting Currency Code", values["currency_code"], "Single workbook-wide currency code; authoritative currency identity.", "Controlled change"),
+        ("currency_code", "Reporting Currency Code", values["currency_code"], "Single workbook-wide currency code; authoritative currency identity.", "Locked until controlled migration is implemented"),
         ("currency_symbol", "Currency Symbol", values["currency_symbol"], "Display aid only; not a substitute for the currency code.", "Client editable"),
         ("currency_decimal_places", "Currency Decimal Places", values["currency_decimal_places"], "Supported display precision: 0 to 4.", "Client editable"),
         ("date_format", "Date Display Format", values["date_format"], "Presentation only; does not reinterpret stored or imported dates.", "Client editable"),
@@ -200,10 +200,14 @@ def build_settings_sheet(
         ("Setting Key", "Setting", "Value", "Description", "Control"),
         general_rows, editable=("Value",), locked=("Setting Key", "Setting", "Description", "Control"),
         note="Reporting currency changes must be reviewed; this sheet does not perform a currency migration.")
-    _add_validation(ws, f"C{tables['tblGeneralSettings'][1]+1}:C{tables['tblGeneralSettings'][2]}", '"USD,PKR,GBP,EUR,CAD,AUD,JPY,KWD"')
-    _add_validation(ws, f"C{tables['tblGeneralSettings'][1]+4}:C{tables['tblGeneralSettings'][2]-1}", '"dd-mmm-yyyy,dd/mm/yyyy,mm/dd/yyyy,yyyy-mm-dd"')
-    _add_validation(ws, f"C{tables['tblGeneralSettings'][1]+5}:C{tables['tblGeneralSettings'][2]-1}", '"Current Month,Previous Month,Current Quarter,Previous Quarter,Current Year,Previous Year"')
-    _add_validation(ws, f"C{tables['tblGeneralSettings'][1]+3}:C{tables['tblGeneralSettings'][1]+3}", '"0,1,2,3,4"')
+    general_bounds = tables["tblGeneralSettings"]
+    general_first = general_bounds[1]
+    # Keep currency locked until a controlled migration path can protect
+    # existing monetary values; do not expose a misleading partial currency list.
+    ws.cell(general_first + 1, 3).protection = ws.cell(general_first + 1, 3).protection.copy(locked=True)
+    _add_validation(ws, f"C{general_first + 3}:C{general_first + 3}", "0", kind="whole", operator="between", formula2="4")
+    _add_validation(ws, f"C{general_first + 4}:C{general_first + 4}", '"dd-mmm-yyyy,dd/mm/yyyy,mm/dd/yyyy,yyyy-mm-dd"')
+    _add_validation(ws, f"C{general_first + 5}:C{general_first + 5}", '"Current Month,Previous Month,Current Quarter,Previous Quarter,Current Year,Previous Year"')
 
     # 2. Lead Settings
     begin("leads", "2. LEAD SETTINGS")
@@ -336,7 +340,8 @@ def build_settings_sheet(
         (tuple(),), editable=("Team Name", "Active Status", "Description"), locked=("Team ID",))
     add("tblTeamMembershipHistory", "Team Membership History",
         ("Owner ID", "Team ID", "Effective From", "Effective To", "Notes"),
-        (tuple(),), editable=("Owner ID", "Team ID", "Effective From", "Effective To", "Notes"))
+        (tuple(),), editable=("Effective From", "Effective To", "Notes"),
+        locked=("Owner ID", "Team ID"))
     for table_name in ("tblOwners", "tblTeams"):
         bounds = tables[table_name]
         status_col = 3
@@ -446,9 +451,11 @@ def build_settings_sheet(
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
     ws.protection.sheet = True
-    ws.protection.autoFilter = True
-    ws.protection.sort = True
-    ws.protection.insertRows = True
+    # Allow filtering and sorting ordinary configuration tables; system ID
+    # tables remain locked and must be managed by the future central service.
+    ws.protection.autoFilter = False
+    ws.protection.sort = False
+    ws.protection.insertRows = False
     ws.protection.deleteRows = True
     ws.protection.selectUnlockedCells = True
     ws.protection.selectLockedCells = True
