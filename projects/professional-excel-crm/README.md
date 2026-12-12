@@ -195,3 +195,29 @@ This milestone is the Leads worksheet layout and validation scaffold, not a comp
 ### Next staged work
 
 Build the Customers worksheet using the approved specification and reusable Data Entry template. Verify it independently before moving to Deals & Pipeline and closure-time Owner/Team attribution.
+
+
+## Customers worksheet layout milestone — 12 December 2026
+
+- Added `workbook/customers_sheet.py` with the approved 18-column Customers register and structured Excel Table `tblCustomers`.
+- Added a separate quick-intake panel with Customer Type, identity, contact, status and owner fields. It is a presentation scaffold only; it does not submit records or perform Lead conversion.
+- Integrated the reusable Data Entry template with editable-input, calculated-field and system-managed-field styling; protected Customer ID, Origin Lead ID, Last Updated Date and Activity/Task-derived date fields.
+- Added date, Customer Type, Customer Status and conditional identity validations. The rules require a Company for Business customers and at least one name field for Individual customers.
+- Added status and overdue-follow-up conditional formatting, a review generator, and Customers workbook/PDF generation in the CRM foundation workflow.
+- The A3 landscape PDF was visually inspected after LibreOffice rendering; the quick-intake panel, register, field legend and implementation note fit on one page without obvious clipping.
+
+### Verification — GitHub Actions Run 232
+
+- [CRM Foundation Run 232](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49016665813) completed successfully on `crm-foundation`.
+- Python compilation passed; **278/278 unit tests passed**.
+- Reusable template-family, Sales Targets, Leads and Customers review workbooks generated successfully; LibreOffice PDF rendering and artifact upload passed.
+- Inspected the actual Customers XLSX: one Customers sheet, 18 columns, table `tblCustomers` at `A13:R38`, freeze pane `A14`, nine data validations, editable input cells and protected calculated/system-managed fields.
+- Inspected the actual one-page A3 landscape PDF. This verifies the LibreOffice-rendered review copy, not Excel Desktop/Web or WPS behavior.
+
+### Deliberate implementation boundary
+
+This milestone is the Customers worksheet layout and validation scaffold, not a complete operational Customers workflow. Central permanent ID allocation, saving from the intake panel, duplicate-match review, controlled Lead conversion, live Settings-backed dropdowns, Last Contact Date and Next Follow-up Date remain unimplemented. Customer Owner resolution through the shared Settings Owners table is also pending. Do not advertise these functions as live until end-to-end behavior is implemented and tested.
+
+### Next staged work
+
+Build Deals & Pipeline using its approved specification and the reusable Data Entry template, including closure-time Owner/Team attribution needed by Sales Targets. Verify that worksheet independently before connecting Sales Targets actuals and later building the production Dashboard and Reports.
