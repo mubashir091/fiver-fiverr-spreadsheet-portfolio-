@@ -125,6 +125,9 @@ class TestCRMDesignSystemIntegration(unittest.TestCase):
         self.assertEqual(result["chart_anchor"], "A12")
         self.assertEqual(self.dashboard["A10"].value, "LEAD TREND")
         self.assertEqual(self.dashboard["A12"].fill.fgColor.rgb[-6:], PALETTE["canvas"])
+        self.assertEqual(self.dashboard["A12"].border.left.style, "thin")
+        self.assertIsNone(self.dashboard["B12"].border.left.style)
+        self.assertEqual(self.dashboard["F12"].border.right.style, "thin")
 
     def test_insight_panel_creates_labeled_actions(self):
         result = dashboard_insight_panel(
