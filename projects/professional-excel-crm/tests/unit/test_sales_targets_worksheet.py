@@ -31,6 +31,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         self.assertEqual(self.result["formula_columns"], CALCULATED_COLUMNS)
         self.assertEqual(self.result["required_columns"], REQUIRED_COLUMNS)
         self.assertEqual(self.ws.freeze_panes, "A6")
+        self.assertEqual(self.ws["D4"].value, "SYSTEM-MANAGED FIELD")
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
         self.assertEqual(int(self.ws.page_setup.paperSize), int(self.ws.PAPERSIZE_A3))
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
@@ -48,13 +49,16 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
 
     def test_validation_covers_scope_period_dates_and_positive_targets(self):
         validations = self.ws.data_validations.dataValidation
-        self.assertEqual(len(validations), 5)
+        self.assertEqual(len(validations), 7)
         ranges = {str(item.sqref): item.type for item in validations}
+        self.assertEqual(ranges["B6:C17"], "textLength")
         self.assertEqual(ranges["D6:D17"], "list")
         self.assertEqual(ranges["E6:E17"], "list")
         self.assertEqual(ranges["F6:G17"], "date")
+        self.assertEqual(ranges["F6:G17"], "date")
         self.assertEqual(ranges["H6:H17"], "decimal")
         self.assertEqual(ranges["I6:I17"], "whole")
+        self.assertTrue(any(item.type == "custom" and str(item.sqref) == "F6:G17" for item in validations))
         self.assertTrue(all(item.showErrorMessage for item in validations))
 
     def test_calculated_fields_are_explicitly_deferred_not_falsely_populated(self):
@@ -80,7 +84,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         loaded = load_workbook(stream)
         ws = loaded["Sales Targets"]
         self.assertIn("tblSalesTargets", ws.tables)
-        self.assertEqual(len(ws.data_validations.dataValidation), 5)
+        self.assertEqual(len(ws.data_validations.dataValidation), 7)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws["H6"].number_format, '#,##0.00;[Red](#,##0.00);-')
         self.assertEqual(ws["L6"].number_format, "0.0%")
