@@ -25,8 +25,8 @@ class TestDashboardVisualPrototype(unittest.TestCase):
     def test_filters_are_real_dropdowns_and_have_formula_consumers(self):
         self.assertEqual(len(self.dashboard.data_validations.dataValidation), 4)
         self.assertEqual(
-            [self.dashboard[cell].value for cell in ("A6", "D6", "G6")],
-            ["All", "All", "All"],
+            [self.dashboard[cell].value for cell in ("A6", "D6", "G6", "J6")],
+            ["All", "All", "All", "All"],
         )
         for cell in ("A9", "D9", "G9", "J9", "M9"):
             self.assertIn("COUNTIFS", self.dashboard[cell].value) if cell != "G9" else self.assertIn("SUMIFS", self.dashboard[cell].value)
