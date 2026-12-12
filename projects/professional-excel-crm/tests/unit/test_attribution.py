@@ -85,7 +85,7 @@ class TestIdentityResolution(unittest.TestCase):
         self.owners = [
             {"Owner ID": "OWN-001", "Owner Name": "Alex Morgan",
              "Active Status": "Active", "Start Date": "2025-01-01", "End Date": ""},
-            {"Owner ID": "OWN-002", "Owner Name": "Alex Morgan",
+            {"Owner ID": "OWN-002", "Owner Name": "Jamie Lee",
              "Active Status": "Inactive", "Start Date": "2024-01-01", "End Date": "2025-12-31"},
         ]
         self.teams = [
@@ -98,7 +98,7 @@ class TestIdentityResolution(unittest.TestCase):
             "OWN-001", self.owners, as_of=date(2026, 12, 12)
         )
         by_name, issue_name = resolve_owner_id(
-            "OWN-001", self.owners, as_of=date(2026, 12, 12)
+            "Alex Morgan", self.owners, as_of=date(2026, 12, 12)
         )
         self.assertEqual(by_id, "OWN-001")
         self.assertEqual(by_name, "OWN-001")
@@ -106,8 +106,12 @@ class TestIdentityResolution(unittest.TestCase):
         self.assertIsNone(issue_name)
 
     def test_duplicate_owner_display_names_are_ambiguous_not_guessed(self):
+        owners = self.owners + [{
+            "Owner ID": "OWN-003", "Owner Name": "Alex Morgan",
+            "Active Status": "Active", "Start Date": "2025-01-01", "End Date": "",
+        }]
         owner_id, issue = resolve_owner_id(
-            "Alex Morgan", self.owners, as_of=date(2026, 12, 12)
+            "Alex Morgan", owners, as_of=date(2026, 12, 12)
         )
         self.assertIsNone(owner_id)
         self.assertIn("ambiguous", issue)
@@ -188,7 +192,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
             owners=self.owners, memberships=self.memberships,
         )
         self.assertIsNotNone(result.snapshot)
-        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-001")
+        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-003")
         self.assertEqual(result.snapshot.team_id_at_close, "TEAM-01")
         self.assertEqual(result.snapshot.actual_close_date, date(2026, 6, 30))
         self.assertEqual(result.issues, ())
@@ -230,7 +234,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         self.assertTrue(result.warnings)
         self.assertTrue(matches_target_attribution(
             result.snapshot, target_workspace_id="WS-01",
-            target_scope="Individual", target_owner_id="OWN-001",
+            target_scope="Individual", target_owner_id="OWN-003",
         ))
         self.assertFalse(matches_target_attribution(
             result.snapshot, target_workspace_id="WS-01",
