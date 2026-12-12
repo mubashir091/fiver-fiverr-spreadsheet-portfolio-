@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from core.validation import ValidationIssue, _workflow_record_with_canonical_labels, is_blank, validate_record
 from core.ids import SQLiteIDRegistry
+from core.system_fields import prepare_system_managed_fields
 from schema import get_entity_definition
 
 
@@ -73,6 +74,9 @@ def reserve_record_entry_id(
     entity_key: str,
     record: Mapping[str, Any],
     registry: SQLiteIDRegistry,
+    *,
+    today=None,
+    choices: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a copy of a new record with a durably reserved fixed-value ID.
 
@@ -87,7 +91,24 @@ def reserve_record_entry_id(
     record_id = registry.reserve_id(entity_key)
     prepared = dict(record)
     prepared[definition.id_header] = record_id
-    return prepared
+    return prepare_system_managed_fields(
+        entity_key, prepared, operation="create", today=today, choices=choices
+    )
+
+
+def prepare_record_entry_update(
+    entity_key: str,
+    record: Mapping[str, Any],
+    existing_record: Mapping[str, Any],
+    *,
+    today=None,
+    choices: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Prepare an update while preserving immutable and system-managed fields."""
+    return prepare_system_managed_fields(
+        entity_key, record, operation="update", existing_record=existing_record,
+        today=today, choices=choices,
+    )
 
 
 def confirm_record_entry_saved(
