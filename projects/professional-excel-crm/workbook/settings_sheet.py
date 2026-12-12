@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.pagebreak import Break
 
 from template.design_system import (
     PALETTE,
@@ -100,7 +101,7 @@ def _table(
                 continue
             width = widths[col - 1] if col <= len(widths) else 20
             estimated_lines = max(estimated_lines, (len(str(value)) + width - 1) // width)
-        ws.row_dimensions[row_index].height = min(48, max(18, estimated_lines * 12))
+        ws.row_dimensions[row_index].height = min(42, max(15, estimated_lines * 10.5))
 
     last_row = header_row + len(data_rows)
     last_col = len(headers)
@@ -466,7 +467,7 @@ def build_settings_sheet(
     ws.print_title_rows = "1:3"
     # A3 landscape provides more room for configuration tables and avoids orphaned headings.
     ws.page_setup.paperSize = ws.PAPERSIZE_A3
-    ws.row_breaks.brk = []
+    ws.row_breaks.brk = [Break(id=break_row) for break_row in (55, 88, 124, 169, 201)]
 
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
