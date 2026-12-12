@@ -71,10 +71,8 @@ def _target_period(target: Mapping[str, Any], date_format: str | None):
         return None, None, "Period Start Date and Period End Date must be valid dates."
     if start > end:
         return None, None, "Period Start Date cannot be after Period End Date."
-    normalized = _workflow_record_with_canonical_labels(
-        {"Period Type": target.get("Period Type")}, None
-    )
-    period_type = _normal(normalized.get("Period Type"))
+    # The caller canonicalizes stable keys/custom display labels before this helper.
+    period_type = _normal(target.get("Period Type"))
     if period_type == "monthly":
         expected_start = date(start.year, start.month, 1)
         expected_end = date(start.year, start.month, calendar.monthrange(start.year, start.month)[1])
