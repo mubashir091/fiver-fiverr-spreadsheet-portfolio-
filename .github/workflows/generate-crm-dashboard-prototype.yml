@@ -1,0 +1,61 @@
+name: Generate CRM Dashboard Visual Prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - crm-foundation
+    paths:
+      - "projects/professional-excel-crm/workbook/dashboard_prototype.py"
+      - "projects/professional-excel-crm/scripts/generate_dashboard_prototype.py"
+      - "projects/professional-excel-crm/tests/unit/test_dashboard_visual_prototype.py"
+      - "template/**"
+      - ".github/workflows/generate-crm-dashboard-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  generate-dashboard-prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install workbook dependency
+        run: python -m pip install openpyxl
+
+      - name: Generate dashboard prototype
+        working-directory: projects/professional-excel-crm
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python scripts/generate_dashboard_prototype.py
+
+      - name: Install LibreOffice for PDF rendering
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
+      - name: Render dashboard workbook to PDF
+        working-directory: projects/professional-excel-crm
+        run: |
+          mkdir -p artifacts/pdf
+          libreoffice --headless --convert-to pdf --outdir artifacts/pdf artifacts/CRM_Dashboard_Visual_Prototype.xlsx
+          test -s artifacts/pdf/CRM_Dashboard_Visual_Prototype.pdf
+          mv artifacts/pdf/CRM_Dashboard_Visual_Prototype.pdf artifacts/
+
+      - name: Upload review files
+        uses: actions/upload-artifact@v4
+        with:
+          name: crm-dashboard-visual-prototype
+          path: |
+            projects/professional-excel-crm/artifacts/CRM_Dashboard_Visual_Prototype.xlsx
+            projects/professional-excel-crm/artifacts/CRM_Dashboard_Visual_Prototype.pdf
+          if-no-files-found: error
+          retention-days: 14
