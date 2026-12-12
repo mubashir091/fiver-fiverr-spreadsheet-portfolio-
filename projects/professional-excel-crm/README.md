@@ -23,9 +23,16 @@ python -m unittest discover -s tests -v
 - `core/ids.py`: row-independent ID formatting and a transactional SQLite prototype for reservations, imported IDs, batch history and backups.
 - `core/validation.py`: shared field, schema, duplicate and relationship validation. Workflow options support stable internal keys separated from client-editable display labels.
 - `core/attribution.py`: pure prototype for stable Owner/Team ID resolution, effective-dated primary-team validation, workspace-scoped closure snapshots, and owner/team-history correction event objects requiring an authenticated actor and reason. It does not persist history; production storage belongs in the central database.
+- `core/settings.py`: in-memory Settings data model and validation for stable option tables, historical option-key retention, workspace-scoped Owner/Team identities, effective-dated primary-team memberships, immutable identity changes, configurable Deal Stage probabilities/categories, and reporting currency checks. Currency-code validation requires a current authoritative ISO 4217 catalog supplied by the caller. Currency changes with existing records are blocked unless migration is explicitly confirmed; the service does not perform that migration.
 - `core/record_entry.py`: create/update validation with registry-backed ID reservation and controlled system-date preparation. Multi-user Task assignment is required by default; a solo workflow must explicitly opt out.
 - `core/system_fields.py`: prepares fixed Created Date, Last Updated Date and Task Last Completed Date values for controlled record entry/update. It preserves immutable IDs and creation dates, stamps only meaningful updates, ignores calculated-field-only changes and retains completion history when Tasks are reopened. It prepares values only; persistence and trusted workspace-local date sourcing remain the responsibility of the future central service/workbook workflow.
 - `core/imports.py`: whole-batch validation, retry reconciliation and imported-ID registration. Multi-user Task assignment is required by default.
+
+## Settings service stage — prototype only
+
+The first Settings service stage is implemented and tested. It validates configuration snapshots but does not persist them. Option labels may be renamed while stable keys remain; historical options and identities are retained through deactivation rather than deletion. Owner/Team resolution is workspace-scoped, and primary-team membership uses inclusive effective dates with overlapping periods rejected. Deal Stage outcome categories are immutable across history; Won/Lost probabilities remain 100%/0%; used stages cannot be deactivated without a controlled mapping. Reporting Currency Code is checked against a caller-supplied authoritative ISO 4217 catalog, and currency changes with existing records require explicit migration confirmation. The service does not execute migrations or provide the catalog itself.
+
+GitHub Actions Run 118 passed Python compilation and 214/214 unit tests. See the CRM Notion progress record for the detailed stage scope and remaining integration boundaries.
 
 ## Approved production architecture
 
