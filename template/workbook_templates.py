@@ -325,6 +325,9 @@ def build_form_template(
                 raise ValueError(f"Dropdown options exceed Excel's 255-character limit for {label}")
             validation = DataValidation(type="list", formula1=formula,
                                          allow_blank=not required)
+        elif field_type == "text":
+            validation = DataValidation(type="textLength", operator="greaterThanOrEqual",
+                                        formula1="1", allow_blank=not required)
         elif field_type == "date":
             validation = DataValidation(type="date", operator="between",
                                         formula1="DATE(1900,1,1)",
