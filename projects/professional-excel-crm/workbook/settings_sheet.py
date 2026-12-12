@@ -467,7 +467,7 @@ def build_settings_sheet(
     ws.print_title_rows = "1:3"
     # A3 landscape provides more room for configuration tables and avoids orphaned headings.
     ws.page_setup.paperSize = ws.PAPERSIZE_A3
-    ws.row_breaks.brk = [Break(id=break_row) for break_row in (55, 88, 124, 169, 201)]
+    ws.row_breaks.brk = [Break(id=break_row) for break_row in (45, 88, 124, 169, 201)]
 
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
