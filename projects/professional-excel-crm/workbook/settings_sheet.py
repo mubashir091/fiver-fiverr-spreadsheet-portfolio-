@@ -12,7 +12,6 @@ from typing import Any, Mapping, Sequence
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
-from openpyxl.worksheet.pagebreak import Break
 
 from template.design_system import (
     PALETTE,
@@ -465,8 +464,9 @@ def build_settings_sheet(
     ws.page_margins.top = 0.5
     ws.page_margins.bottom = 0.5
     ws.print_title_rows = "1:3"
-    # Keep logical Settings groups together in print/PDF output.
-    ws.row_breaks.brk = [Break(id=break_row) for break_row in (56, 89, 125, 170, 202)]
+    # A3 landscape provides more room for configuration tables and avoids orphaned headings.
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.row_breaks.brk = []
 
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
