@@ -18,12 +18,13 @@ python -m unittest discover -s tests -v
 
 ## Foundation modules
 
-- `config.py`: provisional capacities, canonical ID prefixes, stage probabilities and workbook compatibility targets. Legacy scoring, fiscal-year and monitoring settings remain under review; do not treat them as approved V1 features.
+- `config.py`: provisional capacities, canonical ID prefixes, approved general workbook defaults and structured default Deal stages. Unsupported legacy lead-scoring, fiscal-year and monitoring constants were removed after a repository-wide reference check; they are not V1 Settings.
 - `schema.py`: shared entity identity, approved worksheet columns and conditional field requirements.
 - `core/ids.py`: row-independent ID formatting and a transactional SQLite prototype for reservations, imported IDs, batch history and backups.
 - `core/validation.py`: shared field, schema, duplicate and relationship validation. Workflow options support stable internal keys separated from client-editable display labels.
 - `core/attribution.py`: pure prototype for stable Owner/Team ID resolution, effective-dated primary-team validation, workspace-scoped closure snapshots, and owner/team-history correction event objects requiring an authenticated actor and reason. It does not persist history; production storage belongs in the central database.
-- `core/record_entry.py`: create/update validation with registry-backed ID reservation. Multi-user Task assignment is required by default; a solo workflow must explicitly opt out.
+- `core/record_entry.py`: create/update validation with registry-backed ID reservation and controlled system-date preparation. Multi-user Task assignment is required by default; a solo workflow must explicitly opt out.
+- `core/system_fields.py`: prepares fixed Created Date, Last Updated Date and Task Last Completed Date values for controlled record entry/update. It preserves immutable IDs and creation dates, stamps only meaningful updates, ignores calculated-field-only changes and retains completion history when Tasks are reopened. It prepares values only; persistence and trusted workspace-local date sourcing remain the responsibility of the future central service/workbook workflow.
 - `core/imports.py`: whole-batch validation, retry reconciliation and imported-ID registration. Multi-user Task assignment is required by default.
 
 ## Approved production architecture
