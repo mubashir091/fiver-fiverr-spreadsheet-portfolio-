@@ -72,7 +72,7 @@ def _filter_expressions() -> tuple[str, str, str, str]:
     return start, end, owner, source
 
 
-def _countifs_formula(extra_pairs: tuple[tuple[str, str], ...] = ()) -> str:
+def _countifs_formula(extra_pairs: tuple[tuple[str, str], ...] = (), sheet_prefix: str = "") -> str:
     start, end, owner, source = _filter_expressions()
     pairs = [
         ("$A$2:$A$25", '">="&' + start),
@@ -81,11 +81,11 @@ def _countifs_formula(extra_pairs: tuple[tuple[str, str], ...] = ()) -> str:
         ("$E$2:$E$25", source),
     ]
     pairs.extend(extra_pairs)
-    args = ",".join(f"{rng},{criteria}" for rng, criteria in pairs)
+    args = ",".join(f"{sheet_prefix}{rng},{criteria}" for rng, criteria in pairs)
     return f"=COUNTIFS({args})"
 
 
-def _sumifs_formula(sum_range: str, extra_pairs: tuple[tuple[str, str], ...] = ()) -> str:
+def _sumifs_formula(sum_range: str, extra_pairs: tuple[tuple[str, str], ...] = (), sheet_prefix: str = "") -> str:
     start, end, owner, source = _filter_expressions()
     pairs = [
         ("$A$2:$A$25", '">="&' + start),
@@ -95,7 +95,7 @@ def _sumifs_formula(sum_range: str, extra_pairs: tuple[tuple[str, str], ...] = (
     ]
     pairs.extend(extra_pairs)
     args = ",".join(f"{rng},{criteria}" for rng, criteria in pairs)
-    return f"=SUMIFS({sum_range},{args})"
+    return f"=SUMIFS({sheet_prefix}{sum_range},{args})"
 
 
 def _build_sample_data(wb: Workbook):
