@@ -118,10 +118,10 @@ class TestIdentityResolution(unittest.TestCase):
 
     def test_inactive_owner_is_blocked_for_new_assignment_but_can_resolve_historically(self):
         blocked, issue = resolve_owner_id(
-            "OWN-002", self.owners, as_of=date(2025, 06, 01), require_active=True
+            "OWN-002", self.owners, as_of=date(2025, 6, 1), require_active=True
         )
         historical, historical_issue = resolve_owner_id(
-            "OWN-002", self.owners, as_of=date(2025, 06, 01), require_active=False
+            "OWN-002", self.owners, as_of=date(2025, 6, 1), require_active=False
         )
         self.assertIsNone(blocked)
         self.assertIn("inactive", issue)
@@ -130,7 +130,7 @@ class TestIdentityResolution(unittest.TestCase):
 
     def test_owner_effective_dates_are_enforced(self):
         owner_id, issue = resolve_owner_id(
-            "OWN-002", self.owners, as_of=date(2026, 01, 01), require_active=False
+            "OWN-002", self.owners, as_of=date(2026, 1, 1), require_active=False
         )
         self.assertIsNone(owner_id)
         self.assertIn("no longer effective", issue)
@@ -148,10 +148,10 @@ class TestIdentityResolution(unittest.TestCase):
              "Effective From": "2026-07-01", "Effective To": ""},
         ]
         self.assertEqual(primary_team_on_date(
-            "OWN-001", date(2026, 06, 30), membership
+            "OWN-001", date(2026, 6, 30), membership
         ), ("TEAM-01", None))
         self.assertEqual(primary_team_on_date(
-            "OWN-001", date(2026, 07, 01), membership
+            "OWN-001", date(2026, 7, 1), membership
         ), ("TEAM-02", None))
 
     def test_overlapping_membership_is_not_silently_resolved(self):
@@ -162,7 +162,7 @@ class TestIdentityResolution(unittest.TestCase):
              "Effective From": "2026-01-01", "Effective To": ""},
         ]
         team_id, issue = primary_team_on_date(
-            "OWN-001", date(2026, 06, 01), membership
+            "OWN-001", date(2026, 6, 1), membership
         )
         self.assertIsNone(team_id)
         self.assertIn("overlapping", issue)
