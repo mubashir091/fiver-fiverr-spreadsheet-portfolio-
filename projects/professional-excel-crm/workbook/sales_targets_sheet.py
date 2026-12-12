@@ -114,10 +114,15 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
             "CRM",
         )
 
+    _validation(ws, "textLength", "1", f"B{first}:C{last}",
+                operator="greaterThanOrEqual")
     _validation(ws, "list", '"Individual,Team"', f"D{first}:D{last}")
     _validation(ws, "list", '"Monthly,Quarterly,Annual,Custom"', f"E{first}:E{last}")
     _validation(ws, "date", "DATE(1900,1,1)", f"F{first}:G{last}",
                 operator="between", formula2="DATE(9999,12,31)")
+    _validation(ws, "custom",
+                f'=OR($F{first}="", $G{first}="", $F{first}<=$G{first})',
+                f"F{first}:G{last}")
     _validation(ws, "decimal", "0", f"H{first}:H{last}",
                 operator="greaterThan", formula2="0")
     _validation(ws, "whole", "1", f"I{first}:I{last}", operator="greaterThanOrEqual")
@@ -128,6 +133,10 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
             ws.cell(row, col).protection = ws.cell(row, col).protection.copy(locked=True)
         for col in range(2, 10):
             ws.cell(row, col).protection = ws.cell(row, col).protection.copy(locked=False)
+
+    ws["D4"] = "SYSTEM-MANAGED FIELD"
+    ws["D4"].fill = solid_fill(PALETTE["soft_grey"])
+    ws["D4"].font = Font(name="Aptos", size=9, bold=True, color=PALETTE["ink"])
 
     # The worksheet is protected only to guard system/calculated fields.
     # Filtering and sorting remain allowed.
@@ -158,7 +167,7 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
     note.value = (
         "IMPLEMENTATION NOTE: Actual Won Sales, Actual Won Deals, achievement, remaining targets "
         "and status are intentionally not calculated in this worksheet stage. They will be connected "
-        "to validated Deals and closure-time owner attribution after those source structures are built."
+        "to validated Deals and closure-time owner attribution after those source structures are built. Owner/team selection will be linked to Settings identities in that integration stage."
     )
     style_note(note, emphasis=True)
     note.fill = solid_fill(PALETTE["warning"])
