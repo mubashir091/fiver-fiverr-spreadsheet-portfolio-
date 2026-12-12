@@ -11,6 +11,9 @@ from template.design_system import (
     apply_workbook_theme,
     configure_print_layout,
     dashboard_layout,
+    dashboard_filter_band,
+    dashboard_chart_panel,
+    dashboard_insight_panel,
     data_entry_layout,
     form_layout,
     report_layout,
@@ -104,3 +107,42 @@ class TestCRMDesignSystemIntegration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_filter_band_creates_real_dropdowns_and_returns_link_cells(self):
+        result = dashboard_filter_band(
+            self.dashboard,
+            {"Period": ["This Month", "Last Month"], "Owner": ["Mubashir", "Alex"]},
+            start_row=4,
+            end_col=5,
+        )
+        self.assertEqual(result["filters"]["Period"]["cell"], "A6")
+        self.assertEqual(result["filters"]["Owner"]["cell"], "D6")
+        self.assertEqual(self.dashboard["A6"].value, "All")
+        self.assertEqual(len(self.dashboard.data_validations.dataValidation), 2)
+        self.assertIn("All", result["filters"]["Period"]["options"])
+
+    def test_chart_panel_returns_a_clear_anchor_and_styles_chart_area(self):
+        result = dashboard_chart_panel(
+            self.dashboard, "LEAD TREND", 10, 1, 22, 6,
+            note="Monthly leads created and qualified",
+        )
+        self.assertEqual(result["chart_anchor"], "A12")
+        self.assertEqual(self.dashboard["A10"].value, "LEAD TREND")
+        self.assertEqual(self.dashboard["A12"].fill.fgColor.rgb[-6:], PALETTE["canvas"])
+
+    def test_insight_panel_creates_labeled_actions(self):
+        result = dashboard_insight_panel(
+            self.dashboard, "INSIGHTS & ACTIONS", 25, 1, 8,
+            [("Follow-up risk", "Review leads without a next activity."),
+             ("Pipeline focus", "Prioritize deals in proposal and negotiation.")],
+        )
+        self.assertEqual(result["items"]["Follow-up risk"], 26)
+        self.assertEqual(result["last_row"], 27)
+        self.assertEqual(self.dashboard["A25"].value, "INSIGHTS & ACTIONS")
+
+    def test_dashboard_filter_band_rejects_invalid_or_oversized_lists(self):
+        with self.assertRaisesRegex(ValueError, "unique"):
+            dashboard_filter_band(self.dashboard, {"Owner": ["Alex", "Alex"]})
+        with self.assertRaisesRegex(ValueError, "255-character"):
+            dashboard_filter_band(self.dashboard, {"Long": ["X" * 260]})
