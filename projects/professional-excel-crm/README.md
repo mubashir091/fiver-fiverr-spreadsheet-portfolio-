@@ -248,3 +248,23 @@ This milestone is the Deals layout and validation scaffold, not a complete opera
 ### Next staged work
 
 Connect Deals to Settings and the shared Lead/Customer validation services, then implement the controlled closure workflow that persists immutable Owner/Team attribution snapshots and correction events. Only after those source workflows pass their own tests should Sales Targets actuals and the production Dashboard/Reports be connected.
+
+
+## Controlled Deal closure attribution milestone — 12 December 2026
+
+- Added `core/deal_closure.py` as a pure workflow adapter over the existing identity and attribution services.
+- A first transition from an Open stage to Closed Won or Closed Lost prepares an immutable closure snapshot using Workspace ID, Deal ID, Actual Close Date, stable Owner ID and the primary Team ID effective on that date.
+- An unchanged closed Deal reuses exactly one matching snapshot; it does not recalculate history from current team membership.
+- A historical Owner correction requires a reason and authenticated actor, and returns both a replacement snapshot and an audit event. Owner matching uses stable Owner IDs, not display-name equality.
+- Reopening a closed Deal, changing its closed outcome or changing its Actual Close Date is blocked until a dedicated audited correction workflow exists.
+- Missing Owner or Team history remains visible as warnings; unresolved attribution is not guessed. Team targets must exclude Deals without a valid Team snapshot.
+
+### Verification — GitHub Actions Run 242
+
+- [CRM Foundation Run 242](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49017833482) completed successfully on `crm-foundation`, code/test commit `7ae546db3b1ef2c82d8f858973bacfa8521e6cd7`.
+- Python compilation passed; **303/303 unit tests passed**.
+- The workflow also regenerated the reusable template, Sales Targets, Leads, Customers and Deals review workbooks and completed LibreOffice PDF rendering and artifact upload.
+
+### Persistence boundary
+
+This adapter prepares results only; it does not persist the Deal, closure snapshot or correction event. The future central CRM service must save the Deal update and its snapshot/correction event atomically, preserve all prior snapshots, and provide reconciliation and audit history. Until that persistence workflow is implemented and tested, Sales Target actuals must not be treated as automatically updated or production-ready.
