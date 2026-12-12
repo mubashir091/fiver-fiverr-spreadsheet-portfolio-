@@ -1,10 +1,11 @@
 """Tests for the CRM dashboard visual prototype."""
 import io
 import unittest
+from collections import Counter
 
 from openpyxl import load_workbook
 
-from workbook.dashboard_prototype import build_dashboard_prototype
+from workbook.dashboard_prototype import SAMPLE_ROWS, build_dashboard_prototype
 
 
 class TestDashboardVisualPrototype(unittest.TestCase):
@@ -53,6 +54,11 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         self.assertEqual(self.dashboard._charts[0].anchor, "A16")
         self.assertEqual(self.dashboard._charts[1].anchor, "H16")
         self.assertEqual(self.dashboard._charts[2].anchor, "A34")
+
+    def test_monthly_sample_pattern_is_not_a_flatline(self):
+        counts = Counter(record[0].month for record in SAMPLE_ROWS)
+        self.assertEqual([counts[month] for month in range(1, 13)],
+                         [3, 1, 3, 1, 2, 3, 1, 3, 1, 2, 3, 1])
 
     def test_insights_are_formula_driven_and_data_is_labeled_synthetic(self):
         self.assertTrue(self.dashboard["C52"].value.startswith("=IFERROR("))
