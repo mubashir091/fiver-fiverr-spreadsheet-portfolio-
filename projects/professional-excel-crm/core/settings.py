@@ -553,3 +553,52 @@ def resolve_workspace_primary_team(
     if issue:
         return None, issue
     return _primary_team_on_date(str(owner_id), effective_date, scoped)
+
+
+
+@dataclass(frozen=True)
+class TargetOwnerResolution:
+    """Stable Owner/Team identity resolved for a new Sales Target."""
+
+    owner_id: str | None
+    scope: str | None
+    issue: str | None = None
+
+
+def resolve_target_owner_identity(
+    workspace_id: Any,
+    owner_value: Any,
+    target_scope: Any,
+    owners: Sequence[OwnerIdentity | Mapping[str, Any]],
+    teams: Sequence[TeamIdentity | Mapping[str, Any]],
+    *,
+    as_of: date,
+    scope_choices: Mapping[str, str] | None = None,
+) -> TargetOwnerResolution:
+    """Resolve a Sales Target's display selection to a stable workspace ID."""
+    if not _text(workspace_id):
+        return TargetOwnerResolution(None, None, "Workspace ID is required for Target Owner resolution.")
+    if not isinstance(as_of, date):
+        return TargetOwnerResolution(None, None, "A valid assignment date is required for Target Owner resolution.")
+
+    choices = scope_choices or {"individual": "Individual", "team": "Team"}
+    wanted_scope = _text(target_scope).casefold()
+    scope = None
+    for key, label in choices.items():
+        if wanted_scope in {str(key).strip().casefold(), str(label).strip().casefold()}:
+            scope = str(key).strip().casefold()
+            break
+    if scope not in {"individual", "team"}:
+        return TargetOwnerResolution(None, None, "Target Scope must resolve to Individual or Team.")
+
+    if scope == "individual":
+        owner_id, issue = resolve_workspace_owner_id(
+            workspace_id, owner_value, owners, as_of=as_of, require_active=True
+        )
+    else:
+        owner_id, issue = resolve_workspace_team_id(
+            workspace_id, owner_value, teams, require_active=True
+        )
+    if issue:
+        return TargetOwnerResolution(None, scope, issue)
+    return TargetOwnerResolution(owner_id, scope)
