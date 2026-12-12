@@ -181,3 +181,20 @@ A Deal must be associated with at least one valid Lead ID or Customer ID.
 - **Modular CRM foundation:** deal fields and validation rules must be represented in shared schema/configuration modules rather than duplicated as hard-coded values in worksheet-generation code. Client-customizable stages, probabilities, owners and lost reasons must be driven from Settings/configuration.
 
 Do not implement cross-sheet formulas until dependent sheet structures and relationship rules are defined. This specification defines expected behaviour; it is not evidence that workbook implementation has passed these checks.
+
+
+## Owner identity and closure-time attribution — architecture alignment addendum (12 Dec 2026)
+
+This section aligns the Deal Owner field with the approved Settings and Sales Targets specifications. It does not add visible worksheet columns or change the approved 16-column Deals register.
+
+- The visible **Deal Owner** value remains a readable Settings-managed selection. It must resolve unambiguously to a permanent **Owner ID** from the shared Settings Owners table. Display names are labels, never matching keys. If display names are duplicated, the selection must be disambiguated and resolved by stable Owner ID; the system must not guess.
+- The workbook keeps the existing Deal Owner column. The authoritative Owner ID relationship is maintained in the central record store / controlled identity mapping, not by adding a seventeenth visible column or relying on a row number.
+- On transition to **Closed Won**, the central service records a closure-attribution snapshot containing Workspace ID, Deal ID, Actual Close Date, Owner ID at closure and the owner's primary Team ID effective on that date. This snapshot is retained independently of later Deal Owner edits or later team-membership changes.
+- Team membership is resolved from the Settings Team Membership History table using inclusive Effective From / Effective To dates. There must be exactly one primary team for the owner on the Actual Close Date for team attribution. Overlapping memberships are invalid and must not be resolved by choosing one arbitrarily.
+- If the Deal has a valid Owner ID but no effective primary-team membership on the Actual Close Date, individual attribution may remain valid; the Deal is excluded from team-target actuals and shown with a data-quality warning. If no valid Owner ID can be resolved, the Deal cannot contribute to individual or team targets until corrected.
+- A later Owner Name or Team Name change must not change stable identity. A later team transfer must not change the Team ID captured for an already-closed Deal.
+- Changing a closed Deal's owner must not overwrite its closure snapshot. A correction requires an explicit reason and an auditable event preserving the previous Owner ID and Team ID, corrected Owner ID and Team ID, effective Actual Close Date, correction date and reason. The previous snapshot and correction history must remain retrievable.
+- Reopening or changing a Closed Won Deal to another outcome removes it from current Closed Won target actuals under the Stage 6 current-valid-outcome rule, but does not erase its prior closure/correction history. If it is later closed Won again, the new closure event is recorded while prior history is retained.
+- The central database must persist the snapshot and correction events transactionally. A pure Python calculation/service object or a workbook cell is not a permanent audit log.
+
+These are required service and data-contract rules. The core/attribution.py module is a pure, non-persistent prototype; it does not yet provide central storage, authorization, immutable database constraints or an Office Add-in workflow. Do not mark the Deals or Sales Targets worksheet complete until those integration requirements and the Stage 6 acceptance checks pass.
