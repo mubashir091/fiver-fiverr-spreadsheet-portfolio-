@@ -165,6 +165,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         start_row=9,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    ws.row_dimensions[result["header_row"]].height = 34
     result["quick_entry_cells"] = quick_entry_cells
 
     # Format dates, monetary values and text identifiers without coercing phone numbers.
@@ -174,6 +175,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         ws.cell(row, 14).number_format = '#,##0.00;[Red](#,##0.00);-'
         for col in (1, 7, 8, 9, 18):
             ws.cell(row, col).number_format = "@"
+        ws.row_dimensions[row].height = 22
         for col in range(1, len(HEADERS) + 1):
             cell = ws.cell(row, col)
             protection = copy(cell.protection)
@@ -270,7 +272,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
     ws.print_area = f"A1:U{note_row}"
     ws.print_title_rows = "9:13"
     ws.page_setup.orientation = "landscape"
-    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.page_setup.paperSize = ws.PAPERSIZE_A2
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
