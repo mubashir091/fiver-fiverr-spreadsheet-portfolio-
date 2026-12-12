@@ -92,12 +92,36 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
         context = build_record_entry_validation_context(
             existing, self.registry, reserved_entity="sales_targets",
             reserved_record_id=record["Target ID"],
+            resolved_target_owner_id="OWN-01",
+            resolved_target_scope="individual",
         )
         result = validate_record_entry("sales_targets", record, context=context)
         self.assertTrue(result.is_valid, result.errors)
         confirm_record_entry_saved("sales_targets", record, self.registry)
         self.assertEqual(self.registry.get_state("sales_targets", "TGT-0001"), "issued")
         self.assertEqual(self.registry.reserve_id("sales_targets"), "TGT-0002")
+
+    def test_target_create_requires_resolved_owner_identity(self):
+        record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
+        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        context = build_record_entry_validation_context(
+            {entity: [] for entity in entities}, self.registry,
+            reserved_entity="sales_targets", reserved_record_id=record["Target ID"],
+        )
+        result = validate_record_entry("sales_targets", record, context=context)
+        self.assertIn("target_owner_unresolved", {issue.code for issue in result.errors})
+        self.assertIn("target_owner_scope_unresolved", {issue.code for issue in result.errors})
+
+    def test_target_owner_identity_type_must_match_target_scope(self):
+        record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
+        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        context = build_record_entry_validation_context(
+            {entity: [] for entity in entities}, self.registry,
+            reserved_entity="sales_targets", reserved_record_id=record["Target ID"],
+            resolved_target_owner_id="TEAM-01", resolved_target_scope="team",
+        )
+        result = validate_record_entry("sales_targets", record, context=context)
+        self.assertIn("target_owner_scope_mismatch", {issue.code for issue in result.errors})
 
     def test_abandoned_target_id_is_never_reused(self):
         record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
