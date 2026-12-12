@@ -1,6 +1,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from openpyxl import load_workbook
+from openpyxl.utils.cell import range_boundaries
 from datetime import date
 base=Path(__file__).resolve().parent
 book=base/"output"/"business_finance_manager.xlsx"; pdf=base/"output"/"business_finance_report.pdf"
@@ -262,32 +263,59 @@ assert "COUNTIF(E5:E14" in recon["B16"].value and "ALL CHECKS PASS" in recon["D1
 
 
 
-# Formula protection regression checks: input cells stay editable; calculations stay locked.
-expected_editable = {
+# Formula protection regression checks: verify every intended input cell across all 16 sheets.
+# Also ensure no formula is editable and no unintended cell is unlocked.
+expected_editable_ranges = {
     "Dashboard": ["B4", "D4", "F4"],
-    "Settings": ["B3", "B4", "B5", "B6", "B7", "E3", "E12", "G3", "H3"],
-    "Chart of Accounts": ["A3", "D14"],
-    "Journal": ["A5", "F504"],
-    "Receivables": ["A3", "G204", "J3", "J204"],
-    "Payables": ["A3", "G204", "J3", "J204"],
-    "Bank Statement": ["A3", "F202"],
-    "Payroll": ["A3", "F204", "J3", "J204"],
-    "Tax": ["E5", "G16"],
-    "Inventory": ["A5", "F207"],
-    "Transactions": ["A3", "G1004"],
-    "Monthly Budget": ["B3", "C86"],
+    "Settings": ["B3:B7", "E3:E12", "G3:H3"],
+    "Chart of Accounts": ["A3:D14"],
+    "Journal": ["A5:F504"],
+    "Receivables": ["A3:G204", "J3:J204"],
+    "Payables": ["A3:G204", "J3:J204"],
+    "Bank Statement": ["A3:F202"],
+    "Payroll": ["A3:F204", "J3:J204"],
+    "Tax": ["E5:E16", "G5:G16"],
+    "Inventory": ["A5:F207"],
+    "Transactions": ["A3:G1004"],
+    "Monthly Budget": ["B3:C86"],
+    "Profit & Loss": [],
+    "Cash Flow": [],
+    "Instructions": [],
+    "Reconciliation": [],
 }
-for sheet_name, cells in expected_editable.items():
-    sh = wb[sheet_name]
+assert set(expected_editable_ranges) == required, "Protection map must cover all 16 workbook sheets"
+for sheet_name, sh in ((name, wb[name]) for name in required):
     assert sh.protection.sheet, f"{sheet_name} must protect calculated cells"
-    assert sh.protection.selectUnlockedCells is True, f"{sheet_name} must allow users to select unlocked input cells"
-    assert sh.protection.selectLockedCells is False, f"{sheet_name} must keep locked formula cells unselectable"
+    assert sh.protection.selectUnlockedCells is True, f"{sheet_name} must allow selecting unlocked input cells"
+    assert sh.protection.selectLockedCells is False, f"{sheet_name} must keep locked cells unselectable"
     assert sh.protection.autoFilter is False, f"{sheet_name} must allow existing table filters"
-    for address in cells:
-        assert sh[address].protection.locked is False, f"{sheet_name}!{address} must remain editable"
+    assert sh.protection.password is None, f"{sheet_name} must not introduce an unknown protection password"
 
-for sheet_name in required - set(expected_editable):
-    assert wb[sheet_name].protection.sheet, f"{sheet_name} must be protected"
+    allowed_unlocked = set()
+    for cell_range in expected_editable_ranges[sheet_name]:
+        min_col, min_row, max_col, max_row = range_boundaries(cell_range)
+        for row in sh.iter_rows(min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col):
+            for cell in row:
+                allowed_unlocked.add(cell.coordinate)
+                assert cell.protection.locked is False, (
+                    f"{sheet_name}!{cell.coordinate} in approved input range {cell_range} must be editable"
+                )
+                assert cell.data_type != "f" and not (
+                    isinstance(cell.value, str) and cell.value.startswith("=")
+                ), f"{sheet_name}!{cell.coordinate} must not place a formula in an editable input range"
+
+    for row in sh.iter_rows():
+        for cell in row:
+            if cell.data_type == "f" or (
+                isinstance(cell.value, str) and cell.value.startswith("=")
+            ):
+                assert cell.protection.locked is True, (
+                    f"{sheet_name}!{cell.coordinate} formula cell must remain protected"
+                )
+            if cell.protection.locked is False:
+                assert cell.coordinate in allowed_unlocked, (
+                    f"{sheet_name}!{cell.coordinate} is unlocked outside an approved input range"
+                )
 
 protected_formula_cells = {
     "Dashboard": ["A7", "D7", "G7", "J7", "D10", "G10"],
