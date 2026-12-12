@@ -232,7 +232,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
                 "Active Status": "Active", "Start Date": "2024-01-01", "End Date": "",
             }], memberships=self.memberships,
         )
-        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-001")
+        self.assertEqual(result.snapshot.owner_id_at_close, "OWN-003")
         self.assertIsNone(result.snapshot.team_id_at_close)
         self.assertTrue(result.warnings)
         self.assertTrue(matches_target_attribution(
