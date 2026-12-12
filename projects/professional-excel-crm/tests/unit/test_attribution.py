@@ -28,10 +28,6 @@ class TestIdentityConfiguration(unittest.TestCase):
             {"Team ID": "TEAM-02", "Team Name": "South",
              "Active Status": "Active", "Start Date": "", "End Date": ""},
         ]
-        self.teams = [
-            {"Team ID": "TEAM-01", "Team Name": "North", "Active Status": "Active"},
-            {"Team ID": "TEAM-02", "Team Name": "South", "Active Status": "Active"},
-        ]
         self.memberships = [
             {"Owner ID": "OWN-001", "Team ID": "TEAM-01",
              "Effective From": "2025-01-01", "Effective To": "2026-06-30"},
@@ -180,6 +176,10 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
             {"Owner ID": "OWN-002", "Owner Name": "Jamie Lee",
              "Active Status": "Active", "Start Date": "2025-01-01", "End Date": ""},
         ]
+        self.teams = [
+            {"Team ID": "TEAM-01", "Team Name": "North", "Active Status": "Active"},
+            {"Team ID": "TEAM-02", "Team Name": "South", "Active Status": "Active"},
+        ]
         self.memberships = [
             {"Owner ID": "OWN-001", "Team ID": "TEAM-01",
              "Effective From": "2025-01-01", "Effective To": "2026-06-30"},
@@ -206,7 +206,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         result = build_closure_attribution_snapshot(
             workspace_id="WS-01", deal_id="DEAL-100",
             deal_owner="OWN-001", actual_close_date="2026-06-30",
-            owners=self.owners, memberships=self.memberships,
+            owners=self.owners, teams=self.teams, memberships=self.memberships,
         )
         self.assertEqual(result.snapshot.team_id_at_close, "TEAM-01")
         self.assertEqual(primary_team_on_date(
@@ -292,7 +292,7 @@ class TestHistoricalClosureAttribution(unittest.TestCase):
         )
         result = correct_closure_attribution(
             original, corrected_owner="OWN-002", reason="",
-            corrected_at=date(2026, 12, 12), owners=self.owners,
+            corrected_at=date(2026, 12, 12), owners=self.owners, teams=self.teams,
             memberships=self.memberships,
         )
         self.assertIsNone(result.snapshot)
