@@ -151,6 +151,13 @@ def _build_sample_data(wb: Workbook):
     for col, width in ((14, 18), (15, 20), (17, 18), (18, 16), (20, 14), (21, 16)):
         ws.column_dimensions[get_column_letter(col)].width = width
     ws.freeze_panes = "A2"
+    ws.print_area = "A1:K25"
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 1
+    ws.print_title_rows = "1:1"
     return ws
 
 
@@ -232,7 +239,7 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
     stage_chart.y_axis.title = "Deal Stage"
     stage_chart.x_axis.title = "Deal Value (USD)"
     stage_chart.legend = None
-    stage_chart = style_chart(stage_chart, title=None, width=14, height=7.2)
+    stage_chart = style_chart(stage_chart, title=None, width=16, height=7.5)
     ws.add_chart(stage_chart, panel1["chart_anchor"])
 
     source_chart = BarChart()
@@ -252,7 +259,7 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
     trend_chart.x_axis.title = "Month (2026)"
     trend_chart.legend = None
     trend_chart.display_blanks = "gap"
-    trend_chart = style_chart(trend_chart, title=None, width=28.5, height=8.0)
+    trend_chart = style_chart(trend_chart, title=None, width=32, height=8.4)
     ws.add_chart(trend_chart, panel3["chart_anchor"])
 
     insights = dashboard_insight_panel(
