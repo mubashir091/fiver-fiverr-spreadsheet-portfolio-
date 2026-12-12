@@ -216,3 +216,42 @@ class TestSalesTargetSettingsResolution(unittest.TestCase):
         result = validate_record_entry("sales_targets", record, context=context, today=date(2026, 12, 12))
         self.assertIn("target_owner_unresolved", {issue.code for issue in result.errors})
         self.assertIn("does not match", next(issue.message for issue in result.errors if issue.code == "target_owner_unresolved"))
+
+
+    def test_existing_historical_target_can_resolve_inactive_owner_without_reassignment(self):
+        values = TestSalesTargetPermanentIDs().valid_target()
+        values["Target Owner"] = "Inactive Owner"
+        record = reserve_record_entry_id("sales_targets", values, self.registry, today=date(2026, 12, 12))
+        context = build_record_entry_validation_context(
+            {entity: [] for entity in self.entities},
+            self.registry,
+            reserved_entity="sales_targets",
+            reserved_record_id=record["Target ID"],
+            target_record=record,
+            workspace_id="WS-1",
+            settings_owners=self.owners,
+            settings_teams=self.teams,
+            target_as_of=date(2026, 12, 12),
+            require_active_target_owner=False,
+        )
+        self.assertEqual(context["resolved_target_owner_id"], "OWN-02")
+        self.assertIsNone(context["target_owner_resolution_issue"])
+
+    def test_custom_target_scope_labels_resolve_to_stable_scope_key(self):
+        values = TestSalesTargetPermanentIDs().valid_target()
+        values["Target Scope"] = "Person"
+        record = reserve_record_entry_id("sales_targets", values, self.registry, today=date(2026, 12, 12))
+        context = build_record_entry_validation_context(
+            {entity: [] for entity in self.entities},
+            self.registry,
+            reserved_entity="sales_targets",
+            reserved_record_id=record["Target ID"],
+            target_record=record,
+            workspace_id="WS-1",
+            settings_owners=self.owners,
+            settings_teams=self.teams,
+            target_as_of=date(2026, 12, 12),
+            target_scope_choices={"individual": "Person", "team": "Group"},
+        )
+        self.assertEqual(context["resolved_target_scope"], "individual")
+        self.assertEqual(context["resolved_target_owner_id"], "OWN-01")
