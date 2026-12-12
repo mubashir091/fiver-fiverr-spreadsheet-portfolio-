@@ -4,6 +4,7 @@ Presentation helpers only: they do not create business logic, formulas,
 validation rules, source data, or project-specific calculations.
 """
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.utils import get_column_letter
 from openpyxl.drawing.text import CharacterProperties, Font as DrawingFont
