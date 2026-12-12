@@ -50,14 +50,14 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
     def test_validation_covers_scope_period_dates_and_positive_targets(self):
         validations = self.ws.data_validations.dataValidation
         self.assertEqual(len(validations), 7)
-        ranges = {str(item.sqref): item.type for item in validations}
-        self.assertEqual(ranges["B6:C17"], "textLength")
-        self.assertEqual(ranges["D6:D17"], "list")
-        self.assertEqual(ranges["E6:E17"], "list")
-        self.assertEqual(ranges["F6:G17"], "date")
-        self.assertEqual(ranges["H6:H17"], "decimal")
-        self.assertEqual(ranges["I6:I17"], "whole")
-        self.assertTrue(any(item.type == "custom" and str(item.sqref) == "F6:G17" for item in validations))
+        observed = {(item.type, str(item.sqref)) for item in validations}
+        self.assertIn(("textLength", "B6:C17"), observed)
+        self.assertIn(("list", "D6:D17"), observed)
+        self.assertIn(("list", "E6:E17"), observed)
+        self.assertIn(("date", "F6:G17"), observed)
+        self.assertIn(("custom", "F6:G17"), observed)
+        self.assertIn(("decimal", "H6:H17"), observed)
+        self.assertIn(("whole", "I6:I17"), observed)
         self.assertTrue(all(item.showErrorMessage for item in validations))
 
     def test_calculated_fields_are_explicitly_deferred_not_falsely_populated(self):
