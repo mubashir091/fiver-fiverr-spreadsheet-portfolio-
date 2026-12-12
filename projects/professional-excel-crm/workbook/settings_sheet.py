@@ -92,7 +92,7 @@ def _table(
                     cell.protection = cell.protection.copy(locked=False)
                 else:
                     cell.protection = cell.protection.copy(locked=True)
-    widths = (24, 25, 22, 22, 22, 22, 25, 22)
+    widths = (22, 24, 18, 34, 30, 24, 30, 24)
     for row_index, values in enumerate(data_rows, header_row + 1):
         estimated_lines = 1
         for col, value in enumerate(values, 1):
@@ -451,7 +451,7 @@ def build_settings_sheet(
                 _add_validation(ws, f"{col}{bounds[1]}:{col}{bounds[2]}", YES_NO)
 
     for col in range(1, 9):
-        ws.column_dimensions[get_column_letter(col)].width = (24, 25, 22, 22, 22, 22, 25, 22)[col - 1]
+        ws.column_dimensions[get_column_letter(col)].width = (22, 24, 18, 34, 30, 24, 30, 24)[col - 1]
     ws.freeze_panes = "A11"
     ws.sheet_view.zoomScale = 85
     ws.auto_filter.ref = None
