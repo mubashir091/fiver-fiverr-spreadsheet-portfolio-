@@ -167,7 +167,10 @@ def build_report_template(
     title_block(ws, title, subtitle, end_column)
     section_heading(ws, 4, 1, end_column, "EXECUTIVE SUMMARY")
     ws.cell(5, 1, period_label)
+    ws.merge_cells(start_row=5, start_column=1, end_row=5, end_column=end_column)
     style_note(ws.cell(5, 1), emphasis=True)
+    ws.cell(5, 1).alignment = Alignment(horizontal="left", vertical="center",
+                                         wrap_text=False)
 
     card_count = len(summary_metrics)
     card_width = max(2, end_column // card_count)
