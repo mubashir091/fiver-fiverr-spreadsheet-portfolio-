@@ -98,10 +98,11 @@ class TestReusableWorkbookTemplates(unittest.TestCase):
         )
         self.assertIn("Lead Name", result["field_rows"])
         self.assertEqual(ws.cell(result["field_rows"]["Lead Name"], 1).value, "Lead Name *")
+        self.assertEqual(result["validations"]["Email"], "textLength")
         self.assertEqual(result["validations"]["Source"], "list")
         self.assertEqual(result["validations"]["Expected Value"], "decimal")
         self.assertEqual(result["validations"]["Next Follow-up"], "date")
-        self.assertEqual(len(ws.data_validations.dataValidation), 3)
+        self.assertEqual(len(ws.data_validations.dataValidation), 4)
         self.assertFalse(ws.cell(result["field_rows"]["Lead Name"], 2).protection.locked)
         self.assertEqual(ws.page_setup.orientation, "portrait")
 
