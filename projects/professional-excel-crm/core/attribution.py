@@ -32,6 +32,22 @@ class AttributionCorrection:
     corrected_owner_id: str | None
     previous_team_id: str | None
     corrected_team_id: str | None
+    actor_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class MembershipCorrection:
+    workspace_id: str
+    owner_id: str
+    previous_team_id: str
+    corrected_team_id: str
+    previous_effective_from: date
+    previous_effective_to: date | None
+    corrected_effective_from: date
+    corrected_effective_to: date | None
+    corrected_at: date
+    actor_id: str
     reason: str
 
 
@@ -307,6 +323,7 @@ def correct_closure_attribution(
     corrected_owner: Any,
     reason: Any,
     corrected_at: date,
+    actor_id: Any,
     owners: Sequence[Mapping[str, Any]],
     teams: Sequence[Mapping[str, Any]],
     memberships: Sequence[Mapping[str, Any]],
@@ -317,8 +334,11 @@ def correct_closure_attribution(
     This function never edits the supplied immutable snapshot.
     """
     correction_reason = str(reason or "").strip()
+    correction_actor = str(actor_id or "").strip()
     if not correction_reason:
         return CorrectionResult(None, None, ("A reason is required for a historical owner correction.",))
+    if not correction_actor:
+        return CorrectionResult(None, None, ("The authenticated actor ID is required for a historical owner correction.",))
     owner_id, owner_issue = resolve_owner_id(
         corrected_owner, owners, as_of=snapshot.actual_close_date, require_active=False,
     )
@@ -345,9 +365,82 @@ def correct_closure_attribution(
         corrected_owner_id=owner_id,
         previous_team_id=snapshot.team_id_at_close,
         corrected_team_id=team_id,
+        actor_id=correction_actor,
         reason=correction_reason,
     )
     warnings = (team_issue,) if team_id is None and team_issue else ()
     if team_id is None and not warnings:
         warnings = (f"Corrected Owner {owner_id!r} has no primary team on the Deal's Actual Close Date; team targets must exclude this Deal.",)
     return CorrectionResult(corrected_snapshot, event, warnings=warnings)
+
+
+
+def build_membership_correction_event(
+    *,
+    workspace_id: Any,
+    previous_membership: Mapping[str, Any],
+    corrected_membership: Mapping[str, Any],
+    corrected_at: date,
+    actor_id: Any,
+    reason: Any,
+) -> tuple[MembershipCorrection | None, tuple[str, ...]]:
+    """Build an auditable membership-history correction without mutating history.
+
+    The central service must persist the corrected membership version and this
+    event atomically. Existing closure snapshots are not silently recalculated.
+    """
+    workspace = str(workspace_id or "").strip()
+    actor = str(actor_id or "").strip()
+    correction_reason = str(reason or "").strip()
+    if not workspace:
+        return None, ("Workspace ID is required for a membership correction.",)
+    if not actor:
+        return None, ("The authenticated actor ID is required for a membership correction.",)
+    if not correction_reason:
+        return None, ("A reason is required for a membership correction.",)
+
+    previous_owner = str(previous_membership.get("Owner ID", "")).strip()
+    corrected_owner = str(corrected_membership.get("Owner ID", "")).strip()
+    if not previous_owner or previous_owner.casefold() != corrected_owner.casefold():
+        return None, ("A membership correction must preserve the same stable Owner ID.",)
+
+    previous_team = str(previous_membership.get("Team ID", "")).strip()
+    corrected_team = str(corrected_membership.get("Team ID", "")).strip()
+    if not previous_team or not corrected_team:
+        return None, ("Previous and corrected Team IDs are required.",)
+
+    previous_start, issue = _date(previous_membership.get("Effective From"), "Previous Effective From")
+    if issue or previous_start is None:
+        return None, (issue or "Previous Effective From is required.",)
+    previous_end, issue = _date(previous_membership.get("Effective To"), "Previous Effective To")
+    if issue:
+        return None, (issue,)
+    corrected_start, issue = _date(corrected_membership.get("Effective From"), "Corrected Effective From")
+    if issue or corrected_start is None:
+        return None, (issue or "Corrected Effective From is required.",)
+    corrected_end, issue = _date(corrected_membership.get("Effective To"), "Corrected Effective To")
+    if issue:
+        return None, (issue,)
+    if previous_end and previous_end < previous_start:
+        return None, ("Previous membership Effective To cannot precede Effective From.",)
+    if corrected_end and corrected_end < corrected_start:
+        return None, ("Corrected membership Effective To cannot precede Effective From.",)
+
+    previous_values = (previous_team.casefold(), previous_start, previous_end)
+    corrected_values = (corrected_team.casefold(), corrected_start, corrected_end)
+    if previous_values == corrected_values:
+        return None, ("The corrected membership must change the Team ID or effective date range.",)
+
+    return MembershipCorrection(
+        workspace_id=workspace,
+        owner_id=previous_owner,
+        previous_team_id=previous_team,
+        corrected_team_id=corrected_team,
+        previous_effective_from=previous_start,
+        previous_effective_to=previous_end,
+        corrected_effective_from=corrected_start,
+        corrected_effective_to=corrected_end,
+        corrected_at=corrected_at,
+        actor_id=actor,
+        reason=correction_reason,
+    ), ()
