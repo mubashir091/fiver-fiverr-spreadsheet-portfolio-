@@ -398,3 +398,135 @@ def apply_workbook_theme(wb, dashboard_sheets=(), data_sheets=(),
         if settings:
             configure_print_layout(ws, **settings)
     return wb
+
+
+def dashboard_filter_band(ws, filters, start_row=4, start_col=1, end_col=None):
+    """Create a labelled filter band with real Excel dropdown controls.
+
+    Each filter is a mapping entry of label -> sequence of allowed display
+    values. The first option is selected by default. Dropdown selection alone
+    does not filter source data; project formulas or pivot connections must
+    explicitly consume the returned value cells.
+    """
+    if not filters:
+        raise ValueError("At least one dashboard filter is required")
+    if start_row < 3 or start_col < 1:
+        raise ValueError("Invalid dashboard filter-band position")
+    labels = list(filters.items())
+    required_end = start_col + len(labels) * 3 - 2
+    end_col = end_col or required_end
+    if required_end > end_col:
+        raise ValueError("Not enough columns for the requested dashboard filters")
+
+    section_heading(ws, start_row, start_col, end_col, "FILTERS")
+    results = {}
+    for index, (label, raw_options) in enumerate(labels):
+        options = [str(item).strip() for item in raw_options]
+        if not label or not options or any(not item for item in options):
+            raise ValueError("Filter labels and options must be non-empty")
+        if len(set(options)) != len(options):
+            raise ValueError(f"Filter options must be unique: {label}")
+        if "All" not in options:
+            options.insert(0, "All")
+        formula = '"' + ",".join(options) + '"'
+        if len(formula) > 255:
+            raise ValueError(f"Inline dropdown options exceed Excel's 255-character limit: {label}")
+
+        col = start_col + index * 3
+        label_ref = f"{get_column_letter(col)}{start_row + 1}:{get_column_letter(col + 1)}{start_row + 1}"
+        value_ref = f"{get_column_letter(col)}{start_row + 2}:{get_column_letter(col + 1)}{start_row + 2}"
+        _merge_once(ws, label_ref)
+        _merge_once(ws, value_ref)
+        label_cell = ws.cell(start_row + 1, col, str(label).strip())
+        style_note(label_cell, emphasis=True)
+        value_cell = ws.cell(start_row + 2, col, "All")
+        style_input_cell(value_cell)
+        value_cell.protection = value_cell.protection.copy(locked=False)
+        validation = DataValidation(type="list", formula1=formula, allow_blank=False)
+        validation.errorTitle = "Invalid filter"
+        validation.error = "Choose one of the available filter options."
+        validation.showErrorMessage = True
+        validation.promptTitle = "Dashboard filter"
+        validation.prompt = "Choose a value to update connected dashboard calculations."
+        validation.showInputMessage = True
+        ws.add_data_validation(validation)
+        validation.add(value_ref.split(":")[0])
+        results[str(label)] = {
+            "label_range": label_ref,
+            "value_range": value_ref,
+            "cell": value_ref.split(":")[0],
+            "options": tuple(options),
+        }
+    return {"section_row": start_row, "filters": results}
+
+
+def dashboard_chart_panel(ws, title, start_row, start_col, end_row, end_col,
+                          note=None):
+    """Prepare a consistent dashboard chart panel and return its chart anchor.
+
+    The caller inserts and styles a real Excel chart at the returned anchor.
+    This helper deliberately does not invent chart data or calculations.
+    """
+    if start_row < 1 or start_col < 1 or end_row <= start_row + 1 or end_col < start_col:
+        raise ValueError("Chart panel must leave at least one row below its heading")
+    heading_ref = (f"{get_column_letter(start_col)}{start_row}:"
+                   f"{get_column_letter(end_col)}{start_row}")
+    _merge_once(ws, heading_ref)
+    heading = ws.cell(start_row, start_col, str(title).strip())
+    if not str(title).strip():
+        raise ValueError("Chart panel title cannot be blank")
+    style_section(heading, color=PALETTE["navy"])
+    ws.row_dimensions[start_row].height = 23
+    body_start = start_row + 1
+    if note:
+        note_ref = (f"{get_column_letter(start_col)}{body_start}:"
+                    f"{get_column_letter(end_col)}{body_start}")
+        _merge_once(ws, note_ref)
+        note_cell = ws.cell(body_start, start_col, str(note))
+        style_note(note_cell)
+        body_start += 1
+    for row in range(body_start, end_row + 1):
+        for col in range(start_col, end_col + 1):
+            cell = ws.cell(row, col)
+            cell.fill = solid_fill(PALETTE["canvas"])
+            cell.border = Border(
+                left=Side(style="hair", color=PALETTE["border"]),
+                right=Side(style="hair", color=PALETTE["border"]),
+                top=Side(style="hair", color=PALETTE["border"]),
+                bottom=Side(style="hair", color=PALETTE["border"]),
+            )
+    return {
+        "title_range": heading_ref,
+        "chart_anchor": f"{get_column_letter(start_col)}{body_start}",
+        "bounds": (start_row, start_col, end_row, end_col),
+    }
+
+
+def dashboard_insight_panel(ws, title, start_row, start_col, end_col, items):
+    """Create a concise insight/action area below charts or KPI summaries."""
+    if not items:
+        raise ValueError("At least one insight or action item is required")
+    if start_row < 1 or start_col < 1 or end_col < start_col:
+        raise ValueError("Invalid dashboard insight-panel position")
+    section_heading(ws, start_row, start_col, end_col, title, color=PALETTE["teal"])
+    rows = {}
+    row = start_row + 1
+    for label, description in items:
+        if not str(label).strip() or not str(description).strip():
+            raise ValueError("Insight labels and descriptions must be non-empty")
+        label_ref = (f"{get_column_letter(start_col)}{row}:"
+                     f"{get_column_letter(min(start_col + 1, end_col))}{row}")
+        value_start = min(start_col + 2, end_col)
+        value_ref = (f"{get_column_letter(value_start)}{row}:"
+                     f"{get_column_letter(end_col)}{row}")
+        _merge_once(ws, label_ref)
+        if value_start < end_col:
+            _merge_once(ws, value_ref)
+        label_cell = ws.cell(row, start_col, str(label).strip())
+        label_cell.font = Font(name=FONT_NAME, size=10, bold=True, color=PALETTE["ink"])
+        value_cell = ws.cell(row, value_start, str(description).strip())
+        style_note(value_cell)
+        rows[str(label)] = row
+        ws.row_dimensions[row].height = 30
+        row += 1
+    return {"section_row": start_row, "items": rows, "last_row": row - 1}
