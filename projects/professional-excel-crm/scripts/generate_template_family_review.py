@@ -65,9 +65,9 @@ def build_review_workbook():
         8,
         [
             {"label": "Total Leads", "value": "=COUNTA(A13:A17)", "number_format": "0"},
-            {"label": "Qualified Leads", "value": '=COUNTIF(E13:E17,"Qualified")', "number_format": "0"},
-            {"label": "Pipeline Value", "value": "=SUM(G13:G17)", "number_format": '$#,##0'},
-            {"label": "Average Lead Value", "value": "=AVERAGE(G13:G17)", "number_format": '$#,##0'},
+            {"label": "Qualified Leads", "value": '=COUNTIF(C13:C17,"Qualified")', "number_format": "0"},
+            {"label": "Pipeline Value", "value": "=SUM(F13:F17)", "number_format": '$#,##0'},
+            {"label": "Average Lead Value", "value": "=AVERAGE(F13:F17)", "number_format": '$#,##0'},
         ],
         [
             {
