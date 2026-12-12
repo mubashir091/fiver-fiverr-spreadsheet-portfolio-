@@ -53,6 +53,12 @@ class TestLeadsWorksheet(unittest.TestCase):
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
         self.assertEqual(self.ws.row_dimensions[13].height, 34)
         self.assertEqual(self.ws.row_dimensions[14].height, 28)
+        self.assertIn("A12:C12", {str(item) for item in self.ws.merged_cells.ranges})
+        self.assertIn("D12:F12", {str(item) for item in self.ws.merged_cells.ranges})
+        self.assertIn("G12:I12", {str(item) for item in self.ws.merged_cells.ranges})
+        self.assertEqual(self.ws["A12"].value, "EDITABLE INPUT")
+        self.assertEqual(self.ws["D12"].value, "CALCULATED FIELD")
+        self.assertEqual(self.ws["G12"].value, "* REQUIRED FIELD")
 
     def test_user_inputs_are_unlocked_and_calculated_system_fields_are_locked(self):
         first = self.result["first_data_row"]
