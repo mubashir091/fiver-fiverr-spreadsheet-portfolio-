@@ -150,6 +150,12 @@ class TestWorkspaceIdentityConfiguration(unittest.TestCase):
         self.assertTrue(validate_identity_configuration_change(
             "Owner", old, moved, id_field="Owner ID", workspace_id="WS-1"
         ))
+        duplicate = [old[0], dict(old[0])]
+        duplicate[1]["Owner Name"] = "Duplicate"
+        issues = validate_identity_configuration_change(
+            "Owner", old, duplicate, id_field="Owner ID", workspace_id="WS-1"
+        )
+        self.assertTrue(any("duplicate stable ID" in issue for issue in issues))
 
 
 if __name__ == "__main__":
@@ -213,6 +219,16 @@ class TestDealStageSettings(unittest.TestCase):
                    self.stages[3]]
         issues = validate_deal_stage_table_change(self.stages, changed)
         self.assertTrue(any("cannot change its historical Won category" in issue for issue in issues))
+
+    def test_referenced_stage_cannot_be_deactivated_without_migration(self):
+        changed = [
+            DealStage("discovery", "Discovery", 0.10, "Open", False, 1),
+            *self.stages[1:],
+        ]
+        issues = validate_deal_stage_table_change(
+            self.stages, changed, referenced_stage_keys=("discovery",)
+        )
+        self.assertTrue(any("cannot be deactivated" in issue for issue in issues))
 
 
 class TestReportingCurrencySettings(unittest.TestCase):
