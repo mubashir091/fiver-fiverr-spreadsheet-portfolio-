@@ -1,6 +1,7 @@
 name: Test CRM Foundation
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - crm-foundation
