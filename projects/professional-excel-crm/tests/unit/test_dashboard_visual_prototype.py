@@ -41,6 +41,8 @@ class TestDashboardVisualPrototype(unittest.TestCase):
         self.assertIn("Closed Lost", self.dashboard["G9"].value)
         self.assertEqual(self.dashboard["G9"].number_format, '$#,##0')
         self.assertIn("TODAY()", self.dashboard["M9"].value)
+        self.assertIn("'Sample Data'!$A$2:$A$25", self.dashboard["A9"].value)
+        self.assertIn("'Sample Data'!$H$2:$H$25", self.dashboard["G9"].value)
 
     def test_three_real_charts_use_live_filtered_summary_tables(self):
         self.assertEqual(len(self.dashboard._charts), 3)
