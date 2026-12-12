@@ -55,7 +55,6 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         self.assertEqual(ranges["D6:D17"], "list")
         self.assertEqual(ranges["E6:E17"], "list")
         self.assertEqual(ranges["F6:G17"], "date")
-        self.assertEqual(ranges["F6:G17"], "date")
         self.assertEqual(ranges["H6:H17"], "decimal")
         self.assertEqual(ranges["I6:I17"], "whole")
         self.assertTrue(any(item.type == "custom" and str(item.sqref) == "F6:G17" for item in validations))
