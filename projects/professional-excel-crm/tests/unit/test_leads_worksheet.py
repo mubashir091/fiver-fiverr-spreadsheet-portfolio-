@@ -65,7 +65,7 @@ class TestLeadsWorksheet(unittest.TestCase):
 
     def test_validation_covers_identity_status_dates_and_values(self):
         validations = self.ws.data_validations.dataValidation
-        self.assertEqual(len(validations), 13)
+        self.assertEqual(len(validations), 14)
         observed = {(item.type, str(item.sqref)) for item in validations}
         self.assertIn(("date", "B14:B25"), observed)
         self.assertIn(("list", "J14:J25"), observed)
@@ -74,6 +74,7 @@ class TestLeadsWorksheet(unittest.TestCase):
         self.assertIn(("decimal", "N14:N25"), observed)
         self.assertIn(("custom", "C14:F25"), observed)
         self.assertIn(("custom", "L14:L25"), observed)
+        self.assertIn(("custom", "T14:T25"), observed)
         self.assertTrue(all(item.showErrorMessage for item in validations))
 
     def test_dependent_dates_and_system_values_are_not_falsely_populated(self):
@@ -91,7 +92,7 @@ class TestLeadsWorksheet(unittest.TestCase):
         ws = loaded["Leads"]
         self.assertIn("tblLeads", ws.tables)
         self.assertEqual(ws.tables["tblLeads"].ref, "A13:U25")
-        self.assertEqual(len(ws.data_validations.dataValidation), 13)
+        self.assertEqual(len(ws.data_validations.dataValidation), 14)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A14")
         self.assertEqual(ws["H14"].number_format, "@")
