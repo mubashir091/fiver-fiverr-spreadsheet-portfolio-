@@ -162,7 +162,7 @@ def validate_option_table(
         except TypeError as exc:
             issues.append(f"{group_name} row {position}: {exc}")
             continue
-        key = _text(_value(row, "key", "Option Key", "Stable Key"))
+        key = _text(_value(row, "key", "Option Key", "Stable Key", "Stage Key"))
         label = _text(_value(row, "label", "Display Label", "Option Label"))
         active = _active(_value(row, "active", "Active", "Active Status"))
         order = _value(row, "display_order", "Display Order")
@@ -388,9 +388,12 @@ def validate_deal_stage_table(
 def validate_deal_stage_table_change(
     existing_stages: Sequence[DealStage | Mapping[str, Any]],
     proposed_stages: Sequence[DealStage | Mapping[str, Any]],
+    *,
+    referenced_stage_keys: Sequence[str] = (),
 ) -> tuple[str, ...]:
-    """Prevent deletion or semantic reclassification of stages already in use."""
-    issues = list(validate_option_table_change(
+    """Prevent deletion/reclassification and unsafe deactivation of used stages."""
+    issues = list(validate_deal_stage_table(proposed_stages))
+    issues.extend(validate_option_table_change(
         existing_stages, proposed_stages, group_name="Deal Stages"
     ))
     proposed_by_key = {}
@@ -410,6 +413,12 @@ def validate_deal_stage_table_change(
             issues.append(
                 f"Deal Stage {key!r} cannot change its historical {old_category.title()} category."
             )
+        if key in {str(value).strip().casefold() for value in referenced_stage_keys}:
+            if _active(_value(proposed_by_key[key], "Active", "active", "Active Status")) is not True:
+                issues.append(
+                    f"Deal Stage {key!r} is referenced by existing Deals and cannot be deactivated "
+                    "until a controlled migration or replacement mapping is completed."
+                )
     return tuple(issues)
 
 
