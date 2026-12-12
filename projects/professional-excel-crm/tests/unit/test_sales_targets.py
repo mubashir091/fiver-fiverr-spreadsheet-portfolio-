@@ -146,6 +146,29 @@ class TestSalesTargetCalculations(unittest.TestCase):
         self.assertEqual(result.actual_won_sales, Decimal("0"))
         self.assertTrue(result.warnings)
 
+    def test_same_deal_id_in_another_workspace_does_not_create_a_duplicate(self):
+        other_workspace = dict(self.deals[0], **{"Workspace ID": "WS-02"})
+        local_deal = dict(self.deals[0], **{"Workspace ID": "WS-01"})
+        result = self.calculate(
+            deals=[other_workspace, local_deal],
+            snapshots=[self.snapshots[0]],
+        )
+        self.assertEqual(result.actual_won_sales, Decimal("600"))
+        self.assertEqual(result.contributing_deal_ids, ("DEAL-0001",))
+
+    def test_missing_owner_snapshot_warns_for_team_targets_too(self):
+        snapshot = ClosureAttribution(
+            self.workspace, "DEAL-0001", date(2026, 10, 1), None, None
+        )
+        result = self.calculate(
+            target={**self.target, "Target Scope": "Team"},
+            target_owner_id="TEAM-01",
+            deals=[self.deals[0]],
+            snapshots=[snapshot],
+        )
+        self.assertEqual(result.actual_won_sales, Decimal("0"))
+        self.assertTrue(any("Owner ID at closure is unresolved" in item for item in result.warnings))
+
     def test_monthly_quarterly_annual_and_custom_periods(self):
         cases = [
             ({"Period Type": "Monthly", "Period Start Date": "2026-02-01",
