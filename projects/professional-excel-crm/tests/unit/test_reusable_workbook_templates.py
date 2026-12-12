@@ -142,6 +142,8 @@ class TestReusableWorkbookTemplates(unittest.TestCase):
         self.assertEqual(report["C7"].value, '=COUNTIF(C13:C18,"Qualified")')
         self.assertEqual(report["E7"].value, "=SUM(F13:F18)")
         self.assertEqual(report["G7"].value, "=AVERAGE(F13:F18)")
+        self.assertIn("A5:H5", {str(rng) for rng in report.merged_cells.ranges})
+        self.assertFalse(report["A5"].alignment.wrap_text)
         self.assertIsNone(form["B16"].value)
 
     def test_generated_templates_survive_save_and_reload(self):
