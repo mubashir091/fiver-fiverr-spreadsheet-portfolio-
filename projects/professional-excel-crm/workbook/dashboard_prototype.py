@@ -200,7 +200,7 @@ def build_dashboard_prototype(workbook: Workbook | None = None) -> Workbook:
         end_col=14,
     )
     chart_source = _build_sample_data(wb)
-    start, end, owner, source = _filter_expressions()
+    start, end, owner, source, stage = _filter_expressions()
 
     formulas = [
         _countifs_formula(sheet_prefix="'Sample Data'!"),
