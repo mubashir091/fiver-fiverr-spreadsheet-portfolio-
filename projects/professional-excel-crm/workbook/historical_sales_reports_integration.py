@@ -214,11 +214,11 @@ def connect_historical_sales_reports(
             continue
         if filter_start and start_date < filter_start or filter_end and end_date > filter_end:
             continue
-        if target_owner_filter and target_owner_filter not in {
+        if target_owner_filter not in {"", "all"} and target_owner_filter not in {
             _normal(target.get("Target Owner")), _normal(target_id)
         }:
             continue
-        if target_scope_filter and target_scope_filter != _normal(target.get("Target Scope")):
+        if target_scope_filter not in {"", "all"} and target_scope_filter != _normal(target.get("Target Scope")):
             continue
         resolution = resolve_target_owner_identity(
             workspace_id, target.get("Target Owner"), target.get("Target Scope"),
