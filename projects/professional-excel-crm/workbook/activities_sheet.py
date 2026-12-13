@@ -256,7 +256,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     ws.print_title_rows = "14:18"
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = ws.PAPERSIZE_A3
-    ws.page_setup.fitToWidth = 2
+    ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 1
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
