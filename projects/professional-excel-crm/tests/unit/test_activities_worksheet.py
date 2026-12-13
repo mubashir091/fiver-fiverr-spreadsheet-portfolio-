@@ -56,11 +56,15 @@ class TestActivitiesWorksheet(unittest.TestCase):
             if v.type == "custom" and str(v.sqref) == f"J{result['first_data_row']}:M{result['last_data_row']}"
         )
         self.assertIn("OR(", register_link_rule.formula1)
-        for rule in list(quick_link_rules.values()) + [register_link_rule]:
+        for rule in quick_link_rules.values():
             for field in ("Lead ID", "Customer ID", "Deal ID"):
                 col_letter, row_number = coordinate_from_string(quick[field])
                 self.assertIn(f"${col_letter}${row_number}", rule.formula1)
             self.assertIn("OR(", rule.formula1)
+        register_first = result["first_data_row"]
+        for col in ("J", "K", "L"):
+            self.assertIn(f"${col}{register_first}", register_link_rule.formula1)
+        self.assertIn("OR(", register_link_rule.formula1)
         self.assertTrue(any(v.type == "list" and v.formula1 == '"' + ",".join(ACTIVITY_STATUSES) + '"' for v in validations))
         self.assertTrue(ws.protection.sheet)
 
