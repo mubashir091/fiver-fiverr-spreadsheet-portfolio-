@@ -73,7 +73,7 @@ class TestReportsWorksheet(unittest.TestCase):
         descriptions = {report["key"]: report["description"] for report in REPORTS}
         self.assertIn("immutable Owner ID and Team ID snapshots", descriptions["sales_performance"])
         self.assertIn("snapshots recorded at Actual Close Date", descriptions["sales_performance"])
-        self.assertIn("historical Owner/Team closure snapshots", descriptions["sales_targets"])
+        self.assertIn("latest persisted Owner/Team closure snapshots", descriptions["sales_targets"])
         self.assertIn("latest persisted Owner/Team closure snapshots", descriptions["sales_targets"])
 
     def test_save_reload_preserves_tables_ranges_and_navigation(self):
