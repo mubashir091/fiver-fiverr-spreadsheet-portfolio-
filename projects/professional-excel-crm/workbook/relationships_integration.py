@@ -83,7 +83,7 @@ def connect_activity_task_relationships(
     task_quick = tasks_result["quick_entry_cells"]
 
     activity_targets = {
-        f"J{activity_first}:L{activity_last}",
+        f"J{activity_first}:M{activity_last}",
         f"J{activity_first}:J{activity_last}",
         f"K{activity_first}:K{activity_last}",
         f"L{activity_first}:L{activity_last}",
