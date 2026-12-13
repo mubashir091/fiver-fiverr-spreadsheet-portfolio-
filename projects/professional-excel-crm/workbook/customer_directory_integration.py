@@ -5,11 +5,11 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 def _count_formula(first, last, customer_type, status, owner, since_from, *, forced_type=None, forced_status=None):
-    added = f"'Customers'!$B$${first}:$B$${last}"
-    since = f"'Customers'!$L$${first}:$L$${last}"
-    types = f"'Customers'!$H$${first}:$H$${last}"
-    statuses = f"'Customers'!$M$${first}:$M$${last}"
-    owners = f"'Customers'!$N$${first}:$N$${last}"
+    added = f"'Customers'!$B${first}:$B${last}"
+    since = f"'Customers'!$L${first}:$L${last}"
+    types = f"'Customers'!$H${first}:$H${last}"
+    statuses = f"'Customers'!$M${first}:$M${last}"
+    owners = f"'Customers'!$N${first}:$N${last}"
     criteria = [
         added, '"<>"',
         since, f'">="&IF({since_from}="",DATE(1900,1,1),{since_from})',
@@ -37,7 +37,7 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
     first, last = customers_result["first_data_row"], customers_result["last_data_row"]
     start = sections["customer_directory"]
     customer_type, status, owner, since_from = (
-        f"$A$${start+4}", f"$D$${start+4}", f"$G$${start+4}", f"$J$${start+4}"
+        f"$A${start+4}", f"$D${start+4}", f"$G${start+4}", f"$J${start+4}"
     )
     metrics = {
         1: _count_formula(first, last, customer_type, status, owner, since_from),
@@ -64,22 +64,22 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
         row = header + 1 + offset
         source_row = first + offset
         conditions = (
-            f"'Customers'!$B$${source_row}<>" + '""',
-            f"OR({customer_type}=\"All\",'Customers'!$H$${source_row}={customer_type})",
-            f"OR({status}=\"All\",'Customers'!$M$${source_row}={status})",
-            f"OR({owner}=\"All\",'Customers'!$N$${source_row}={owner})",
-            f"OR({since_from}=\"\",'Customers'!$L$${source_row}>={since_from})",
+            f"'Customers'!$B${source_row}<>" + '""',
+            f"OR({customer_type}=\"All\",'Customers'!$H${source_row}={customer_type})",
+            f"OR({status}=\"All\",'Customers'!$M${source_row}={status})",
+            f"OR({owner}=\"All\",'Customers'!$N${source_row}={owner})",
+            f"OR({since_from}=\"\",'Customers'!$L${source_row}>={since_from})",
         )
         match = "AND(" + ",".join(conditions) + ")"
         for col, source_col in enumerate(output_columns, 1):
             if source_col is None:
-                company = f"'Customers'!$G$${source_row}"
-                first_name = f"'Customers'!$D$${source_row}"
-                last_name = f"'Customers'!$E$${source_row}"
+                company = f"'Customers'!$G${source_row}"
+                first_name = f"'Customers'!$D${source_row}"
+                last_name = f"'Customers'!$E${source_row}"
                 value = f'IF({company}<>"",{company},TRIM({first_name}&" "&{last_name}))'
             else:
                 letter = get_column_letter(source_col)
-                value = f"'Customers'!$${letter}$${source_row}"
+                value = f"'Customers'!${letter}${source_row}"
             ws.cell(row, col, f'=IF({match},{value},"")')
     return {
         "filters": (customer_type, status, owner, since_from),
