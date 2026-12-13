@@ -16,7 +16,7 @@ def main():
     wb = Workbook()
     wb.remove(wb.active)
     customers = build_customers_sheet(wb, rows=20)
-    reports = build_reports_sheet(wb, detail_rows=8, report_keys=("customer_directory",))
+    reports = build_reports_sheet(wb, detail_rows=20, report_keys=("customer_directory",))
     connected = connect_customer_directory(wb, customers_result=customers, reports_result=reports)
     ws = customers["worksheet"]
     records = [
