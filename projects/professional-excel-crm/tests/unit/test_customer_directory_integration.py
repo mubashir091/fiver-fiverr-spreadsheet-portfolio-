@@ -32,8 +32,8 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
         for col in range(1, 9):
             self.assertTrue(str(self.ws.cell(self.start+12, col).value).startswith("=IF(AND("))
         self.assertTrue(self.ws.cell(self.start+12, 1).value.startswith("=IF(AND("))
+        self.assertIn("'Customers'!$A$14", self.ws.cell(self.start+12, 1).value)
         self.assertIn("'Customers'!", self.ws.cell(self.start+12, 1).value)
-        self.assertIn("INDEX('Customers'!", self.ws.cell(self.start+12, 1).value)
 
     def test_report_is_connected_to_approved_source_table(self):
         self.assertEqual(self.result["source_table"], "tblCustomers")
