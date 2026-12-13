@@ -107,7 +107,7 @@ class TestTasksWorksheet(unittest.TestCase):
 
     def test_print_layout_and_conditional_formatting(self):
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
-        self.assertEqual(self.ws.page_setup.paperSize, "66")
+        self.assertEqual(int(self.ws.page_setup.paperSize), 66)
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
         self.assertEqual(self.ws.page_setup.fitToHeight, 0)
         self.assertEqual(self.ws.print_title_rows, "16:20")
