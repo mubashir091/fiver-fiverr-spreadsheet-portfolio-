@@ -181,7 +181,9 @@ def connect_historical_sales_reports(
         values = (item["owner_id"], item["owner"], item["team_id"], item["team"],
                   item["count"], item["value"], item["average"])
         for col, value in enumerate(values, 1):
-            ws.cell(header + offset, col, value)
+            cell = ws.cell(header + offset, col, value)
+            if col in (6, 7):
+                cell.number_format = '#,##0.00;[Red](#,##0.00);-'
     note_row = header + detail_rows + 2
     ws.cell(note_row, 1).value = (
         "GENERATED FROM CENTRAL CLOSURE HISTORY: one latest immutable Owner/Team snapshot per Deal; "
@@ -257,12 +259,24 @@ def connect_historical_sales_reports(
                   target.get("Sales Target"), result.actual_won_sales, result.sales_achievement,
                   result.remaining_sales_target)
         for col, value in enumerate(values, 1):
-            ws.cell(header + offset, col, float(value) if isinstance(value, Decimal) else value)
+            cell = ws.cell(header + offset, col, float(value) if isinstance(value, Decimal) else value)
+            if col in (5, 6):
+                cell.number_format = "dd-mmm-yyyy"
+            elif col in (7, 8, 10):
+                cell.number_format = '#,##0.00;[Red](#,##0.00);-'
+            elif col == 9:
+                cell.number_format = "0.0%"
     note_row = header + detail_rows + 2
     ws.cell(note_row, 1).value = (
         "GENERATED FROM CENTRAL CLOSURE HISTORY: actuals use eligible Closed Won bookings and the "
         "latest persisted Owner/Team IDs at close. Targets with unresolved identity or data issues are excluded. "
         "Rerun the trusted report builder to refresh this workbook."
+    )
+    sales_note = sales_ws.cell(sales_targets_result["note_row"], 1)
+    sales_note.value = (
+        "CALCULATED FROM CENTRAL CLOSURE HISTORY: actuals use eligible Closed Won bookings and "
+        "the latest persisted Owner/Team IDs at close. This workbook is a generated report snapshot; "
+        "the trusted service must refresh it after CRM changes."
     )
     return {"sales_performance": tuple(performance),
             "sales_targets": tuple((t.get("Target ID"), r, issue) for t, r, issue in target_calculations),
