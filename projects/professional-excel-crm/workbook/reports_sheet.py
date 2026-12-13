@@ -165,7 +165,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8, report_keys
             label_cell.font = Font(name="Aptos", size=9, bold=True, color=PALETTE["navy"])
             label_cell.alignment = Alignment(vertical="center")
             if right > left + 1:
-                ws.merge_cells(start_row=label_row, start_column=left + 1, end_row=label_row, end_column=right)
+                ws.merge_cells(start_row=label_row, start_column=left, end_row=label_row, end_column=right)
             ws.merge_cells(start_row=value_row, start_column=left, end_row=value_row, end_column=right)
             value_cell = ws.cell(value_row, left, "All" if "From" not in label and "To" not in label and "Start" not in label and "End" not in label else "")
             style_input_cell(value_cell)
