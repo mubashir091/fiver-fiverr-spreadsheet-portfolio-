@@ -143,6 +143,7 @@ def prepare_deal_with_settings(
     lost_reasons: Sequence[Any] = (),
     today: date | None = None,
     date_format: str | None = None,
+    operation: str = "create",
 ) -> DealPreparationResult:
     """Validate a Deal against live Settings snapshots and shared record rules.
 
@@ -153,6 +154,8 @@ def prepare_deal_with_settings(
     issues: list[ValidationIssue] = []
     warnings: list[ValidationIssue] = []
     prepared = dict(record)
+    if operation not in {"create", "update"}:
+        issues.append(ValidationIssue("Operation", "invalid_operation", "Operation must be 'create' or 'update'."))
 
     scoped_context, context_issues = _workspace_context(
         context, workspace_id=workspace_id, context_workspace_id=context_workspace_id,
@@ -215,6 +218,16 @@ def prepare_deal_with_settings(
             _option_key(row): _option_label(row)
             for row in active_stages
         }
+        existing_deal_rows = scoped_context["records"]["deals"]
+        if isinstance(existing_deal_rows, Mapping):
+            existing_deal_rows = list(existing_deal_rows.values())
+        current_deal_exists = any(
+            isinstance(row, Mapping)
+            and str(row.get("Deal ID", "")).strip().casefold() == str(prepared.get("Deal ID", "")).strip().casefold()
+            for row in existing_deal_rows
+        )
+        if operation == "update" and not current_deal_exists:
+            issues.append(ValidationIssue("Deal ID", "record_not_found", "The Deal to update does not exist in this Workspace."))
         shared_issues = validate_record(
             "deals",
             prepared,
@@ -223,15 +236,7 @@ def prepare_deal_with_settings(
             multi_user=True,
             date_format=date_format,
             today=today,
-            allow_existing_id=not is_blank(prepared.get("Deal ID")) and any(
-                str(row.get("Deal ID", "")).strip().casefold() == str(prepared.get("Deal ID", "")).strip().casefold()
-                for row in (
-                    scoped_context["records"]["deals"].values()
-                    if isinstance(scoped_context["records"]["deals"], Mapping)
-                    else scoped_context["records"]["deals"]
-                )
-                if isinstance(row, Mapping)
-            ),
+            allow_existing_id=(operation == "update" and current_deal_exists),
         )
         for issue in shared_issues:
             (warnings if issue.severity == "warning" else issues).append(issue)
