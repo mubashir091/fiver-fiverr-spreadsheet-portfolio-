@@ -101,6 +101,38 @@ class TestClosurePersistence(unittest.TestCase):
         with self.assertRaises(IdempotencyConflict):
             self.repo.correct_attribution(**{**args,"audit_event":changed})
 
+    def test_current_snapshot_feed_returns_latest_corrected_version_only(self):
+        first = self.close()
+        event = AttributionCorrection("WS-1","D-1",date(2026,12,13),date(2026,12,12),
+            "OWN-1","OWN-2","TEAM-1","TEAM-2","USER-9","Approved correction")
+        replacement = ClosureAttribution("WS-1","D-1",date(2026,12,12),"OWN-2","TEAM-2")
+        self.repo.correct_attribution(replacement=replacement,audit_event=event,
+            expected_snapshot_version=1,expected_deal_version=first.deal_version,
+            owner_display="Jamie",idempotency_key="latest-feed")
+        current = self.repo.list_current_snapshots("WS-1")
+        self.assertEqual(len(current),1)
+        self.assertEqual(current[0].version,2)
+        self.assertEqual(current[0].snapshot.owner_id_at_close,"OWN-2")
+
+    def test_correction_snapshot_and_audit_are_atomic(self):
+        first = self.close()
+        self.repo._connection.execute("""
+            CREATE TRIGGER fail_audit BEFORE INSERT ON closure_attribution_audit
+            BEGIN SELECT RAISE(ABORT,'forced audit failure'); END
+        """)
+        event = AttributionCorrection("WS-1","D-1",date(2026,12,13),date(2026,12,12),
+            "OWN-1","OWN-2","TEAM-1","TEAM-2","USER-9","Approved correction")
+        replacement = ClosureAttribution("WS-1","D-1",date(2026,12,12),"OWN-2","TEAM-2")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.repo.correct_attribution(replacement=replacement,audit_event=event,
+                expected_snapshot_version=1,expected_deal_version=first.deal_version,
+                owner_display="Jamie",idempotency_key="rollback-correction")
+        self.assertEqual(len(self.repo.list_snapshot_history("WS-1","D-1")),1)
+        self.assertEqual(self.repo.list_audit_events("WS-1","D-1"),())
+        self.assertEqual(self.repo._connection.execute(
+            "SELECT version FROM crm_deals WHERE workspace_id=? AND deal_id=?",("WS-1","D-1")
+        ).fetchone()[0],1)
+
     def test_snapshot_and_audit_rows_cannot_be_updated_or_deleted(self):
         first = self.close()
         event = AttributionCorrection("WS-1","D-1",date(2026,12,13),date(2026,12,12),
