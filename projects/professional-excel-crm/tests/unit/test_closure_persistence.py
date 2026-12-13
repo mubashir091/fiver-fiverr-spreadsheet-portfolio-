@@ -102,13 +102,21 @@ class TestClosurePersistence(unittest.TestCase):
             self.repo.correct_attribution(**{**args,"audit_event":changed})
 
     def test_snapshot_and_audit_rows_cannot_be_updated_or_deleted(self):
-        self.close()
+        first = self.close()
+        event = AttributionCorrection("WS-1","D-1",date(2026,12,13),date(2026,12,12),
+            "OWN-1","OWN-2","TEAM-1","TEAM-2","USER-9","Approved correction")
+        replacement = ClosureAttribution("WS-1","D-1",date(2026,12,12),"OWN-2","TEAM-2")
+        self.repo.correct_attribution(replacement=replacement,audit_event=event,
+            expected_snapshot_version=1,expected_deal_version=first.deal_version,
+            owner_display="Jamie",idempotency_key="immutable-audit")
         with self.assertRaises(sqlite3.IntegrityError):
             self.repo._connection.execute("UPDATE closure_attribution_history SET owner_id_at_close='OWN-X'")
         with self.assertRaises(sqlite3.IntegrityError):
             self.repo._connection.execute("DELETE FROM closure_attribution_history")
         with self.assertRaises(sqlite3.IntegrityError):
             self.repo._connection.execute("UPDATE closure_attribution_audit SET reason='changed'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.repo._connection.execute("DELETE FROM closure_attribution_audit")
 
     def test_two_connections_cannot_both_close_same_deal_version(self):
         with tempfile.TemporaryDirectory() as tmp:
