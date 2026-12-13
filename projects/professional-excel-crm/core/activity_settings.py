@@ -43,15 +43,24 @@ class ActivityPreparationResult:
 
 
 def _option_key(row: Mapping[str, Any]) -> str:
-    return _text(row.get("Option Key", row.get("Stable Key", row.get("key"))))
+    return _text(row.get(
+        "Option Key",
+        row.get("Activity Type Key", row.get("Stable Key", row.get("key"))),
+    ))
 
 
 def _option_label(row: Mapping[str, Any]) -> str:
-    return _text(row.get("Display Label", row.get("Option Label", row.get("label"))))
+    return _text(row.get(
+        "Display Label",
+        row.get("Display Name", row.get("Option Label", row.get("label"))),
+    ))
 
 
 def _contact_flag(row: Mapping[str, Any]) -> bool | None:
-    value = row.get("Counts as Contact", row.get("counts_as_contact"))
+    value = row.get(
+        "Counts as Contact",
+        row.get("Counts as Last Contact?", row.get("counts_as_contact")),
+    )
     if isinstance(value, bool):
         return value
     normalized = _text(value).casefold()
