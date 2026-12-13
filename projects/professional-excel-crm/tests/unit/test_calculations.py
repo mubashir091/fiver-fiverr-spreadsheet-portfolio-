@@ -188,5 +188,67 @@ class TestDealForecastCalculations(unittest.TestCase):
                 self.assertTrue(result.issues)
 
 
+
+class TestLeadConversionMetrics(unittest.TestCase):
+    def setUp(self):
+        self.leads = [
+            {"Lead ID": "L1", "Date Added": "2026-12-01", "Lead Source": "Website", "Lead Owner": "A", "Status": "New"},
+            {"Lead ID": "L2", "Date Added": "2026-12-02", "Lead Source": "Website", "Lead Owner": "A", "Status": "Qualified"},
+            {"Lead ID": "L3", "Date Added": "2026-12-03", "Lead Source": "Referral", "Lead Owner": "A", "Status": "Converted"},
+            {"Lead ID": "L4", "Date Added": "2026-12-04", "Lead Source": "Referral", "Lead Owner": "B", "Status": "Lost"},
+            {"Lead ID": "L5", "Date Added": "2026-12-05", "Lead Source": "Website", "Lead Owner": "A", "Status": "Unqualified"},
+            {"Lead ID": "L6", "Date Added": "2026-12-06", "Lead Source": "Website", "Lead Owner": "A", "Status": "Converted"},
+        ]
+
+    def test_overall_conversion_uses_all_statuses_in_denominator(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        result = calculate_lead_conversion_metrics(self.leads)
+        self.assertEqual(result["total_leads"], 6)
+        self.assertEqual(result["qualified_leads"], 1)
+        self.assertEqual(result["converted_leads"], 2)
+        self.assertEqual(result["conversion_rate"], Decimal("2") / Decimal("6"))
+        self.assertEqual(result["qualified_lead_rate"], Decimal("1") / Decimal("6"))
+
+    def test_source_conversion_uses_same_all_status_denominator_per_source(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        result = calculate_lead_conversion_metrics(self.leads)
+        self.assertEqual(result["by_source"]["Website"]["total_leads"], 4)
+        self.assertEqual(result["by_source"]["Website"]["converted_leads"], 1)
+        self.assertEqual(result["by_source"]["Website"]["conversion_rate"], Decimal("0.25"))
+        self.assertEqual(result["by_source"]["Referral"]["total_leads"], 2)
+        self.assertEqual(result["by_source"]["Referral"]["conversion_rate"], Decimal("0.5"))
+
+    def test_date_and_owner_filters_define_the_cohort(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        result = calculate_lead_conversion_metrics(
+            self.leads, date_from=date(2026, 12, 2), date_to=date(2026, 12, 6),
+            lead_owner="a",
+        )
+        self.assertEqual(result["total_leads"], 4)
+        self.assertEqual(result["converted_leads"], 1)
+        self.assertEqual(set(result["by_source"]), {"Referral", "Website"})
+
+    def test_source_filter_limits_overall_cohort_to_that_source(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        result = calculate_lead_conversion_metrics(self.leads, lead_source="website")
+        self.assertEqual(result["total_leads"], 4)
+        self.assertEqual(result["converted_leads"], 1)
+
+    def test_status_is_not_an_input_filter_and_empty_cohort_has_zero_rates(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        result = calculate_lead_conversion_metrics([])
+        self.assertEqual(result["total_leads"], 0)
+        self.assertEqual(result["conversion_rate"], Decimal("0"))
+        self.assertEqual(result["qualified_lead_rate"], Decimal("0"))
+
+    def test_invalid_date_range_is_rejected(self):
+        from core.calculations import calculate_lead_conversion_metrics
+        with self.assertRaisesRegex(ValueError, "date_from"):
+            calculate_lead_conversion_metrics(
+                self.leads, date_from=date(2026, 12, 10), date_to=date(2026, 12, 1)
+            )
+
+
+
 if __name__ == "__main__":
     unittest.main()
