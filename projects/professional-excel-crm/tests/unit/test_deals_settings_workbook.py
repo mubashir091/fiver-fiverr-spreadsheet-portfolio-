@@ -62,14 +62,18 @@ class TestDealsSettingsWorkbookIntegration(unittest.TestCase):
 
     def test_probability_and_weighted_forecast_formulas_are_filled_and_locked(self):
         first, last = self.result["formula_rows"]
+        stage_first = self.settings["tables"]["tblDealStages"][1]
+        stage_last = self.settings["tables"]["tblDealStages"][2]
+        stage_names = f"Settings!$B${stage_first}:$B${stage_last}"
+        stage_probabilities = f"Settings!$C${stage_first}:$C${stage_last}"
         for row in range(first, last + 1):
             self.assertEqual(
                 self.ws.cell(row, 9).value,
-                '=IFERROR(INDEX(tblDealStages[Probability],MATCH([@[Deal Stage]],tblDealStages[Stage Name],0)),"")',
+                f'=IFERROR(INDEX({stage_probabilities},MATCH(H{row},{stage_names},0)),"")',
             )
             self.assertEqual(
                 self.ws.cell(row, 11).value,
-                '=IF(OR([@[Deal Value]]="",[@[Stage Probability]]=""),"",[@[Deal Value]]*[@[Stage Probability]])',
+                f'=IF(OR(J{row}="",I{row}=""),"",J{row}*I{row})',
             )
             self.assertTrue(self.ws.cell(row, 9).protection.locked)
             self.assertTrue(self.ws.cell(row, 11).protection.locked)
@@ -88,8 +92,9 @@ class TestDealsSettingsWorkbookIntegration(unittest.TestCase):
         ws = loaded["Deals & Pipeline"]
         self.assertIn("tblDealStages", loaded["Settings"].tables)
         self.assertIn("DealStageOptions", loaded.defined_names)
-        self.assertTrue(str(ws["I14"].value).startswith("=IFERROR(INDEX(tblDealStages[Probability]"))
-        self.assertTrue(str(ws["K14"].value).startswith("=IF(OR("))
+        self.assertIn("Settings!$C$", str(ws["I14"].value))
+        self.assertIn("MATCH(H14,Settings!$B$", str(ws["I14"].value))
+        self.assertEqual(ws["K14"].value, '=IF(OR(J14="",I14=""),"",J14*I14)')
         self.assertTrue(any(rule.formula1 == "=DealStageOptions" for rule in ws.data_validations.dataValidation))
 
     def test_no_existing_deals_sheet_or_settings_sheet_is_overwritten(self):
