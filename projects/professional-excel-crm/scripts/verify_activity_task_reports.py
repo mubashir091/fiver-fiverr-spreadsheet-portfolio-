@@ -76,7 +76,7 @@ def main():
         path5 = temp / "tasks-date-range-test.xlsx"
         wb5.save(path5)
         calc5 = recalc(path5, temp / "task-recalc3")
-        for cell, wanted in {"A56":3, "D56":1, "G56":2, "J56":2, "A63":"T-008"}.items():
+        for cell, wanted in {"A56":3, "D56":1, "G56":2, "J56":2, "A67":"T-008"}.items():
             check(calc5[cell].value, wanted, cell)
         print("Activities and Tasks report filters passed in LibreOffice.")
 
