@@ -46,25 +46,7 @@ class ClosureAttributionRepository(Protocol):
                             owner_display: str | None,
                             idempotency_key: str) -> PersistedClosure: ...
     def get_current_snapshot(self, workspace_id: str, deal_id: str) -> PersistedClosure | None: ...
-    def list_current_snapshots(self, workspace_id: str) -> tuple[PersistedClosure, ...]:
-        """Return one latest immutable attribution snapshot per Deal in a workspace."""
-        rows = self._connection.execute("""
-            SELECT h.*,d.version AS deal_version
-            FROM closure_attribution_history h
-            JOIN crm_deals d USING(workspace_id,deal_id)
-            JOIN (
-                SELECT workspace_id,deal_id,MAX(version) AS latest_version
-                FROM closure_attribution_history
-                WHERE workspace_id=?
-                GROUP BY workspace_id,deal_id
-            ) latest
-              ON latest.workspace_id=h.workspace_id
-             AND latest.deal_id=h.deal_id
-             AND latest.latest_version=h.version
-            ORDER BY h.deal_id
-        """,(workspace_id,)).fetchall()
-        return tuple(self._snapshot_from_row(row) for row in rows)
-
+    def list_current_snapshots(self, workspace_id: str) -> tuple[PersistedClosure, ...]: ...
     def list_snapshot_history(self, workspace_id: str, deal_id: str) -> tuple[PersistedClosure, ...]: ...
 
 
@@ -317,6 +299,25 @@ class SQLiteClosureAttributionRepository:
             WHERE h.workspace_id=? AND h.deal_id=? ORDER BY h.version DESC LIMIT 1
         """,(workspace_id,deal_id)).fetchone()
         return self._snapshot_from_row(row) if row else None
+
+    def list_current_snapshots(self, workspace_id: str) -> tuple[PersistedClosure, ...]:
+        """Return one latest immutable attribution snapshot per Deal in a workspace."""
+        rows = self._connection.execute("""
+            SELECT h.*,d.version AS deal_version
+            FROM closure_attribution_history h
+            JOIN crm_deals d USING(workspace_id,deal_id)
+            JOIN (
+                SELECT workspace_id,deal_id,MAX(version) AS latest_version
+                FROM closure_attribution_history
+                WHERE workspace_id=?
+                GROUP BY workspace_id,deal_id
+            ) latest
+              ON latest.workspace_id=h.workspace_id
+             AND latest.deal_id=h.deal_id
+             AND latest.latest_version=h.version
+            ORDER BY h.deal_id
+        """,(workspace_id,)).fetchall()
+        return tuple(self._snapshot_from_row(row) for row in rows)
 
     def list_snapshot_history(self, workspace_id: str, deal_id: str) -> tuple[PersistedClosure, ...]:
         rows = self._connection.execute("""
