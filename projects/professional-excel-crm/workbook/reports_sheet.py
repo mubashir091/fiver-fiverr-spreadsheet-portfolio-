@@ -61,7 +61,7 @@ REPORTS = (
     {
         "key": "sales_performance",
         "title": "6. SALES PERFORMANCE",
-        "description": "Closed Won bookings by historical Owner, Team and reporting period.",
+        "description": "Closed Won bookings by immutable Owner ID and Team ID snapshots at Actual Close Date; pending central persistence.",
         "filters": ("Actual Close From", "Actual Close To", "Owner", "Team"),
         "metrics": ("Closed Won Bookings", "Won Deals", "Average Won Deal", "Top Owner / Team"),
         "headers": ("Owner ID", "Owner", "Team ID", "Team", "Won Deals", "Closed Won Bookings", "Average Deal"),
