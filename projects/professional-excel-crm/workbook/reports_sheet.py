@@ -120,7 +120,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
 
     for idx, report in enumerate(REPORTS):
         cell = ws.cell(5, idx + 1, report["title"].split(". ", 1)[1])
-        cell.hyperlink = f"#'Reports'!A{7 + idx * (detail_rows + 15)}"
+        cell.hyperlink = f"#'Reports'!A{7 + idx * (detail_rows + 16)}"
         cell.style = "Hyperlink"
         cell.font = Font(name="Aptos", size=9, bold=True, color=PALETTE["blue"], underline="single")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
@@ -229,7 +229,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
     ws.print_area = page_areas
     for report in REPORTS[:-1]:
         ws.row_breaks.append(Break(id=section_ranges[report["key"]].split(":")[1][2:] and
-                                   int(section_ranges[report["key"]].split(":")[1][2:])))
+                                   int(section_ranges[report["key"]].split(":")[1][1:])))
     setup_sheet(ws, freeze=None, zoom=80, tab_color=PALETTE["teal"])
     ws.sheet_view.showGridLines = False
     ws.sheet_properties.pageSetUpPr.fitToPage = True
