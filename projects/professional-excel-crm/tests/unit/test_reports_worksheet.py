@@ -58,7 +58,16 @@ class TestReportsWorksheet(unittest.TestCase):
         for report in REPORTS:
             start = self.result["section_rows"][report["key"]]
             self.assertEqual(self.ws.cell(start + 8, 1).value, "Pending source integration")
-            self.assertIn("SOURCE CONNECTION PENDING", self.ws.cell(start + 19, 1).value)
+            note = self.ws.cell(start + 19, 1).value
+            self.assertIn("SOURCE CONNECTION PENDING", note)
+            if report["key"] == "sales_performance":
+                self.assertIn("immutable Owner ID and Team ID snapshots", note)
+                self.assertIn("not a historical attribution source", note)
+            elif report["key"] == "sales_targets":
+                self.assertIn("persisted Owner ID/Team ID closure snapshots", note)
+                self.assertIn("current team membership", note)
+            else:
+                self.assertIn("reviewed layout scaffold", note)
 
     def test_save_reload_preserves_tables_ranges_and_navigation(self):
         stream = io.BytesIO()
