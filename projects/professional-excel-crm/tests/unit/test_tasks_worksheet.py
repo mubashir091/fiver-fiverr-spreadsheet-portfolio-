@@ -110,7 +110,7 @@ class TestTasksWorksheet(unittest.TestCase):
         self.assertEqual(int(self.ws.page_setup.paperSize), 66)
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
         self.assertEqual(self.ws.page_setup.fitToHeight, 0)
-        self.assertEqual(self.ws.print_title_rows, "16:20")
+        self.assertEqual(self.ws.print_title_rows, "$16:$20")
         self.assertEqual(self.ws.print_area, f"A1:R{self.result['note_row']}")
         self.assertGreaterEqual(len(self.ws.conditional_formatting), 4)
 
