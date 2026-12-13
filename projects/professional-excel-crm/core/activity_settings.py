@@ -75,6 +75,17 @@ def _validated_options(rows: Sequence[Any], *, label: str, require_contact_flag:
     converted, conversion_issues = _setting_rows(rows, label=label)
     if conversion_issues:
         return [], tuple(conversion_issues)
+    # Normalize the actual Settings worksheet headers to the shared option
+    # contract before validation; retain the original fields for contact flags.
+    normalized = []
+    for raw in converted:
+        row = dict(raw)
+        row.setdefault("Option Key", row.get("Activity Type Key"))
+        row.setdefault("Display Label", row.get("Display Name"))
+        if "Counts as Contact" not in row:
+            row["Counts as Contact"] = row.get("Counts as Last Contact?")
+        normalized.append(row)
+    converted = normalized
     issues = [
         ValidationIssue(f"{label} Settings", "invalid_option_configuration", message)
         for message in validate_option_table(converted, group_name=label)
