@@ -17,6 +17,7 @@ from core.settings import (
     _text,
     resolve_workspace_owner_id,
     validate_deal_stage_table,
+    validate_option_table,
 )
 from core.validation import (
     ValidationIssue,
@@ -198,6 +199,11 @@ def prepare_deal_with_settings(
 
     lost_rows, lost_issues = _setting_rows(lost_reasons, label="Deal Lost Reasons")
     issues.extend(lost_issues)
+    if not lost_issues:
+        issues.extend(
+            ValidationIssue("Lost Reason Settings", "invalid_lost_reason_configuration", issue)
+            for issue in validate_option_table(lost_rows, group_name="Deal Lost Reasons")
+        )
     active_lost_reasons = {
         _text(row.get("Option Key", row.get("key"))): _text(row.get("Display Label", row.get("label")))
         for row in lost_rows
