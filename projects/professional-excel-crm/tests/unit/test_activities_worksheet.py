@@ -43,6 +43,16 @@ class TestActivitiesWorksheet(unittest.TestCase):
         validations = ws.data_validations.dataValidation
         self.assertGreaterEqual(len(validations), 12)
         self.assertTrue(any(v.type == "custom" and "OR(" in v.formula1 for v in validations))
+        quick = result["quick_entry_cells"]
+        quick_link_ranges = {quick[field] for field in ("Lead ID", "Customer ID", "Deal ID")}
+        quick_link_rules = {
+            str(v.sqref): v for v in validations
+            if v.type == "custom" and str(v.sqref) in quick_link_ranges
+        }
+        self.assertEqual(set(quick_link_rules), quick_link_ranges)
+        for rule in quick_link_rules.values():
+            self.assertIn(quick["Lead ID"].replace("10", "$10"), rule.formula1)
+            self.assertIn("OR(", rule.formula1)
         self.assertTrue(any(v.type == "list" and v.formula1 == '"' + ",".join(ACTIVITY_STATUSES) + '"' for v in validations))
         self.assertTrue(ws.protection.sheet)
 
