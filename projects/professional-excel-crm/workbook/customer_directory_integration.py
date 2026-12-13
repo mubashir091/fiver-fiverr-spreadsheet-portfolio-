@@ -13,10 +13,14 @@ def _count_formula(first, last, customer_type, status, owner, since_from, *, for
     criteria = [
         added, '"<>"',
         since, f'">="&IF({since_from}="",DATE(1900,1,1),{since_from})',
-        types, forced_type if forced_type is not None else f'IF({customer_type}="All","<>",{customer_type})',
-        statuses, forced_status if forced_status is not None else f'IF({status}="All","<>",{status})',
+        types, f'IF({customer_type}="All","<>",{customer_type})',
+        statuses, f'IF({status}="All","<>",{status})',
         owners, f'IF({owner}="All","<>",{owner})',
     ]
+    if forced_type is not None:
+        criteria += [types, forced_type]
+    if forced_status is not None:
+        criteria += [statuses, forced_status]
     return "COUNTIFS(" + ",".join(criteria) + ")"
 
 def connect_customer_directory(workbook: Workbook, *, customers_result: dict, reports_result: dict) -> dict:
