@@ -70,6 +70,7 @@ def connect_deals_sheet_to_settings(
 
     first = deals_result["first_data_row"]
     last = deals_result["last_data_row"]
+    stage_header, stage_first, stage_last = settings_tables["tblDealStages"]
     quick = deals_result["quick_entry_cells"]
     stage_range = f"H{first}:H{last}"
     owner_range = f"G{first}:G{last}"
@@ -84,14 +85,15 @@ def connect_deals_sheet_to_settings(
     _add_list_validation(ws, quick_stage, "DealStageOptions", allow_blank=False)
     _add_list_validation(ws, quick_owner, "DealOwnerOptions")
 
+    stage_name_range = f"Settings!$B${stage_first}:$B${stage_last}"
+    stage_probability_range = f"Settings!$C${stage_first}:$C${stage_last}"
     for row in range(first, last + 1):
         ws.cell(row, 9).value = (
-            f'=IFERROR(INDEX(tblDealStages[Probability],'
-            f'MATCH([@[Deal Stage]],tblDealStages[Stage Name],0)),"")'
+            f'=IFERROR(INDEX({stage_probability_range},'
+            f'MATCH(H{row},{stage_name_range},0)),"")'
         )
         ws.cell(row, 11).value = (
-            f'=IF(OR([@[Deal Value]]="",[@[Stage Probability]]=""),"",'
-            f'[@[Deal Value]]*[@[Stage Probability]])'
+            f'=IF(OR(J{row}="",I{row}=""),"",J{row}*I{row})'
         )
         ws.cell(row, 9).protection = ws.cell(row, 9).protection.copy(locked=True)
         ws.cell(row, 11).protection = ws.cell(row, 11).protection.copy(locked=True)
