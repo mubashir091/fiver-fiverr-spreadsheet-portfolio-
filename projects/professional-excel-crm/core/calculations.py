@@ -210,3 +210,64 @@ def calculate_weighted_forecast_value(
     if not value.is_finite() or value < 0:
         return CalculationResult(None, ("Deal Value must be a valid non-negative amount; forecast excluded.",))
     return CalculationResult(value * probability)
+
+
+def calculate_lead_conversion_metrics(
+    leads: list[Mapping[str, Any]] | tuple[Mapping[str, Any], ...],
+    *,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    lead_owner: Any = None,
+    lead_source: Any = None,
+) -> dict[str, Any]:
+    """Calculate overall and source-level lead conversion using ALL lead statuses.
+
+    The cohort is selected by Date Added, Lead Owner and optionally Lead Source.
+    Status is deliberately not a cohort filter: Converted / Total Leads must
+    retain every status in the denominator. Qualified Lead Rate is reported
+    separately. Missing/invalid Date Added values remain eligible only when no
+    date boundary is requested.
+    """
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise ValueError("date_from must be on or before date_to")
+
+    owner_filter = _normal(lead_owner)
+    source_filter = _normal(lead_source)
+    cohort: list[Mapping[str, Any]] = []
+    for lead in leads:
+        if owner_filter and _normal(lead.get("Lead Owner")) != owner_filter:
+            continue
+        if source_filter and _normal(lead.get("Lead Source")) != source_filter:
+            continue
+        added = _parse_date(lead.get("Date Added"))
+        if date_from is not None or date_to is not None:
+            if added is None:
+                continue
+            if date_from is not None and added < date_from:
+                continue
+            if date_to is not None and added > date_to:
+                continue
+        cohort.append(lead)
+
+    def summarize(rows: list[Mapping[str, Any]]) -> dict[str, Any]:
+        total = len(rows)
+        qualified = sum(_normal(row.get("Status")) == "qualified" for row in rows)
+        converted = sum(_normal(row.get("Status")) == "converted" for row in rows)
+        open_count = sum(_normal(row.get("Status")) not in {"converted", "lost"} for row in rows)
+        denominator = Decimal(total)
+        return {
+            "total_leads": total,
+            "open_leads": open_count,
+            "qualified_leads": qualified,
+            "converted_leads": converted,
+            "conversion_rate": (Decimal(converted) / denominator if total else Decimal("0")),
+            "qualified_lead_rate": (Decimal(qualified) / denominator if total else Decimal("0")),
+        }
+
+    overall = summarize(cohort)
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
+    for lead in cohort:
+        label = str(lead.get("Lead Source") or "Unspecified").strip() or "Unspecified"
+        grouped.setdefault(label, []).append(lead)
+    by_source = {label: summarize(grouped[label]) for label in sorted(grouped, key=str.casefold)}
+    return {**overall, "by_source": by_source}
