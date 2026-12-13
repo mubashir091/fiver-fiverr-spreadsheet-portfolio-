@@ -64,7 +64,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         first = self.result["first_data_row"]
         for col in range(10, 16):
             self.assertIsNone(self.ws.cell(first, col).value)
-        self.assertIn("intentionally not calculated", self.ws[self.result["note_row"]][0].value)
+        self.assertIn("trusted CRM report service", self.ws[self.result["note_row"]][0].value)
         for col in range(1, 17):
             self.assertIsNotNone(self.ws.cell(5, col).comment)
 
