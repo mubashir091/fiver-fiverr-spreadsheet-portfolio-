@@ -39,7 +39,7 @@ def _task_status_count(first, last, status_row, date_from, date_to, owner_filter
         ]) + ")"
         date_count = f'IF(AND({date_from}="",{date_to}=""),{all_formula},{date_formula})'
     elif mode == "overdue":
-        criteria = base + [due, '"<>"', due, '"<"&TODAY()]
+        criteria = base + [due, '"<>"', due, '"<"&TODAY()']
         all_formula = "COUNTIFS(" + ",".join(criteria) + ")"
         date_formula = "COUNTIFS(" + ",".join(criteria + [
             due, f'">="&IF({date_from}="",DATE(1900,1,1),{date_from})',
