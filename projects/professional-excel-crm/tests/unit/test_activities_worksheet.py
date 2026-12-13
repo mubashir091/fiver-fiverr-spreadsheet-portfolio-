@@ -45,13 +45,18 @@ class TestActivitiesWorksheet(unittest.TestCase):
         self.assertGreaterEqual(len(validations), 12)
         self.assertTrue(any(v.type == "custom" and "OR(" in v.formula1 for v in validations))
         quick = result["quick_entry_cells"]
-        quick_link_ranges = {quick[field] for field in ("Lead ID", "Customer ID", "Deal ID")}
+        quick_link_ranges = {quick[field] for field in ("Lead ID", "Customer ID", "Deal ID", "Task ID")}
         quick_link_rules = {
             str(v.sqref): v for v in validations
             if v.type == "custom" and str(v.sqref) in quick_link_ranges
         }
         self.assertEqual(set(quick_link_rules), quick_link_ranges)
-        for rule in quick_link_rules.values():
+        register_link_rule = next(
+            v for v in validations
+            if v.type == "custom" and str(v.sqref) == f"J{result['first_data_row']}:M{result['last_data_row']}"
+        )
+        self.assertIn("OR(", register_link_rule.formula1)
+        for rule in list(quick_link_rules.values()) + [register_link_rule]:
             for field in ("Lead ID", "Customer ID", "Deal ID"):
                 col_letter, row_number = coordinate_from_string(quick[field])
                 self.assertIn(f"${col_letter}${row_number}", rule.formula1)
