@@ -92,7 +92,7 @@ class TestActivitySettingsIntegration(unittest.TestCase):
         changed[0]["Display Label"] = "Phone Conversation"
         by_label = self.prepare({**self.activity, "Activity Type": "Phone Conversation"}, activity_types=changed)
         by_key = self.prepare({**self.activity, "Activity Type": "call"}, activity_types=changed)
-        self.assertEqual(by_label.record["Activity Type"], "Call")
+        self.assertEqual(by_label.record["Activity Type"], "Phone Conversation")
         self.assertTrue(by_key.is_valid, by_key.issues)
         self.assertEqual(by_key.record["Activity Type"], "Phone Conversation")
 
