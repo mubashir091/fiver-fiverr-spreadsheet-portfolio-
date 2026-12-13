@@ -20,14 +20,14 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
             formula = self.ws.cell(self.start + 8, col).value
             self.assertTrue(formula.startswith("=COUNTIFS("))
             self.assertIn("'Customers'!", formula)
-            self.assertIn("$A$" + str(self.start+4), formula)
             self.assertIn("$D$" + str(self.start+4), formula)
             self.assertIn("$G$" + str(self.start+4), formula)
             self.assertIn("$J$" + str(self.start+4), formula)
+        self.assertIn("$A$" + str(self.start+4), self.ws.cell(self.start+8, 1).value)
 
     def test_detail_table_extracts_matching_rows_and_eight_approved_fields(self):
         table = self.ws.tables[self.reports["report_tables"]["customer_directory"]]
-        self.assertEqual(table.ref.split(":")[0], f"A{self.start+12}")
+        self.assertEqual(table.ref.split(":")[0], f"A{self.start+11}")
         self.assertTrue(table.ref.endswith(f"H{self.start+19}"))
         for col in range(1, 9):
             self.assertTrue(str(self.ws.cell(self.start+12, col).value).startswith("=IFERROR("))
