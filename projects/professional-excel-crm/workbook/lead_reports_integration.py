@@ -65,13 +65,12 @@ def connect_lead_reports(workbook: Workbook, *, leads_result: dict, reports_resu
         ws.cell(row, 2, f'=IF(OR({status_filter}="All",{status_filter}=A{row}),{c1(label)},0)')
         ws.cell(row, 3, f'=IFERROR(B{row}/$A${start+8},0)')
         ws.cell(row, 3).number_format = "0.0%"
-        ws.cell(row, 4, f'=COUNTIFS(\'Leads\'!$L${first}:$L${last},A{row},\'Leads\'!$A${first}:$A${last},"<>")')
     for row in range(header + 7, header + 9):
-        for col in range(1, 5):
+        for col in range(1, 4):
             ws.cell(row, col).value = None
     results["lead_pipeline_conversion"] = {
         "kpi_cells": tuple(f"{get_column_letter(c)}{start+8}" for c in metrics),
-        "detail_range": f"A{header+1}:D{header+6}",
+        "detail_range": f"A{header+1}:C{header+6}",
     }
 
     # Report 2: source-level totals use the same cohort rule and optional source filter.
@@ -108,17 +107,13 @@ def connect_lead_reports(workbook: Workbook, *, leads_result: dict, reports_resu
             ws.cell(row, col, f'=IF(OR({source_filter}="All",{source_filter}=A{row}),{count},0)')
         ws.cell(row, 5, f"=IFERROR(D{row}/B{row},0)")
         ws.cell(row, 5).number_format = "0.0%"
-        ws.cell(row, 6, f'=SUMIFS(\'Leads\'!$N${first}:$N${last},\'Leads\'!$J${first}:$J${last},IF(A{row}="Unspecified","",A{row}))')
-        ws.cell(row, 7, f"=IFERROR(F{row}/B{row},0)")
-        ws.cell(row, 6).number_format = '#,##0.00;[Red](#,##0.00);-'
-        ws.cell(row, 7).number_format = '#,##0.00;[Red](#,##0.00);-'
     results["lead_source_performance"] = {
         "kpi_cells": tuple(f"{get_column_letter(c)}{start+8}" for c in metrics),
-        "detail_range": f"A{header+1}:G{header+8}",
+        "detail_range": f"A{header+1}:E{header+8}",
     }
     for key in results:
         start = sections[key]
-        note_row = start + 20
+        note_row = start + 21
         ws.cell(note_row, 1).value = (
             "LIVE REPORT: KPI values and detail rows calculate from the Leads register. "
             "Edit source records on Leads; report formulas do not change source records."
