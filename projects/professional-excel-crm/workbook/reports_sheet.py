@@ -85,7 +85,7 @@ REPORTS = (
     {
         "key": "sales_targets",
         "title": "9. SALES TARGETS",
-        "description": "Target versus actual performance using validated Closed Won attribution.",
+        "description": "Target versus actual using validated historical Owner/Team closure snapshots; pending central snapshot persistence.",
         "filters": ("Period Start", "Period End", "Target Owner", "Target Scope"),
         "metrics": ("Sales Target", "Actual Won Sales", "Achievement %", "Remaining Target"),
         "headers": ("Target ID", "Target Name", "Owner", "Scope", "Period Start", "Period End", "Sales Target", "Actual Won Sales", "Achievement %", "Remaining Target"),
@@ -220,15 +220,27 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8, report_keys
         note_row = header_row + detail_rows + 2
         ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=14)
         note = ws.cell(note_row, 1)
-        note.value = (
+        pending_notes = {
+            "sales_performance": (
+                "SOURCE CONNECTION PENDING: requires immutable Owner ID and Team ID snapshots "
+                "persisted by the central CRM service at Actual Close Date, including audited corrections. "
+                "The current Deal Owner display value is not a historical attribution source."
+            ),
+            "sales_targets": (
+                "SOURCE CONNECTION PENDING: actual bookings require validated target period/scope and "
+                "persisted Owner ID/Team ID closure snapshots. Do not calculate actuals from current "
+                "Deal Owner names or current team membership."
+            ),
+        }
+        note.value = pending_notes.get(key, (
             "SOURCE CONNECTION PENDING: this section is a reviewed layout scaffold. "
             "Live filters, KPI formulas and record extraction will be connected only "
             "after all source worksheets and historical attribution are integrated."
-        )
+        ))
         style_note(note, emphasis=True)
         note.fill = solid_fill(PALETTE["warning"])
         note.alignment = Alignment(wrap_text=True, vertical="center")
-        ws.row_dimensions[note_row].height = 32
+        ws.row_dimensions[note_row].height = 44 if key in {"sales_performance", "sales_targets"} else 32
 
         end_row = note_row
         section_ranges[key] = f"A{start_row}:N{end_row}"
