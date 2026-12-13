@@ -128,8 +128,8 @@ def connect_deal_reports(workbook: Workbook, *, deals_result: dict, settings_res
     date_from, date_to, owner_filter, lost_filter = (
         f"$A${start+4}", f"$D${start+4}", f"$G${start+4}", f"$J${start+4}"
     )
-    won_count = _sum_stage_terms(stage_first, stage_last, "Won", "All", ranges, owner_filter, date_from, date_to)
-    lost_count = _sum_stage_terms(stage_first, stage_last, "Lost", "All", ranges, owner_filter, date_from, date_to, lost_filter=lost_filter)
+    won_count = _sum_stage_terms(stage_first, stage_last, "Won", '"All"', ranges, owner_filter, date_from, date_to)
+    lost_count = _sum_stage_terms(stage_first, stage_last, "Lost", '"All"', ranges, owner_filter, date_from, date_to, lost_filter=lost_filter)
     won_value = _sum_stage_terms(stage_first, stage_last, "Won", "All", ranges, owner_filter, date_from, date_to, sum_range=ranges["value"])
     metrics = {
         1: f"=({won_count})",
