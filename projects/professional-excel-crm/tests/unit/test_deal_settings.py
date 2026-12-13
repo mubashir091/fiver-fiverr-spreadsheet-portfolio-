@@ -227,6 +227,30 @@ class TestDealSettingsIntegration(unittest.TestCase):
         self.assertTrue(result.is_valid, result.issues)
         self.assertTrue(any(issue.code == "expected_before_created" for issue in result.warnings))
 
+    def test_closed_lost_requires_settings_reason_catalog(self):
+        deal = {**self.deal, "Deal Stage": "Closed Lost",
+                "Expected Close Date": "", "Actual Close Date": "2026-12-12",
+                "Lost Reason": "Other"}
+        result = self.prepare(deal, lost_reasons=[])
+        self.assertIn(("Lost Reason Settings", "missing_lost_reason_settings"), self.codes(result))
+
+    def test_update_requires_existing_deal_in_same_workspace(self):
+        missing = self.prepare(operation="update")
+        self.assertIn(("Deal ID", "record_not_found"), self.codes(missing))
+
+        self.context["records"]["deals"] = [dict(self.deal)]
+        valid = self.prepare(operation="update")
+        self.assertTrue(valid.is_valid, valid.issues)
+
+    def test_create_cannot_reuse_an_existing_deal_id(self):
+        self.context["records"]["deals"] = [dict(self.deal)]
+        result = self.prepare(operation="create")
+        self.assertIn(("Deal ID", "duplicate_id"), self.codes(result))
+
+    def test_invalid_operation_is_rejected(self):
+        result = self.prepare(operation="delete")
+        self.assertIn(("Operation", "invalid_operation"), self.codes(result))
+
     def test_missing_workspace_id_blocks_resolution(self):
         result = self.prepare(workspace_id="")
         self.assertFalse(result.is_valid)
