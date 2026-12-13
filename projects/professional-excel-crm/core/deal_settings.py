@@ -202,8 +202,13 @@ def prepare_deal_with_settings(
         and _text(row.get("Option Key", row.get("key")))
         and _text(row.get("Display Label", row.get("label")))
     }
-    if not is_blank(prepared.get("Lost Reason")) and active_lost_reasons:
-        issues.extend(validate_choice(prepared.get("Lost Reason"), "Lost Reason", active_lost_reasons))
+    if _text(prepared.get("Deal Stage")) and selected_stage is not None and _text(selected_stage.get("Stage Category")).casefold() == "lost" and not active_lost_reasons:
+        issues.append(ValidationIssue("Lost Reason Settings", "missing_lost_reason_settings", "Closed Lost Deals require at least one active Lost Reason in Settings."))
+    elif not is_blank(prepared.get("Lost Reason")):
+        if not active_lost_reasons:
+            issues.append(ValidationIssue("Lost Reason Settings", "missing_lost_reason_settings", "Lost Reason must be checked against active Settings options; no active options were supplied."))
+        else:
+            issues.extend(validate_choice(prepared.get("Lost Reason"), "Lost Reason", active_lost_reasons))
 
     if scoped_context is not None and not stage_config_issues:
         stage_choices = {
@@ -220,7 +225,11 @@ def prepare_deal_with_settings(
             today=today,
             allow_existing_id=not is_blank(prepared.get("Deal ID")) and any(
                 str(row.get("Deal ID", "")).strip().casefold() == str(prepared.get("Deal ID", "")).strip().casefold()
-                for row in scoped_context["records"]["deals"]
+                for row in (
+                    scoped_context["records"]["deals"].values()
+                    if isinstance(scoped_context["records"]["deals"], Mapping)
+                    else scoped_context["records"]["deals"]
+                )
                 if isinstance(row, Mapping)
             ),
         )
