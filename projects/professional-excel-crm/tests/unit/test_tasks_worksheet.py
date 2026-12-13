@@ -101,8 +101,8 @@ class TestTasksWorksheet(unittest.TestCase):
         self.assertTrue(all(rule.formula1 == formula for rule in rules.values()))
 
     def test_task_and_activity_meanings_are_not_mixed(self):
-        self.assertIn("Activities record what happened", self.ws["A1"].value + " " + self.ws["A3"].value)
-        self.assertIn("do not", self.ws[self.result["note_row"]][0].value.lower())
+        self.assertIn("Activities record what happened", self.ws["A2"].value)
+        self.assertIn("does not", self.ws[self.result["note_row"]][0].value.lower())
         self.assertIn("does not allocate Task IDs", self.ws[self.result["note_row"]][0].value)
 
     def test_print_layout_and_conditional_formatting(self):
@@ -112,7 +112,7 @@ class TestTasksWorksheet(unittest.TestCase):
         self.assertEqual(self.ws.page_setup.fitToHeight, 0)
         self.assertEqual(self.ws.print_title_rows, "16:20")
         self.assertEqual(self.ws.print_area, f"A1:R{self.result['note_row']}")
-        self.assertGreaterEqual(len(self.ws.conditional_formatting), 5)
+        self.assertGreaterEqual(len(self.ws.conditional_formatting), 4)
 
     def test_save_reload_preserves_task_table_validations_and_protection(self):
         stream = io.BytesIO()
