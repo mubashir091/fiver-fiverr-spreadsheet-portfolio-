@@ -5,11 +5,11 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 def _count_formula(first, last, customer_type, status, owner, since_from, *, forced_type=None, forced_status=None):
-    added = f"'Customers'!$B${first}:$B${last}"
-    since = f"'Customers'!$L${first}:$L${last}"
-    types = f"'Customers'!$H${first}:$H${last}"
-    statuses = f"'Customers'!$M${first}:$M${last}"
-    owners = f"'Customers'!$N${first}:$N${last}"
+    added = f"'Customers'!$B$${first}:$B$${last}"
+    since = f"'Customers'!$L$${first}:$L$${last}"
+    types = f"'Customers'!$H$${first}:$H$${last}"
+    statuses = f"'Customers'!$M$${first}:$M$${last}"
+    owners = f"'Customers'!$N$${first}:$N$${last}"
     criteria = [
         added, '"<>"',
         since, f'">="&IF({since_from}="",DATE(1900,1,1),{since_from})',
@@ -37,53 +37,54 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
     first, last = customers_result["first_data_row"], customers_result["last_data_row"]
     start = sections["customer_directory"]
     customer_type, status, owner, since_from = (
-        f"$A${start+4}", f"$D${start+4}", f"$G${start+4}", f"$J${start+4}"
+        f"$A$${start+4}", f"$D$${start+4}", f"$G$${start+4}", f"$J$${start+4}"
     )
-    total = _count_formula(first, last, customer_type, status, owner, since_from)
-    business = _count_formula(first, last, customer_type, status, owner, since_from, forced_type='"Business"')
-    individual = _count_formula(first, last, customer_type, status, owner, since_from, forced_type='"Individual"')
-    active = _count_formula(first, last, customer_type, status, owner, since_from, forced_status='"Active"')
-    metrics = {1: total, 4: business, 7: individual, 10: active}
+    metrics = {
+        1: _count_formula(first, last, customer_type, status, owner, since_from),
+        4: _count_formula(first, last, customer_type, status, owner, since_from, forced_type='"Business"'),
+        7: _count_formula(first, last, customer_type, status, owner, since_from, forced_type='"Individual"'),
+        10: _count_formula(first, last, customer_type, status, owner, since_from, forced_status='"Active"'),
+    }
     for col, formula in metrics.items():
         cell = ws.cell(start + 8, col, "=" + formula)
         cell.font = Font(name="Aptos", size=12, bold=True, color="123047")
         cell.number_format = "#,##0"
     ws.cell(start + 1, 1).value = (
         "Live directory from tblCustomers. Type, Status, Owner and Customer Since From "
-        "filters apply to both the KPI summary and the matching customer list."
+        "filters apply to both KPIs and matching rows. Blank detail rows represent "
+        "source records that do not match; use the table filters to hide blanks."
     )
     header = start + 11
     output_columns = (1, None, 8, 9, 10, 12, 13, 14)
-    added_range = f"'Customers'!$B${first}:$B${last}"
-    since_range = f"'Customers'!$L${first}:$L${last}"
-    type_range = f"'Customers'!$H${first}:$H${last}"
-    status_range = f"'Customers'!$M${first}:$M${last}"
-    owner_range = f"'Customers'!$N${first}:$N${last}"
-    criteria = (
-        f'({added_range}<>"")*'
-        f'(({customer_type}="All")+({type_range}={customer_type})>0)*'
-        f'(({status}="All")+({status_range}={status})>0)*'
-        f'(({owner}="All")+({owner_range}={owner})>0)*'
-        f'(({since_from}="")+({since_range}>={since_from})>0)'
-    )
-    for offset in range(1, reports_result.get("detail_rows", 8) + 1):
-        row = header + offset
-        nth = f"ROWS($A${header+1}:A{row})"
-        match = f"AGGREGATE(15,6,(ROW({added_range})-ROW('Customers'!$B${first})+1)/({criteria}),{nth})"
+    report_rows = reports_result.get("detail_rows", 8)
+    source_rows = last - first + 1
+    if report_rows < source_rows:
+        raise ValueError(f"Customer Directory needs at least {source_rows} detail rows to represent the full Customers register.")
+    for offset in range(source_rows):
+        row = header + 1 + offset
+        source_row = first + offset
+        conditions = (
+            f"'Customers'!$B$${source_row}<>" + '""',
+            f"OR({customer_type}=\"All\",'Customers'!$H$${source_row}={customer_type})",
+            f"OR({status}=\"All\",'Customers'!$M$${source_row}={status})",
+            f"OR({owner}=\"All\",'Customers'!$N$${source_row}={owner})",
+            f"OR({since_from}=\"\",'Customers'!$L$${source_row}>={since_from})",
+        )
+        match = "AND(" + ",".join(conditions) + ")"
         for col, source_col in enumerate(output_columns, 1):
             if source_col is None:
-                company = f"INDEX('Customers'!$G${first}:$G${last},{match})"
-                first_name = f"INDEX('Customers'!$D${first}:$D${last},{match})"
-                last_name = f"INDEX('Customers'!$E${first}:$E${last},{match})"
+                company = f"'Customers'!$G$${source_row}"
+                first_name = f"'Customers'!$D$${source_row}"
+                last_name = f"'Customers'!$E$${source_row}"
                 value = f'IF({company}<>"",{company},TRIM({first_name}&" "&{last_name}))'
             else:
                 letter = get_column_letter(source_col)
-                source_range = f"'Customers'!${letter}${first}:${letter}${last}"
-                value = f"INDEX({source_range},{match})"
-            ws.cell(row, col, f'=IFERROR({value},"")')
+                value = f"'Customers'!$${letter}$${source_row}"
+            ws.cell(row, col, f'=IF({match},{value},"")')
     return {
         "filters": (customer_type, status, owner, since_from),
         "kpi_cells": tuple(f"{get_column_letter(c)}{start+8}" for c in metrics),
-        "detail_range": f"A{header+1}:H{header+reports_result.get('detail_rows', 8)}",
+        "detail_range": f"A{header+1}:H{header+source_rows}",
         "source_table": "tblCustomers",
+        "detail_mode": "register-aligned rows; nonmatching source rows return blank",
     }
