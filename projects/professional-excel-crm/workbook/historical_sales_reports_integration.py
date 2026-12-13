@@ -272,7 +272,7 @@ def connect_historical_sales_reports(
         "latest persisted Owner/Team IDs at close. Targets with unresolved identity or data issues are excluded. "
         "Rerun the trusted report builder to refresh this workbook."
     )
-    sales_note = sales_ws.cell(sales_targets_result["note_row"], 1)
+    sales_note = sales_ws.cell(sales_targets_result.get("note_row", last + 3), 1)
     sales_note.value = (
         "CALCULATED FROM CENTRAL CLOSURE HISTORY: actuals use eligible Closed Won bookings and "
         "the latest persisted Owner/Team IDs at close. This workbook is a generated report snapshot; "
