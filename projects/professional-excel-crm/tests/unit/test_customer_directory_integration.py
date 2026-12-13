@@ -30,7 +30,7 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
         self.assertEqual(table.ref.split(":")[0], f"A{self.start+11}")
         self.assertTrue(table.ref.endswith(f"H{self.start+23}"))
         for col in range(1, 9):
-            self.assertTrue(str(self.ws.cell(self.start+12, col).value).startswith("=IFERROR("))
+            self.assertTrue(str(self.ws.cell(self.start+12, col).value).startswith("=IF(AND("))
         self.assertTrue(self.ws.cell(self.start+12, 1).value.startswith("=IF(AND("))
         self.assertIn("'Customers'!", self.ws.cell(self.start+12, 1).value)
         self.assertIn("INDEX('Customers'!", self.ws.cell(self.start+12, 1).value)
