@@ -30,7 +30,7 @@ class TestReportsWorksheet(unittest.TestCase):
             key = report["key"]
             start = self.result["section_rows"][key]
             self.assertEqual(len(report["filters"]), 4)
-            self.assertEqual(len(report["metrics"]), 4)
+            self.assertEqual(len(report["metrics"]), 5 if key in {"lead_pipeline_conversion", "lead_source_performance"} else 4)
             self.assertIn(key, self.result["section_ranges"])
             self.assertIn(key, self.result["report_tables"])
             table = self.ws.tables[self.result["report_tables"][key]]
