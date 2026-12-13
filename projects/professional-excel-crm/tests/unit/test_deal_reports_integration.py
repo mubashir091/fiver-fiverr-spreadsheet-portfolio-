@@ -64,6 +64,10 @@ class TestDealReportsIntegration(unittest.TestCase):
             self.assertTrue(table.ref.endswith(f"{end_col}{header+10}"))
             self.assertTrue(self.ws.cell(header+1, 1).value.startswith("=IF(AND("))
             self.assertIn("'Deals & Pipeline'!", self.ws.cell(header+1, 1).value)
+        pipeline_start = self.reports["section_rows"]["deals_pipeline"]
+        relationship_formula = self.ws.cell(pipeline_start+12, 3).value
+        self.assertIn("AND(", relationship_formula)
+        self.assertIn('""', relationship_formula)
 
     def test_report_notes_replace_pending_scaffold_messages(self):
         for key in ("deals_pipeline", "won_lost_analysis"):
