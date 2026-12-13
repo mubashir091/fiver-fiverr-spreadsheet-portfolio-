@@ -8,7 +8,7 @@ from workbook.leads_sheet import SOURCE_OPTIONS, STATUS_OPTIONS
 
 def _count(first, last, dfrom, dto, owner, status=None, source=None, blank_source=False, source_ref=None):
     dates = f"'Leads'!$B${first}:$B${last}"
-    ids = f"'Leads'!$A${first}:$A${last}"
+    ids = dates  # Date Added marks a populated lead row; IDs are not allocated in this scaffold.
     owners = f"'Leads'!$K${first}:$K${last}"
     sources = f"'Leads'!$J${first}:$J${last}"
     statuses = f"'Leads'!$L${first}:$L${last}"
