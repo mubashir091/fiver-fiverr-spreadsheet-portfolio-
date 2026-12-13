@@ -78,6 +78,8 @@ class TestHistoricalSalesReportsIntegration(unittest.TestCase):
         self.assertEqual(reports["B19"].value, "Alex")
         self.assertEqual(reports["C19"].value, "TEAM-1")
         self.assertEqual(reports["D19"].value, "North")
+        self.assertIsNotNone(result["sales_targets"][0][1],
+            msg=repr(result["sales_targets"][0][2]))
         self.assertEqual(self.wb["Sales Targets"]["J2"].value, 5000.0)
         self.assertEqual(self.wb["Sales Targets"]["K2"].value, 1)
         self.assertEqual(self.wb["Sales Targets"]["L2"].value, 1.25)
