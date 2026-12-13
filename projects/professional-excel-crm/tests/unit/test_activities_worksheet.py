@@ -1,0 +1,60 @@
+"""Tests for the Activities worksheet layout and validation scaffold."""
+import unittest
+
+from openpyxl import Workbook
+
+from workbook.activities_sheet import (
+    ACTIVITY_STATUSES, HEADERS, INPUT_COLUMNS, SYSTEM_COLUMNS,
+    build_activities_sheet,
+)
+
+
+class TestActivitiesWorksheet(unittest.TestCase):
+    def setUp(self):
+        self.workbook = Workbook()
+        self.workbook.remove(self.workbook.active)
+
+    def test_builds_approved_register_and_entry_panel(self):
+        result = build_activities_sheet(self.workbook, rows=12)
+        ws = result["worksheet"]
+        self.assertEqual(ws.title, "Activities")
+        self.assertEqual(tuple(ws.cell(18, col).value for col in range(1, 19)), HEADERS)
+        self.assertEqual(result["table_name"], "tblActivities")
+        self.assertEqual(ws.tables["tblActivities"].ref, "A18:R30")
+        self.assertEqual(result["first_data_row"], 19)
+        self.assertEqual(result["last_data_row"], 30)
+        self.assertIn("Activity Date", result["quick_entry_cells"])
+        self.assertIn("Activity Owner", result["quick_entry_cells"])
+
+    def test_system_fields_are_locked_and_entry_fields_are_editable(self):
+        result = build_activities_sheet(self.workbook, rows=2)
+        ws = result["worksheet"]
+        row = result["first_data_row"]
+        for field in SYSTEM_COLUMNS:
+            col = HEADERS.index(field) + 1
+            self.assertTrue(ws.cell(row, col).protection.locked, field)
+        for field in INPUT_COLUMNS:
+            col = HEADERS.index(field) + 1
+            self.assertFalse(ws.cell(row, col).protection.locked, field)
+
+    def test_uses_required_and_relationship_validations(self):
+        result = build_activities_sheet(self.workbook, rows=4)
+        ws = result["worksheet"]
+        validations = ws.data_validations.dataValidation
+        self.assertGreaterEqual(len(validations), 12)
+        self.assertTrue(any(v.type == "custom" and "OR(" in v.formula1 for v in validations))
+        self.assertTrue(any(v.type == "list" and v.formula1 == '"' + ",".join(ACTIVITY_STATUSES) + '"' for v in validations))
+        self.assertTrue(ws.protection.sheet)
+
+    def test_duplicate_sheet_is_not_overwritten(self):
+        build_activities_sheet(self.workbook)
+        with self.assertRaises(ValueError):
+            build_activities_sheet(self.workbook)
+
+    def test_invalid_row_count_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_activities_sheet(self.workbook, rows=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
