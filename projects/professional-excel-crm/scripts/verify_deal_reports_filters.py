@@ -28,7 +28,10 @@ def main():
                     "A19": "D-001", "A20": "D-002", "A21": "D-003", "A25": "D-007"}
         for cell, wanted in expected.items():
             actual = calc[cell].value
-            if actual is None or abs(float(actual) - wanted) > 1e-8 if isinstance(wanted, (int, float)) else actual != wanted:
+            if isinstance(wanted, (int, float)):
+                if not isinstance(actual, (int, float)) or abs(float(actual) - wanted) > 1e-8:
+                    raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
+            elif actual != wanted:
                 raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
 
         # Selected stage and owner narrow all open-pipeline KPIs.
@@ -41,7 +44,10 @@ def main():
         expected2 = {"A15": 1, "D15": 3000, "G15": 1500, "J15": 3000, "A21": "D-003"}
         for cell, wanted in expected2.items():
             actual = calc2[cell].value
-            if actual is None or abs(float(actual) - wanted) > 1e-8 if isinstance(wanted, (int, float)) else actual != wanted:
+            if isinstance(wanted, (int, float)):
+                if not isinstance(actual, (int, float)) or abs(float(actual) - wanted) > 1e-8:
+                    raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
+            elif actual != wanted:
                 raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
 
         # Won/Lost: Lost Reason narrows losses only, preserving the Won numerator.
@@ -56,7 +62,10 @@ def main():
                      "A67": "D-008", "D67": "Closed Lost"}
         for cell, wanted in expected3.items():
             actual = calc3[cell].value
-            if actual is None or abs(float(actual) - wanted) > 1e-8 if isinstance(wanted, (int, float)) else actual != wanted:
+            if isinstance(wanted, (int, float)):
+                if not isinstance(actual, (int, float)) or abs(float(actual) - wanted) > 1e-8:
+                    raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
+            elif actual != wanted:
                 raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
 
         # Owner Alex excludes unassigned closed outcomes.
@@ -69,7 +78,10 @@ def main():
         expected4 = {"A56": 1, "D56": 0, "G56": 1, "J56": 5000, "A64": "D-005"}
         for cell, wanted in expected4.items():
             actual = calc4[cell].value
-            if actual is None or abs(float(actual) - wanted) > 1e-8 if isinstance(wanted, (int, float)) else actual != wanted:
+            if isinstance(wanted, (int, float)):
+                if not isinstance(actual, (int, float)) or abs(float(actual) - wanted) > 1e-8:
+                    raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
+            elif actual != wanted:
                 raise AssertionError(f"{cell}: expected {wanted!r}, got {actual!r}")
         print("Deals Pipeline and Won/Lost report filters passed in LibreOffice.")
 
