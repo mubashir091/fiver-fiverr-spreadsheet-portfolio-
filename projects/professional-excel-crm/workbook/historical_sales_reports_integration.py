@@ -120,8 +120,13 @@ def connect_historical_sales_reports(
     team_filter = _resolve_filter(perf_filters[3], teams, "Team ID", "Team Name", "Team")
 
     grouped = defaultdict(lambda: {"count": 0, "value": Decimal("0")})
-    seen_deals = set()
     warnings = []
+    deal_id_counts = defaultdict(int)
+    for row in deal_rows:
+        if str(row.get("Workspace ID", workspace_id)).casefold() == workspace_id.casefold():
+            candidate_id = str(row.get("Deal ID", "")).strip().casefold()
+            if candidate_id:
+                deal_id_counts[candidate_id] += 1
     for deal in deal_rows:
         if str(deal.get("Workspace ID", workspace_id)).casefold() != workspace_id.casefold():
             continue
@@ -129,15 +134,14 @@ def connect_historical_sales_reports(
             continue
         deal_id = str(deal.get("Deal ID", "")).strip()
         key = (workspace_id.casefold(), deal_id.casefold())
+        if not deal_id or deal_id_counts.get(deal_id.casefold(), 0) != 1:
+            warnings.append(f"{deal_id or '(blank Deal ID)'}: blank or duplicate Deal ID; all matching rows excluded.")
+            continue
         snapshot = snapshot_index.get(key)
         close_date = _parse_date(deal.get("Actual Close Date"))
-        if not deal_id or not close_date or not snapshot or snapshot.actual_close_date != close_date:
-            warnings.append(f"{deal_id or '(blank Deal ID)'}: missing or mismatched current closure snapshot; excluded.")
+        if not close_date or not snapshot or snapshot.actual_close_date != close_date:
+            warnings.append(f"{deal_id}: missing or mismatched current closure snapshot; excluded.")
             continue
-        if key in seen_deals:
-            warnings.append(f"{deal_id}: duplicate Deal row; excluded from Sales Performance.")
-            continue
-        seen_deals.add(key)
         if date_from and close_date < date_from or date_to and close_date > date_to:
             continue
         owner_id, team_id = snapshot.owner_id_at_close, snapshot.team_id_at_close
@@ -169,6 +173,8 @@ def connect_historical_sales_reports(
             "average": totals["value"] / totals["count"] if totals["count"] else Decimal("0"),
         })
     performance.sort(key=lambda x: (-x["value"], x["owner_id"], x["team_id"]))
+    if len(performance) > detail_rows:
+        warnings.append(f"Sales Performance detail overflow: {len(performance) - detail_rows} additional owner/team groups are not displayed.")
     total_value = sum((x["value"] for x in performance), Decimal("0"))
     total_count = sum(x["count"] for x in performance)
     top_label = (f'{performance[0]["owner"]} / {performance[0]["team"] or "No team"}'
@@ -196,6 +202,7 @@ def connect_historical_sales_reports(
     filter_start, filter_end = _parse_date(target_filters[0]), _parse_date(target_filters[1])
     target_owner_filter, target_scope_filter = _normal(target_filters[2]), _normal(target_filters[3])
     target_calculations = []
+    target_warnings = []
     sales_ws = sales_targets_result["worksheet"]
     first = sales_targets_result["first_data_row"]
     last = sales_targets_result["last_data_row"]
@@ -205,22 +212,29 @@ def connect_historical_sales_reports(
         if target_id:
             sheet_rows[target_id.casefold()] = row
 
+    target_id_counts = defaultdict(int)
+    for row in targets_records:
+        if isinstance(row, dict):
+            candidate_id = str(row.get("Target ID", "")).strip().casefold()
+            if candidate_id:
+                target_id_counts[candidate_id] += 1
     for target in targets_records:
         if not isinstance(target, dict):
             continue
         target_id = str(target.get("Target ID", "")).strip()
+        if not target_id or target_id_counts.get(target_id.casefold(), 0) != 1:
+            issue = f"{target_id or '(blank Target ID)'}: blank or duplicate Target ID; excluded."
+            target_calculations.append((target, None, issue))
+            target_warnings.append(issue)
+            continue
         start_date = _parse_date(target.get("Period Start Date"))
         end_date = _parse_date(target.get("Period End Date"))
         if not start_date or not end_date:
-            target_calculations.append((target, None, "Invalid target period dates."))
+            issue = f"{target_id}: invalid target period dates."
+            target_calculations.append((target, None, issue))
+            target_warnings.append(issue)
             continue
         if filter_start and start_date < filter_start or filter_end and end_date > filter_end:
-            continue
-        if target_owner_filter not in {"", "all"} and target_owner_filter not in {
-            _normal(target.get("Target Owner")), _normal(target_id)
-        }:
-            continue
-        if target_scope_filter not in {"", "all"} and target_scope_filter != _normal(target.get("Target Scope")):
             continue
         resolution = resolve_target_owner_identity(
             workspace_id, target.get("Target Owner"), target.get("Target Scope"),
@@ -229,6 +243,15 @@ def connect_historical_sales_reports(
         )
         if resolution.issue:
             target_calculations.append((target, None, resolution.issue))
+            target_warnings.append(f"{target_id}: {resolution.issue}")
+            continue
+        if target_owner_filter not in {"", "all"} and target_owner_filter not in {
+            _normal(target.get("Target Owner")), _normal(target_id), _normal(resolution.owner_id)
+        }:
+            continue
+        if target_scope_filter not in {"", "all"} and target_scope_filter not in {
+            _normal(target.get("Target Scope")), _normal(resolution.scope)
+        }:
             continue
         result = calculate_sales_target(
             target, deal_rows, snapshot_rows, workspace_id=workspace_id,
@@ -246,6 +269,11 @@ def connect_historical_sales_reports(
                 sales_ws.cell(row, col, float(value) if isinstance(value, Decimal) else value)
 
     valid = [(t, r) for t, r, issue in target_calculations if r and not r.issues]
+    for target, result, issue in target_calculations:
+        if result and result.warnings:
+            target_warnings.extend(f"{target.get('Target ID')}: {warning}" for warning in result.warnings)
+    if len(valid) > detail_rows:
+        target_warnings.append(f"Sales Targets detail overflow: {len(valid) - detail_rows} additional targets are not displayed.")
     total_target = sum((Decimal(str(t["Sales Target"])) for t, _ in valid), Decimal("0"))
     total_actual = sum((r.actual_won_sales for _, r in valid), Decimal("0"))
     remaining = sum((r.remaining_sales_target for _, r in valid), Decimal("0"))
@@ -270,6 +298,8 @@ def connect_historical_sales_reports(
     ws.cell(note_row, 1).value = (
         "GENERATED FROM CENTRAL CLOSURE HISTORY: actuals use eligible Closed Won bookings and the "
         "latest persisted Owner/Team IDs at close. Targets with unresolved identity or data issues are excluded. "
+        f"Excluded/data-quality warnings: {len(target_warnings)}. "
+        f"Overflow not displayed: {max(0, len(valid) - detail_rows)}. "
         "Rerun the trusted report builder to refresh this workbook."
     )
     sales_note = sales_ws.cell(sales_targets_result.get("note_row", last + 3), 1)
@@ -280,4 +310,4 @@ def connect_historical_sales_reports(
     )
     return {"sales_performance": tuple(performance),
             "sales_targets": tuple((t.get("Target ID"), r, issue) for t, r, issue in target_calculations),
-            "warnings": tuple(warnings)}
+            "warnings": tuple(warnings + target_warnings)}
