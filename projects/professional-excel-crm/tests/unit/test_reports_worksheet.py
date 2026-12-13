@@ -4,7 +4,7 @@ import unittest
 
 from openpyxl import Workbook, load_workbook
 
-from workbook.reports_sheet import REPORTS, build_reports_sheet
+from workbook.reports_sheet import REPORTS, REPORT_GROUPS, build_reports_sheet
 
 
 class TestReportsWorksheet(unittest.TestCase):
@@ -77,6 +77,29 @@ class TestReportsWorksheet(unittest.TestCase):
             build_reports_sheet(self.workbook)
         with self.assertRaisesRegex(ValueError, "detail_rows must be at least 1"):
             build_reports_sheet(Workbook(), detail_rows=0)
+
+
+    def test_part_one_lead_reports_builds_independently(self):
+        self._assert_independent_group(REPORT_GROUPS[0])
+
+    def test_part_two_deal_and_sales_reports_builds_independently(self):
+        self._assert_independent_group(REPORT_GROUPS[1])
+
+    def test_part_three_activity_task_and_target_reports_builds_independently(self):
+        self._assert_independent_group(REPORT_GROUPS[2])
+
+    def _assert_independent_group(self, group):
+        workbook = Workbook()
+        workbook.remove(workbook.active)
+        result = build_reports_sheet(workbook, detail_rows=4, report_keys=group)
+        self.assertEqual(result["sections"], group)
+        self.assertEqual(len(result["print_areas"]), 3)
+        self.assertEqual(len(result["report_tables"]), 3)
+        self.assertEqual(len(workbook.defined_names), 3)
+        self.assertEqual(len(result["worksheet"].row_breaks.brk), 2)
+        for key in group:
+            self.assertIn(key, result["section_ranges"])
+            self.assertIn(key, result["report_tables"])
 
 
 if __name__ == "__main__":
