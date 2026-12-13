@@ -22,24 +22,24 @@ def _sum_stage_terms(stage_first, stage_last, category, stage_filter, ranges, ow
         stage_name = f"'Settings'!$B${settings_row}"
         category_cell = f"'Settings'!$D${settings_row}"
         active_cell = f"'Settings'!$E${settings_row}"
-        criteria = [
+        date_range = ranges["expected"] if category == "Open" else ranges["actual"]
+        base = [
             ranges["created"], '"<>"',
             ranges["stage"], stage_name,
-            ranges["owner"], f'IF({owner_filter}="All","<>",{owner_filter})',
-        ]
-        date_range = ranges["expected"] if category == "Open" else ranges["actual"]
-        criteria += [
             date_range, f'">="&IF({date_from}="",DATE(1900,1,1),{date_from})',
             date_range, f'"<="&IF({date_to}="",DATE(9999,12,31),{date_to})',
         ]
         if lost_filter is not None:
-            criteria += [ranges["lost"], f'IF({lost_filter}="All","<>",{lost_filter})']
+            base += [ranges["lost"], f'IF({lost_filter}="All","<>",{lost_filter})']
         fn = "COUNTIFS" if sum_range is None else "SUMIFS"
-        args = criteria if sum_range is None else [sum_range] + criteria
+        all_args = base if sum_range is None else [sum_range] + base
+        owner_args = base + [ranges["owner"], owner_filter] if sum_range is None else [sum_range] + base + [ranges["owner"], owner_filter]
+        all_formula = f"{fn}(" + ",".join(all_args) + ")"
+        owner_formula = f"{fn}(" + ",".join(owner_args) + ")"
         terms.append(
             f'IF(AND({category_cell}="{category}",{active_cell}="Yes",'
             f'OR({stage_filter}="All",{stage_filter}={stage_name})),'
-            f'{fn}(' + ",".join(args) + "),0)"
+            f'IF({owner_filter}="All",{all_formula},{owner_formula}),0)'
         )
     return "+".join(terms) if terms else "0"
 
