@@ -211,7 +211,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     for field in ("Lead ID", "Customer ID", "Deal ID"):
         col_letter, row_number = coordinate_from_string(quick_entry_cells[field])
         primary_link_refs.append(f"${col_letter}${row_number}")
-    quick_link_formula = "=OR(" + ",".join(f'{ref}<>" "' .replace(' ', '') for ref in primary_link_refs) + ")"
+    quick_link_formula = "=OR(" + ",".join(f'{ref}<>""' for ref in primary_link_refs) + ")"
     for field in ("Lead ID", "Customer ID", "Deal ID"):
         _validation(
             ws, "custom", quick_link_formula, quick_entry_cells[field],
