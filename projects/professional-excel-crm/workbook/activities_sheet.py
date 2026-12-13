@@ -192,7 +192,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     _validation(ws, "list", '"' + ",".join(OUTCOMES) + '"', f"I{first}:I{last}")
     _validation(
         ws, "custom", f'=OR($J{first}<>"",$K{first}<>"",$L{first}<>"")',
-        f"J{first}:L{last}",
+        f"J{first}:M{last}",
         message="An Activity must link to at least one Lead ID, Customer ID or Deal ID. Task ID alone is not enough.",
     )
     _validation(ws, "whole", "0", f"P{first}:P{last}", operator="greaterThanOrEqual")
@@ -212,7 +212,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
         col_letter, row_number = coordinate_from_string(quick_entry_cells[field])
         primary_link_refs.append(f"${col_letter}${row_number}")
     quick_link_formula = "=OR(" + ",".join(f'{ref}<>""' for ref in primary_link_refs) + ")"
-    for field in ("Lead ID", "Customer ID", "Deal ID"):
+    for field in ("Lead ID", "Customer ID", "Deal ID", "Task ID"):
         _validation(
             ws, "custom", quick_link_formula, quick_entry_cells[field],
             message="Enter at least one Lead ID, Customer ID or Deal ID. Task ID alone is not enough.",
