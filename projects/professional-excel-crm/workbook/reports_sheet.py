@@ -24,7 +24,7 @@ REPORTS = (
         "description": "Lead volume, status distribution, overall conversion and qualification rates.",
         "filters": ("Date Added From", "Date Added To", "Lead Owner", "Lead Status"),
         "metrics": ("Total Leads", "Qualified Leads", "Converted Leads", "Conversion Rate", "Qualified Lead Rate"),
-        "headers": ("Lead ID", "Date Added", "Lead / Company", "Lead Source", "Lead Owner", "Status", "Estimated Value", "Customer ID"),
+        "headers": ("Lead Status", "Lead Count", "Share of Cohort"),
     },
     {
         "key": "lead_source_performance",
@@ -32,7 +32,7 @@ REPORTS = (
         "description": "Compare lead-source volume, qualification quality, overall conversion and qualification rates.",
         "filters": ("Date Added From", "Date Added To", "Lead Source", "Lead Owner"),
         "metrics": ("Lead Count", "Qualified Leads", "Converted Leads", "Conversion Rate", "Qualified Lead Rate"),
-        "headers": ("Lead Source", "Lead Count", "Qualified", "Converted", "Conversion Rate", "Estimated Value", "Average Value"),
+        "headers": ("Lead Source", "Lead Count", "Qualified Leads", "Converted Leads", "Conversion Rate"),
     },
     {
         "key": "customer_directory",
