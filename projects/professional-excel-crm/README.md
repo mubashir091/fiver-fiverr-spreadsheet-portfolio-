@@ -268,3 +268,27 @@ Connect Deals to Settings and the shared Lead/Customer validation services, then
 ### Persistence boundary
 
 This adapter prepares results only; it does not persist the Deal, closure snapshot or correction event. The future central CRM service must save the Deal update and its snapshot/correction event atomically, preserve all prior snapshots, and provide reconciliation and audit history. Until that persistence workflow is implemented and tested, Sales Target actuals must not be treated as automatically updated or production-ready.
+
+
+## Settings-backed Deal validation milestone — 13 December 2026
+
+- Added `core/deal_settings.py` as a side-effect-free Deal preparation adapter using the existing Settings and shared `validate_record()` services.
+- Resolves a Deal Stage by stable Stage Key or current Stage Name from `tblDealStages`; only active configured stages are accepted. Custom display labels remain supported without changing the canonical Won/Lost workflow meaning.
+- Reads Stage Probability from Settings and prepares Weighted Forecast Value as Deal Value × configured probability. Invalid stages or monetary values do not produce a calculated forecast.
+- Resolves Deal Owner to a stable Owner ID inside the requested Workspace ID, using the Owner's effective dates and active status. Blank Owner remains permitted and is not invented.
+- Validates Lost Reason against active `tblDealLostReasons` options; missing, inactive, duplicate or malformed Settings options fail closed.
+- Requires an explicitly workspace-scoped context containing Lead, Customer and Deal snapshots. Supplied Lead ID and Customer ID values are checked against the actual source records by the shared relationship validator. Both links may be supplied, but each must be valid; at least one is required by the shared Deal schema.
+- Create and update operations are distinguished. An update must identify an existing Deal in the same workspace; a create cannot reuse an existing Deal ID.
+- This remains a preparation/validation adapter. It does not persist Deals, allocate IDs, update the workbook dropdown UI, or write closure snapshots. The central API/database must supply the workspace-scoped Settings and record snapshots and persist the approved change.
+
+### Verification — GitHub Actions Run 249
+
+- [CRM Foundation Run 249](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49065422185) completed successfully on `crm-foundation`, commit `b9d8ad4ea511fb95f75f431c5639bf778deb9b16`.
+- Python compilation passed; **326/326 unit tests passed**.
+- Reusable template-family, Sales Targets, Leads, Customers and Deals review workbooks generated; LibreOffice PDF rendering and artifact upload passed.
+- The test suite includes 23 new Deal Settings integration cases covering stage settings, custom labels, probability/weighted forecast, lost-reason options, owner resolution, workspace isolation, Lead/Customer relationships, and create/update identity rules.
+- LibreOffice rendering confirms existing review workbooks still generate. It does not verify live Settings dropdowns or Excel Desktop/Web/WPS behavior.
+
+### Next staged work
+
+Connect the Deals worksheet UI to the Settings tables in a combined workbook build: Settings-backed Stage, Owner and Lost Reason dropdowns, and formulas for Stage Probability and Weighted Forecast Value. Then inspect the actual combined XLSX/PDF and test that changing Settings values updates the Deal calculations as expected. Keep the central persistence boundary explicit.
