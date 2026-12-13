@@ -84,8 +84,8 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
         required_columns=REQUIRED_COLUMNS,
         table_name="tblSalesTargets",
         instructions=(
-            "Enter target details in cream cells. Blue fields are calculated by the CRM; "
-            "grey fields are system-managed. Actuals and status are pending Deals/closure integration."
+            "Enter target details in cream cells. Blue fields are populated by the trusted CRM report service; "
+            "grey fields are system-managed. Actuals use validated Deals and the latest historical closure snapshots."
         ),
         column_widths=COLUMN_WIDTHS,
     )
@@ -165,9 +165,9 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
     ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=len(HEADERS))
     note = ws.cell(note_row, 1)
     note.value = (
-        "IMPLEMENTATION NOTE: Actual Won Sales, Actual Won Deals, achievement, remaining targets "
-        "and status are intentionally not calculated in this worksheet stage. They will be connected "
-        "to validated Deals and closure-time owner attribution after those source structures are built. Owner/team selection will be linked to Settings identities in that integration stage."
+        "REPORT-GENERATION NOTE: Actual Won Sales, Actual Won Deals, achievement, remaining targets and "
+        "status are populated when the trusted CRM report service generates this workbook from validated Deals, "
+        "stable Settings identities and persisted closure-attribution snapshots. This worksheet alone is not a live database connection."
     )
     style_note(note, emphasis=True)
     note.fill = solid_fill(PALETTE["warning"])
