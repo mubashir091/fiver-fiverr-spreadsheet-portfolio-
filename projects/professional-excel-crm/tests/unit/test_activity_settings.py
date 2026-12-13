@@ -90,7 +90,7 @@ class TestActivitySettingsIntegration(unittest.TestCase):
     def test_stable_type_key_and_custom_label_are_supported(self):
         changed = [dict(row) for row in self.activity_types]
         changed[0]["Display Label"] = "Phone Conversation"
-        by_label = self.prepare({**self.activity, "Activity Type": "Phone Conversation"})
+        by_label = self.prepare({**self.activity, "Activity Type": "Phone Conversation"}, activity_types=changed)
         by_key = self.prepare({**self.activity, "Activity Type": "call"}, activity_types=changed)
         self.assertEqual(by_label.record["Activity Type"], "Call")
         self.assertTrue(by_key.is_valid, by_key.issues)
