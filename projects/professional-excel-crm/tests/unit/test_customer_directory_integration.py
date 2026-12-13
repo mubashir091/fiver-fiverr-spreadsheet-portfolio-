@@ -35,6 +35,16 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
         self.assertIn("'Customers'!$A$14", self.ws.cell(self.start+12, 1).value)
         self.assertIn("'Customers'!", self.ws.cell(self.start+12, 1).value)
 
+    def test_report_filters_have_validations_and_full_width_labels(self):
+        self.assertIn("J10:N10", {str(r) for r in self.ws.merged_cells.ranges})
+        self.assertEqual(self.ws["J10"].value, "Customer Since From")
+        self.assertGreaterEqual(len(self.ws.data_validations.dataValidation), 3)
+
+    def test_live_note_replaces_pending_scaffold_warning(self):
+        note_row = self.start + 25
+        self.assertIn("LIVE REPORT", self.ws.cell(note_row, 1).value)
+        self.assertNotIn("SOURCE CONNECTION PENDING", self.ws.cell(note_row, 1).value)
+
     def test_report_is_connected_to_approved_source_table(self):
         self.assertEqual(self.result["source_table"], "tblCustomers")
         self.assertEqual(self.customers["table_name"], "tblCustomers")
