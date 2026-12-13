@@ -21,17 +21,17 @@ REPORTS = (
     {
         "key": "lead_pipeline_conversion",
         "title": "1. LEAD PIPELINE & CONVERSION",
-        "description": "Lead volume, status distribution and eligible-cohort conversion.",
+        "description": "Lead volume, status distribution, overall conversion and qualification rates.",
         "filters": ("Date Added From", "Date Added To", "Lead Owner", "Lead Status"),
-        "metrics": ("Total Leads", "Open Leads", "Converted Leads", "Conversion Rate"),
+        "metrics": ("Total Leads", "Qualified Leads", "Converted Leads", "Conversion Rate", "Qualified Lead Rate"),
         "headers": ("Lead ID", "Date Added", "Lead / Company", "Lead Source", "Lead Owner", "Status", "Estimated Value", "Customer ID"),
     },
     {
         "key": "lead_source_performance",
         "title": "2. LEAD SOURCE PERFORMANCE",
-        "description": "Compare lead-source volume, qualification quality and conversion.",
+        "description": "Compare lead-source volume, qualification quality, overall conversion and qualification rates.",
         "filters": ("Date Added From", "Date Added To", "Lead Source", "Lead Owner"),
-        "metrics": ("Lead Count", "Qualified Leads", "Converted Leads", "Conversion Rate"),
+        "metrics": ("Lead Count", "Qualified Leads", "Converted Leads", "Conversion Rate", "Qualified Lead Rate"),
         "headers": ("Lead Source", "Lead Count", "Qualified", "Converted", "Conversion Rate", "Estimated Value", "Average Value"),
     },
     {
@@ -178,7 +178,11 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8, report_keys
         summary_row = start_row + 6
         section_heading(ws, summary_row, 1, 14, "REPORT SUMMARY", color=PALETTE["teal"])
         metric_label_row, metric_value_row = start_row + 7, start_row + 8
-        metric_spans = ((1, 3), (4, 6), (7, 9), (10, 14))
+        metric_spans = (
+            ((1, 2), (3, 5), (6, 8), (9, 11), (12, 14))
+            if len(report["metrics"]) == 5
+            else ((1, 3), (4, 6), (7, 9), (10, 14))
+        )
         for metric, (left, right) in zip(report["metrics"], metric_spans):
             ws.merge_cells(start_row=metric_label_row, start_column=left, end_row=metric_label_row, end_column=right)
             label_cell = ws.cell(metric_label_row, left, metric)
