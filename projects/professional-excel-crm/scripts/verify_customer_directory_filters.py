@@ -37,7 +37,7 @@ def main():
         second = temp / "customer-directory-owner-test.xlsx"
         wb2.save(second)
         calculated2 = recalc(second, temp / "recalculated2")
-        expected2 = {"A15": 2, "D15": 0, "G15": 2, "J15": 2, "A19": "C-002", "A20": "C-006"}
+        expected2 = {"A15": 2, "D15": 0, "G15": 2, "J15": 2, "A20": "C-002", "A24": "C-006"}
         for cell, wanted in expected2.items():
             actual = calculated2[cell].value
             if actual != wanted:
