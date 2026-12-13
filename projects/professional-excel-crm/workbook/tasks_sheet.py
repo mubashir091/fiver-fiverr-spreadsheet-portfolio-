@@ -210,8 +210,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
     )
     # Internal Action may be unlinked; other Task Types require one CRM record.
     relationship_formula = (
-        f'=OR($D{first}="Internal Action",'
-        f'AND($K{first}="",$L{first}="",$M{first}=""))'
+        f'=OR($D{first}="Internal Action",$K{first}<>"",$L{first}<>"",$M{first}<>"")'
     )
     _validation(
         ws, "custom", relationship_formula, f"K{first}:M{last}",
@@ -235,7 +234,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
         quick_link_refs.append("$" + col_letter + "$" + str(row_number))
     quick_link_formula = (
         f'=OR({quick_entry_cells["Task Type"]}="Internal Action",'
-        f'AND(' + ",".join(f'{ref}=""' for ref in quick_link_refs) + '))'
+        + ",".join(f'{ref}<>""' for ref in quick_link_refs) + ')'
     )
     for field in ("Lead ID", "Customer ID", "Deal ID"):
         _validation(
