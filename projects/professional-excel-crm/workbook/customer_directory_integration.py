@@ -2,6 +2,7 @@
 from __future__ import annotations
 from openpyxl import Workbook
 from openpyxl.styles import Font
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
 
 def _count_formula(first, last, customer_type, status, owner, since_from, *, forced_type=None, forced_status=None):
@@ -54,6 +55,27 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
         "filters apply to both KPIs and matching rows. Blank detail rows represent "
         "source records that do not match; use the table filters to hide blanks."
     )
+    ws.cell(start + 3, 10).alignment = ws.cell(start + 3, 10).alignment.copy(wrap_text=True, vertical="center")
+    ws.row_dimensions[start + 3].height = 25
+    ws.cell(start + 4, 10).number_format = "dd-mmm-yyyy"
+    for target, values in (
+        (customer_type, '"All,Individual,Business"'),
+        (status, '"All,Active,Inactive,On Hold"'),
+    ):
+        validation = DataValidation(type="list", formula1=values, allow_blank=False)
+        validation.showErrorMessage = True
+        validation.errorTitle = "Choose a report filter"
+        validation.error = "Select one of the available Customer Directory filters."
+        ws.add_data_validation(validation)
+        validation.add(target)
+    date_validation = DataValidation(type="date", operator="between",
+                                     formula1="DATE(1900,1,1)", formula2="DATE(9999,12,31)",
+                                     allow_blank=True)
+    date_validation.showErrorMessage = True
+    date_validation.errorTitle = "Invalid date filter"
+    date_validation.error = "Enter a valid Customer Since From date."
+    ws.add_data_validation(date_validation)
+    date_validation.add(since_from)
     header = start + 11
     output_columns = (1, None, 8, 9, 10, 12, 13, 14)
     report_rows = reports_result.get("detail_rows", 8)
@@ -79,8 +101,15 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
                 value = f'IF({company}<>"",{company},TRIM({first_name}&" "&{last_name}))'
             else:
                 letter = get_column_letter(source_col)
-                value = f"'Customers'!${letter}${source_row}"
+                source_cell = f"'Customers'!${letter}${source_row}"
+                value = f'IF({source_cell}="","",{source_cell})'
             ws.cell(row, col, f'=IF({match},{value},"")')
+    note_row = header + report_rows + 2
+    ws.cell(note_row, 1).value = (
+        "LIVE REPORT: Customer Directory KPIs and detail rows calculate from tblCustomers. "
+        "Nonmatching source rows remain blank so the full register stays aligned; use the "
+        "detail table filters to hide blank rows. Source records are not modified."
+    )
     return {
         "filters": (customer_type, status, owner, since_from),
         "kpi_cells": tuple(f"{get_column_letter(c)}{start+8}" for c in metrics),
