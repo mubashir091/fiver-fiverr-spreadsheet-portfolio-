@@ -98,6 +98,37 @@ class TestHistoricalSalesReportsIntegration(unittest.TestCase):
         self.assertEqual(self.wb["Reports"]["D15"].value, 0)
         self.assertEqual(self.wb["Sales Targets"]["J2"].value, 0.0)
 
+    def test_sales_target_filters_do_not_change_sales_targets_sheet_actuals(self):
+        reports = self.wb["Reports"]
+        reports["G34"] = "Alex"
+        reports["J34"] = "Individual"
+        result = self.run_integration()
+        self.assertEqual(len([x for x in result["sales_targets"] if x[1] and not x[1].issues]), 1)
+        self.assertEqual(self.wb["Sales Targets"]["J2"].value, 5000.0)
+        reports["J34"] = "Team"
+        result = self.run_integration()
+        self.assertEqual(self.wb["Reports"]["A38"].value, Decimal("0"))
+        # Report filters affect the report only, not the underlying target calculations.
+        self.assertEqual(self.wb["Sales Targets"]["J2"].value, 5000.0)
+
+    def test_duplicate_deal_rows_are_all_excluded_and_reported(self):
+        self.deals.append(dict(self.deals[0]))
+        result = self.run_integration()
+        self.assertEqual(self.wb["Reports"]["D15"].value, 0)
+        self.assertTrue(any("duplicate Deal ID" in warning for warning in result["warnings"]))
+
+    def test_sales_performance_detail_overflow_is_reported(self):
+        self.deals.append({
+            "Workspace ID": "WS-1", "Deal ID": "DEAL-0002", "Deal Stage": "Closed Won",
+            "Actual Close Date": "2026-12-12", "Deal Value": 2500,
+        })
+        self.snapshots.append(ClosureAttribution(
+            "WS-1", "DEAL-0002", date(2026, 12, 12), "OWN-2", "TEAM-2"
+        ))
+        self.reports_result["detail_rows"] = 1
+        result = self.run_integration()
+        self.assertTrue(any("Sales Performance detail overflow" in warning for warning in result["warnings"]))
+
     def test_historical_owner_and_team_filters_use_snapshot_ids(self):
         reports = self.wb["Reports"]
         reports["G11"] = "Alex"
