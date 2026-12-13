@@ -314,3 +314,14 @@ Connect the Deals worksheet UI to the Settings tables in a combined workbook bui
 ### Remaining integration boundary
 
 The Settings dropdowns are workbook-level convenience controls, not authorization or persistence. The central service must revalidate active options, Owner/workspace identity, Lead/Customer relationships, IDs and closure history. The workbook does not save Deals or immutable closure snapshots to the central database. The Settings table UI and dynamic dropdown formulas should be tested in Excel Desktop and Excel for the web before treating them as supported.
+
+## Transactional closure-attribution persistence design — 13 December 2026
+
+- Added `database/closure_attribution.sql` as a provider-neutral logical schema for Deals, append-only closure snapshot history, append-only correction audit events and idempotent persistence commands.
+- Added `core/closure_persistence.py` with a repository Protocol and a SQLite conformance adapter. SQLite is explicitly local/test-only; it is not the selected production provider and must not be deployed as a shared CRM database.
+- Closing a Deal writes the Deal state and first closure snapshot in one transaction. Owner/Team IDs are captured as immutable values for the Actual Close Date.
+- Historical attribution corrections append a new snapshot version and an audit event with previous/corrected IDs, effective close date, correction timestamp, actor ID and reason. Earlier history is never overwritten or deleted.
+- Commands require idempotency keys. Replaying the same key and payload returns the original result; reusing a key with a different payload is rejected. Expected Deal/snapshot versions prevent stale writes.
+- Added unit tests for atomic rollback, immutable history, correction audit trail, idempotent retries, conflicting idempotency keys, stale-version rejection and two-connection concurrency.
+- Provider hosting, authenticated identity integration, authorization policies, production migrations and backups remain explicitly unimplemented pending a separate provider/deployment decision. The SQLite adapter proves the transaction contract only; it is not production persistence.
+
