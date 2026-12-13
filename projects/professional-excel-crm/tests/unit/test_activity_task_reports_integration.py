@@ -78,6 +78,11 @@ class TestActivityTaskReportsIntegration(unittest.TestCase):
             note_row = start + 11 + 10 + 2
             self.assertIn("LIVE REPORT", self.ws.cell(note_row, 1).value)
 
+    def test_task_owner_and_status_filters_default_to_all(self):
+        start = self.reports["section_rows"]["tasks_followups"]
+        self.assertEqual(self.ws.cell(start+4, 7).value, "All")
+        self.assertEqual(self.ws.cell(start+4, 10).value, "All")
+
     def test_missing_settings_semantic_tables_fail_closed(self):
         settings = dict(self.settings)
         tables = dict(settings["tables"])
