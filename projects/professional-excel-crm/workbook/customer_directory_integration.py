@@ -5,17 +5,17 @@ from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
 def _count_formula(first, last, customer_type, status, owner, since_from, *, forced_type=None, forced_status=None):
-    added = f"'Customers'!$B$\{first}:$B$\{last}"
-    since = f"'Customers'!$L$\{first}:$L$\{last}"
-    types = f"'Customers'!$H$\{first}:$H$\{last}"
-    statuses = f"'Customers'!$M$\{first}:$M$\{last}"
-    owners = f"'Customers'!$N$\{first}:$N$\{last}"
+    added = f"'Customers'!$B${first}:$B${last}"
+    since = f"'Customers'!$L${first}:$L${last}"
+    types = f"'Customers'!$H${first}:$H${last}"
+    statuses = f"'Customers'!$M${first}:$M${last}"
+    owners = f"'Customers'!$N${first}:$N${last}"
     criteria = [
         added, '"<>"',
-        since, f'">="&IF(\{since_from}="",DATE(1900,1,1),\{since_from})',
-        types, forced_type if forced_type is not None else f'IF(\{customer_type}="All","<>",\{customer_type})',
-        statuses, forced_status if forced_status is not None else f'IF(\{status}="All","<>",\{status})',
-        owners, f'IF(\{owner}="All","<>",\{owner})',
+        since, f'">="&IF({since_from}="",DATE(1900,1,1),{since_from})',
+        types, forced_type if forced_type is not None else f'IF({customer_type}="All","<>",{customer_type})',
+        statuses, forced_status if forced_status is not None else f'IF({status}="All","<>",{status})',
+        owners, f'IF({owner}="All","<>",{owner})',
     ]
     return "COUNTIFS(" + ",".join(criteria) + ")"
 
@@ -33,7 +33,7 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
     first, last = customers_result["first_data_row"], customers_result["last_data_row"]
     start = sections["customer_directory"]
     customer_type, status, owner, since_from = (
-        f"$A$\{start+4}", f"$D$\{start+4}", f"$G$\{start+4}", f"$J$\{start+4}"
+        f"$A${start+4}", f"$D${start+4}", f"$G${start+4}", f"$J${start+4}"
     )
     total = _count_formula(first, last, customer_type, status, owner, since_from)
     business = _count_formula(first, last, customer_type, status, owner, since_from, forced_type='"Business"')
@@ -50,11 +50,11 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
     )
     header = start + 11
     output_columns = (1, None, 8, 9, 10, 12, 13, 14)
-    added_range = f"'Customers'!$B$\{first}:$B$\{last}"
-    since_range = f"'Customers'!$L$\{first}:$L$\{last}"
-    type_range = f"'Customers'!$H$\{first}:$H$\{last}"
-    status_range = f"'Customers'!$M$\{first}:$M$\{last}"
-    owner_range = f"'Customers'!$N$\{first}:$N$\{last}"
+    added_range = f"'Customers'!$B${first}:$B${last}"
+    since_range = f"'Customers'!$L${first}:$L${last}"
+    type_range = f"'Customers'!$H${first}:$H${last}"
+    status_range = f"'Customers'!$M${first}:$M${last}"
+    owner_range = f"'Customers'!$N${first}:$N${last}"
     criteria = (
         f'({added_range}<>"")*'
         f'(({customer_type}="All")+({type_range}={customer_type})>0)*'
@@ -64,20 +64,17 @@ def connect_customer_directory(workbook: Workbook, *, customers_result: dict, re
     )
     for offset in range(1, reports_result.get("detail_rows", 8) + 1):
         row = header + offset
-        nth = f"ROWS($A$\{header+1}:A{row})"
-        match = (
-            f'AGGREGATE(15,6,(ROW({added_range})-ROW(\\'Customers\\'!$B$\{first})+1)/'
-            f'({criteria}),{nth})'
-        )
+        nth = f"ROWS($A${header+1}:A{row})"
+        match = f"AGGREGATE(15,6,(ROW({added_range})-ROW('Customers'!$B${first})+1)/({criteria}),{nth})"
         for col, source_col in enumerate(output_columns, 1):
             if source_col is None:
-                company = f"INDEX('Customers'!$G$\{first}:$G$\{last},{match})"
-                first_name = f"INDEX('Customers'!$D$\{first}:$D$\{last},{match})"
-                last_name = f"INDEX('Customers'!$E$\{first}:$E$\{last},{match})"
+                company = f"INDEX('Customers'!$G${first}:$G${last},{match})"
+                first_name = f"INDEX('Customers'!$D${first}:$D${last},{match})"
+                last_name = f"INDEX('Customers'!$E${first}:$E${last},{match})"
                 value = f'IF({company}<>"",{company},TRIM({first_name}&" "&{last_name}))'
             else:
                 letter = get_column_letter(source_col)
-                source_range = f"'Customers'!$\{letter}$\{first}:$\{letter}$\{last}"
+                source_range = f"'Customers'!${letter}${first}:${letter}${last}"
                 value = f"INDEX({source_range},{match})"
             ws.cell(row, col, f'=IFERROR({value},"")')
     return {
