@@ -51,7 +51,9 @@ class TestActivitiesWorksheet(unittest.TestCase):
         }
         self.assertEqual(set(quick_link_rules), quick_link_ranges)
         for rule in quick_link_rules.values():
-            self.assertIn(quick["Lead ID"].replace("10", "$10"), rule.formula1)
+            for field in ("Lead ID", "Customer ID", "Deal ID"):
+                col_letter, row_number = coordinate_from_string(quick[field])
+                self.assertIn(f"${col_letter}${row_number}", rule.formula1)
             self.assertIn("OR(", rule.formula1)
         self.assertTrue(any(v.type == "list" and v.formula1 == '"' + ",".join(ACTIVITY_STATUSES) + '"' for v in validations))
         self.assertTrue(ws.protection.sheet)
