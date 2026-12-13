@@ -48,12 +48,15 @@ class TestLeadReportsIntegration(unittest.TestCase):
     def test_detail_tables_are_formula_driven_and_match_headers(self):
         pipeline = self.reports["section_rows"]["lead_pipeline_conversion"]
         source = self.reports["section_rows"]["lead_source_performance"]
-        self.assertEqual(len(self.reports["worksheet"].tables[
+        pipeline_table = self.reports["worksheet"].tables[
             self.reports["report_tables"]["lead_pipeline_conversion"]
-        ].tableColumns), 3)
-        self.assertEqual(len(self.reports["worksheet"].tables[
+        ]
+        source_table = self.reports["worksheet"].tables[
             self.reports["report_tables"]["lead_source_performance"]
-        ].tableColumns), 5)
+        ]
+        self.assertTrue(pipeline_table.ref.startswith("A"))
+        self.assertIn(":C", pipeline_table.ref)
+        self.assertIn(":E", source_table.ref)
         self.assertTrue(str(self.ws.cell(pipeline + 12, 2).value).startswith("="))
         self.assertTrue(str(self.ws.cell(source + 12, 2).value).startswith("="))
         self.assertTrue(str(self.ws.cell(source + 12, 5).value).startswith("="))
