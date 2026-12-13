@@ -226,7 +226,11 @@ def prepare_activity_with_settings(
                 "activities", prepared, operation=operation,
                 existing_record=(
                     next(
-                        (row for row in (scoped_context or {}).get("records", {}).get("activities", [])
+                        (row for row in (
+                            list((scoped_context or {}).get("records", {}).get("activities", {}).values())
+                            if isinstance((scoped_context or {}).get("records", {}).get("activities", {}), Mapping)
+                            else (scoped_context or {}).get("records", {}).get("activities", [])
+                         )
                          if isinstance(row, Mapping)
                          and str(row.get("Activity ID", "")).strip().casefold()
                          == str(prepared.get("Activity ID", "")).strip().casefold()),
@@ -268,6 +272,12 @@ def prepare_activity_with_settings(
         )
         for issue in shared_issues:
             (warnings if issue.severity == "warning" else issues).append(issue)
+
+    canonical_status = _workflow_record_with_canonical_labels(
+        {"Activity Status": prepared.get("Activity Status")},
+        {"Activity Status": {_option_key(row): _option_label(row) for row in active_statuses}},
+    ).get("Activity Status")
+    counts_as_contact = counts_as_contact and str(canonical_status or "").strip().casefold() == "completed"
 
     return ActivityPreparationResult(
         record=prepared,
