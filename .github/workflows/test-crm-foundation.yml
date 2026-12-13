@@ -64,6 +64,9 @@ jobs:
       - name: Generate Deals and Pipeline worksheet review workbook
         run: python scripts/generate_deals_pipeline_review.py
 
+      - name: Generate Activities worksheet review workbook
+        run: python scripts/generate_activities_review.py
+
       - name: Generate combined Deals and Settings integration review workbook
         run: python scripts/generate_deals_settings_review.py
 
@@ -80,12 +83,14 @@ jobs:
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Leads_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customers_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Pipeline_Review.xlsx
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Settings_Integrated_Review.xlsx
           test -s review-output/Reusable_Template_Family_Review.pdf
           test -s review-output/CRM_Sales_Targets_Review.pdf
           test -s review-output/CRM_Leads_Review.pdf
           test -s review-output/CRM_Customers_Review.pdf
           test -s review-output/CRM_Deals_Pipeline_Review.pdf
+          test -s review-output/CRM_Activities_Review.pdf
           test -s review-output/CRM_Deals_Settings_Integrated_Review.pdf
 
       - name: Upload workbook and PDF review artifacts
@@ -103,6 +108,8 @@ jobs:
             projects/professional-excel-crm/review-output/CRM_Customers_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.pdf
+            projects/professional-excel-crm/review-output/CRM_Activities_Review.xlsx
+            projects/professional-excel-crm/review-output/CRM_Activities_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Deals_Settings_Integrated_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Deals_Settings_Integrated_Review.pdf
           if-no-files-found: error
