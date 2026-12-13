@@ -27,7 +27,7 @@ def _sum_stage_terms(stage_first, stage_last, category, stage_filter, ranges, ow
             ranges["stage"], stage_name,
             ranges["owner"], f'IF({owner_filter}="All","<>",{owner_filter})',
         ]
-        date_range = ranges["expected"] if sum_range is None else ranges["actual"]
+        date_range = ranges["expected"] if category == "Open" else ranges["actual"]
         criteria += [
             date_range, f'">="&IF({date_from}="",DATE(1900,1,1),{date_from})',
             date_range, f'"<="&IF({date_to}="",DATE(9999,12,31),{date_to})',
