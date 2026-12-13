@@ -70,7 +70,7 @@ class TestClosurePersistence(unittest.TestCase):
             "OWN-1","OWN-2","TEAM-1","TEAM-2","USER-9","Approved correction")
         replacement = ClosureAttribution("WS-1","D-1",date(2026,12,12),"OWN-2","TEAM-2")
         second = self.repo.correct_attribution(replacement=replacement,audit_event=event,
-            expected_snapshot_version=1,expected_deal_version=first.deal_version,
+            expected_snapshot_version=1,expected_deal_version=first.deal_version,owner_display="Jamie",
             idempotency_key="correct-1")
         history = self.repo.list_snapshot_history("WS-1","D-1")
         audit = self.repo.list_audit_events("WS-1","D-1")
@@ -80,6 +80,7 @@ class TestClosurePersistence(unittest.TestCase):
         self.assertEqual(len(audit),1)
         self.assertEqual(audit[0]["actor_id"],"USER-9")
         self.assertEqual(audit[0]["reason"],"Approved correction")
+        self.assertEqual(self.repo._connection.execute("SELECT owner_display FROM crm_deals WHERE workspace_id=? AND deal_id=?", ("WS-1","D-1")).fetchone()[0],"Jamie")
         self.assertEqual(audit[0]["previous_snapshot_id"],first.snapshot_id)
         self.assertEqual(audit[0]["corrected_snapshot_id"],second.snapshot_id)
 
@@ -89,7 +90,7 @@ class TestClosurePersistence(unittest.TestCase):
             "OWN-1","OWN-2","TEAM-1","TEAM-2","USER-9","Approved correction")
         replacement = ClosureAttribution("WS-1","D-1",date(2026,12,12),"OWN-2","TEAM-2")
         args = dict(replacement=replacement,audit_event=event,expected_snapshot_version=1,
-                    expected_deal_version=first.deal_version,idempotency_key="correct-1")
+                    expected_deal_version=first.deal_version,owner_display="Jamie",idempotency_key="correct-1")
         saved = self.repo.correct_attribution(**args)
         replay = self.repo.correct_attribution(**args)
         self.assertTrue(replay.replayed)
