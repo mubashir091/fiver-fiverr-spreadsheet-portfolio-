@@ -81,7 +81,7 @@ class TestRelationshipDropdownIntegration(unittest.TestCase):
         task_ws = self.tasks["worksheet"]
         self.connect()
         activity_link_ranges = {
-            f"J{self.activities['first_data_row']}:M{self.activities['last_data_row']}",
+            f"J{self.activities['first_data_row']}:L{self.activities['last_data_row']}",
             *(self.activities["quick_entry_cells"][f] for f in ("Lead ID", "Customer ID", "Deal ID", "Task ID")),
         }
         task_link_ranges = {
