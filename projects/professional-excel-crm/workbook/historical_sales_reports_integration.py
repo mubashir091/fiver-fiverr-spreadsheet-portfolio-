@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from collections.abc import Mapping
 
 from core.sales_targets import calculate_sales_target
 from core.settings import resolve_target_owner_identity
@@ -19,32 +20,42 @@ def _normal(value):
     return "" if is_blank(value) else str(value).strip().casefold()
 
 
+def _get(row, key):
+    if isinstance(row, Mapping):
+        return row.get(key)
+    aliases = {
+        "Owner ID": "owner_id", "Owner Name": "owner_name",
+        "Team ID": "team_id", "Team Name": "team_name",
+        "Stage Key": "key", "Stage Name": "stage_name",
+        "Stage Category": "category",
+    }
+    return getattr(row, aliases.get(key, key.lower().replace(" ", "_")), None)
+
+
 def _category(stage_value, stage_settings):
     wanted = _normal(stage_value)
     matches = []
     for row in stage_settings or ():
-        if not isinstance(row, dict):
-            continue
-        if wanted in {_normal(row.get("Stage Key")), _normal(row.get("Stage Name"))}:
+        if wanted in {_normal(_get(row, "Stage Key")), _normal(_get(row, "Stage Name"))}:
             matches.append(row)
     if len(matches) != 1:
         return None
-    category = _normal(matches[0].get("Stage Category"))
+    category = _normal(_get(matches[0], "Stage Category"))
     return category if category in {"open", "won", "lost"} else None
 
 
 def _display(index_rows, id_field, name_field):
-    return {str(row.get(id_field, "")).strip().casefold():
-            str(row.get(name_field, "")).strip()
-            for row in index_rows if row.get(id_field)}
+    return {str(_get(row, id_field) or "").strip().casefold():
+            str(_get(row, name_field) or "").strip()
+            for row in index_rows if _get(row, id_field)}
 
 
 def _resolve_filter(value, rows, id_field, name_field, label):
     if _normal(value) in {"", "all"}:
         return None
     wanted = _normal(value)
-    matches = [str(row.get(id_field, "")).strip() for row in rows
-               if wanted in {_normal(row.get(id_field)), _normal(row.get(name_field))}]
+    matches = [str(_get(row, id_field)).strip() for row in rows
+               if wanted in {_normal(_get(row, id_field)), _normal(_get(row, name_field))}]
     if len(matches) != 1:
         raise ValueError(f"{label} filter {value!r} is unknown or ambiguous; use a stable ID.")
     return matches[0]
