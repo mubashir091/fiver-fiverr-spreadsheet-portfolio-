@@ -92,6 +92,7 @@ def connect_activity_task_relationships(
         activity_quick["Deal ID"], activity_quick["Task ID"],
     }
     task_targets = {
+        f"K{task_first}:M{task_last}",
         f"K{task_first}:K{task_last}",
         f"L{task_first}:L{task_last}",
         f"M{task_first}:M{task_last}",
