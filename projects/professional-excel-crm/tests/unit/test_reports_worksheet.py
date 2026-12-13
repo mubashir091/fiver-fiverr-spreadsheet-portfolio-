@@ -58,7 +58,7 @@ class TestReportsWorksheet(unittest.TestCase):
         for report in REPORTS:
             start = self.result["section_rows"][report["key"]]
             self.assertEqual(self.ws.cell(start + 8, 1).value, "Pending source integration")
-            self.assertIn("SOURCE CONNECTION PENDING", self.ws.cell(start + 13 + 6 + 2, 1).value)
+            self.assertIn("SOURCE CONNECTION PENDING", self.ws.cell(start + 19, 1).value)
 
     def test_save_reload_preserves_tables_ranges_and_navigation(self):
         stream = io.BytesIO()
