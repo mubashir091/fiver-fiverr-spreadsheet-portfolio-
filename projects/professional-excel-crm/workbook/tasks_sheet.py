@@ -246,7 +246,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
     status_range = f"E{first}:E{last}"
     for status, color in (
         ("To Do", PALETTE["blue"]), ("In Progress", PALETTE["warning"]),
-        ("Waiting", PALETTE["purple"]), ("Completed", PALETTE["success"]),
+        ("Waiting", "7C3AED"), ("Completed", PALETTE["success"]),
         ("Cancelled", PALETTE["soft_grey"]),
     ):
         ws.conditional_formatting.add(
