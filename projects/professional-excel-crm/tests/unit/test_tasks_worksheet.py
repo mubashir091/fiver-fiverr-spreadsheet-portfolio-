@@ -111,7 +111,7 @@ class TestTasksWorksheet(unittest.TestCase):
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
         self.assertEqual(self.ws.page_setup.fitToHeight, 0)
         self.assertEqual(self.ws.print_title_rows, "$16:$20")
-        self.assertEqual(self.ws.print_area, f"'Follow-ups & Tasks'!$A$1:$R${{self.result['note_row']}}")
+        self.assertEqual(self.ws.print_area, "'Follow-ups & Tasks'!$A$1:$R$" + str(self.result["note_row"]))
         self.assertGreaterEqual(len(self.ws.conditional_formatting), 4)
 
     def test_save_reload_preserves_task_table_validations_and_protection(self):
