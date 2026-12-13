@@ -8,6 +8,7 @@ from __future__ import annotations
 from copy import copy
 
 from openpyxl import Workbook
+from openpyxl.utils.cell import coordinate_from_string
 from openpyxl.comments import Comment
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Font
@@ -205,6 +206,17 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     _validation(ws, "list", '"' + ",".join(ACTIVITY_STATUSES) + '"', quick_entry_cells["Activity Status"])
     _validation(ws, "list", '"' + ",".join(DIRECTIONS) + '"', quick_entry_cells["Direction"])
     _validation(ws, "list", '"' + ",".join(OUTCOMES) + '"', quick_entry_cells["Outcome"])
+    # The quick-entry panel must enforce the same primary-record link rule as the register.
+    primary_link_refs = []
+    for field in ("Lead ID", "Customer ID", "Deal ID"):
+        col_letter, row_number = coordinate_from_string(quick_entry_cells[field])
+        primary_link_refs.append(f"${col_letter}${row_number}")
+    quick_link_formula = "=OR(" + ",".join(f'{ref}<>" "' .replace(' ', '') for ref in primary_link_refs) + ")"
+    for field in ("Lead ID", "Customer ID", "Deal ID"):
+        _validation(
+            ws, "custom", quick_link_formula, quick_entry_cells[field],
+            message="Enter at least one Lead ID, Customer ID or Deal ID. Task ID alone is not enough.",
+        )
 
     status_range = f"G{first}:G{last}"
     ws.conditional_formatting.add(
