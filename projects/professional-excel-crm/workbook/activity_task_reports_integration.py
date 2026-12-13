@@ -195,6 +195,10 @@ def connect_activity_task_reports(workbook: Workbook, *, activities_result: dict
     date_from, date_to, owner_filter, status_filter = (
         f"$A${start+4}", f"$D${start+4}", f"$G${start+4}", f"$J${start+4}"
     )
+    if not report_ws.cell(start + 4, 7).value:
+        report_ws.cell(start + 4, 7).value = "All"
+    if not report_ws.cell(start + 4, 10).value:
+        report_ws.cell(start + 4, 10).value = "All"
     open_terms, overdue_terms, today_terms = [], [], []
     for key in ("to_do", "in_progress", "waiting"):
         status_row = task_status_rows[key]
