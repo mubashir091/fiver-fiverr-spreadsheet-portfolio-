@@ -91,6 +91,9 @@ jobs:
       - name: Generate integrated Deals and Won Lost reports review workbook
         run: python scripts/generate_deal_reports_integration_review.py
 
+      - name: Generate integrated Activities and Tasks reports review workbook
+        run: python scripts/generate_activity_task_reports_review.py
+
       - name: Install LibreOffice for PDF visual review
         run: |
           sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} + | xargs -r sudo rm -f
@@ -105,6 +108,9 @@ jobs:
 
       - name: Verify Deals and Won Lost report filters in LibreOffice
         run: python scripts/verify_deal_reports_filters.py
+
+      - name: Verify Activities and Tasks report filters in LibreOffice
+        run: python scripts/verify_activity_task_reports.py
 
       - name: Render review workbook to PDF
         run: |
@@ -123,6 +129,7 @@ jobs:
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Lead_Reports_Integrated_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customer_Directory_Integrated_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_WonLost_Reports_Integrated_Review.xlsx
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Tasks_Reports_Integrated_Review.xlsx
           test -s review-output/Reusable_Template_Family_Review.pdf
           test -s review-output/CRM_Sales_Targets_Review.pdf
           test -s review-output/CRM_Leads_Review.pdf
@@ -137,6 +144,7 @@ jobs:
           test -s review-output/CRM_Lead_Reports_Integrated_Review.pdf
           test -s review-output/CRM_Customer_Directory_Integrated_Review.pdf
           test -s review-output/CRM_Deals_WonLost_Reports_Integrated_Review.pdf
+          test -s review-output/CRM_Activities_Tasks_Reports_Integrated_Review.pdf
 
       - name: Upload workbook and PDF review artifacts
         uses: actions/upload-artifact@v4
@@ -171,5 +179,7 @@ jobs:
             projects/professional-excel-crm/review-output/CRM_Customer_Directory_Integrated_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Deals_WonLost_Reports_Integrated_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Deals_WonLost_Reports_Integrated_Review.pdf
+            projects/professional-excel-crm/review-output/CRM_Activities_Tasks_Reports_Integrated_Review.xlsx
+            projects/professional-excel-crm/review-output/CRM_Activities_Tasks_Reports_Integrated_Review.pdf
           if-no-files-found: error
           retention-days: 14
