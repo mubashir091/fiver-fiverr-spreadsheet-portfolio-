@@ -202,6 +202,7 @@ def connect_historical_sales_reports(
     filter_start, filter_end = _parse_date(target_filters[0]), _parse_date(target_filters[1])
     target_owner_filter, target_scope_filter = _normal(target_filters[2]), _normal(target_filters[3])
     target_calculations = []
+    report_target_calculations = []
     target_warnings = []
     sales_ws = sales_targets_result["worksheet"]
     first = sales_targets_result["first_data_row"]
@@ -234,8 +235,6 @@ def connect_historical_sales_reports(
             target_calculations.append((target, None, issue))
             target_warnings.append(issue)
             continue
-        if filter_start and start_date < filter_start or filter_end and end_date > filter_end:
-            continue
         resolution = resolve_target_owner_identity(
             workspace_id, target.get("Target Owner"), target.get("Target Scope"),
             owners, teams, as_of=start_date,
@@ -244,14 +243,6 @@ def connect_historical_sales_reports(
         if resolution.issue:
             target_calculations.append((target, None, resolution.issue))
             target_warnings.append(f"{target_id}: {resolution.issue}")
-            continue
-        if target_owner_filter not in {"", "all"} and target_owner_filter not in {
-            _normal(target.get("Target Owner")), _normal(target_id), _normal(resolution.owner_id)
-        }:
-            continue
-        if target_scope_filter not in {"", "all"} and target_scope_filter not in {
-            _normal(target.get("Target Scope")), _normal(resolution.scope)
-        }:
             continue
         result = calculate_sales_target(
             target, deal_rows, snapshot_rows, workspace_id=workspace_id,
@@ -267,8 +258,20 @@ def connect_historical_sales_reports(
                                (12, result.sales_achievement), (13, result.remaining_sales_target),
                                (14, result.remaining_deals_target), (15, result.target_status)):
                 sales_ws.cell(row, col, float(value) if isinstance(value, Decimal) else value)
+        matches_report_filters = (
+            (not filter_start or start_date >= filter_start)
+            and (not filter_end or end_date <= filter_end)
+            and (target_owner_filter in {"", "all"} or target_owner_filter in {
+                _normal(target.get("Target Owner")), _normal(target_id), _normal(resolution.owner_id)
+            })
+            and (target_scope_filter in {"", "all"} or target_scope_filter in {
+                _normal(target.get("Target Scope")), _normal(resolution.scope)
+            })
+        )
+        if matches_report_filters:
+            report_target_calculations.append((target, result, None))
 
-    valid = [(t, r) for t, r, issue in target_calculations if r and not r.issues]
+    valid = [(t, r) for t, r, issue in report_target_calculations if r and not r.issues]
     for target, result, issue in target_calculations:
         if result and result.warnings:
             target_warnings.extend(f"{target.get('Target ID')}: {warning}" for warning in result.warnings)
