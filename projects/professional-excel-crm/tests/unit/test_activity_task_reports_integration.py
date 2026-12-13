@@ -41,7 +41,7 @@ class TestActivityTaskReportsIntegration(unittest.TestCase):
         start = self.reports["section_rows"]["activities_engagement"]
         total = self.ws.cell(start+8, 1).value
         calls = self.ws.cell(start+8, 4).value
-        self.assertIn('"Completed"', total)
+        self.assertIn("'Settings'!$B$", total)
         self.assertIn("'Activities'!", total)
         self.assertIn('"call"', calls)
         self.assertIn("'Settings'!$B$", calls)
@@ -53,9 +53,8 @@ class TestActivityTaskReportsIntegration(unittest.TestCase):
         opened = self.ws.cell(start+8, 1).value
         overdue = self.ws.cell(start+8, 4).value
         today = self.ws.cell(start+8, 7).value
-        self.assertIn('"to_do"', opened)
-        self.assertIn('"in_progress"', opened)
-        self.assertIn('"waiting"', opened)
+        self.assertIn("'Settings'!$A$", opened)
+        self.assertIn("'Settings'!$B$", opened)
         self.assertIn('AND($A$', opened)
         self.assertIn("TODAY()", overdue)
         self.assertIn("TODAY()", today)
