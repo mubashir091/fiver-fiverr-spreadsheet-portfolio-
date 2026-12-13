@@ -146,7 +146,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
     ws = workbook.create_sheet("Follow-ups & Tasks")
     ws.sheet_view.showGridLines = False
     ws.sheet_view.zoomScale = 60
-    ws.sheet_properties.tabColor = PALETTE["orange"]
+    ws.sheet_properties.tabColor = "D97706"
     quick_entry_cells = _build_quick_entry_panel(ws)
 
     result = build_data_entry_template(
