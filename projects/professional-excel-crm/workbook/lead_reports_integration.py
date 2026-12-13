@@ -6,7 +6,7 @@ from openpyxl.utils import get_column_letter
 from workbook.leads_sheet import SOURCE_OPTIONS, STATUS_OPTIONS
 
 
-def _count(first, last, dfrom, dto, owner, status=None, source=None, blank_source=False):
+def _count(first, last, dfrom, dto, owner, status=None, source=None, blank_source=False, source_ref=None):
     dates = f"'Leads'!$B${first}:$B${last}"
     ids = f"'Leads'!$A${first}:$A${last}"
     owners = f"'Leads'!$K${first}:$K${last}"
@@ -21,6 +21,8 @@ def _count(first, last, dfrom, dto, owner, status=None, source=None, blank_sourc
         extra += [sources, f'"{source}"']
     elif blank_source:
         extra += [sources, '""']
+    elif source_ref is not None:
+        extra += [sources, source_ref]
     def make(criteria):
         return "COUNTIFS(" + ",".join(criteria) + ")"
     return f'IF({owner}="All",{make(base + extra)},{make(base + extra + [owners, owner])})'
@@ -77,7 +79,9 @@ def connect_lead_reports(workbook: Workbook, *, leads_result: dict, reports_resu
     df, dt, source_filter, owner = (f"$A${start+4}", f"$D${start+4}",
                                     f"$G${start+4}", f"$J${start+4}")
     def c2(status=None):
-        return _count(first, last, df, dt, owner, status=status)
+        all_sources = _count(first, last, df, dt, owner, status=status)
+        selected_source = _count(first, last, df, dt, owner, status=status, source_ref=source_filter)
+        return f'IF({source_filter}="All",{all_sources},{selected_source})'
     metrics = {1: c2(), 3: c2("Qualified"), 6: c2("Converted"),
                9: f'IFERROR(({c2("Converted")})/({c2()}),0)',
                12: f'IFERROR(({c2("Qualified")})/({c2()}),0)'}
