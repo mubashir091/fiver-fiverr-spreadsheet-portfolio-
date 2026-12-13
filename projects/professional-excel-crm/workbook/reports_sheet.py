@@ -61,7 +61,7 @@ REPORTS = (
     {
         "key": "sales_performance",
         "title": "6. SALES PERFORMANCE",
-        "description": "Closed Won bookings by immutable Owner ID and Team ID snapshots at Actual Close Date; pending central persistence.",
+        "description": "Closed Won bookings by immutable Owner ID and Team ID snapshots recorded at Actual Close Date.",
         "filters": ("Actual Close From", "Actual Close To", "Owner", "Team"),
         "metrics": ("Closed Won Bookings", "Won Deals", "Average Won Deal", "Top Owner / Team"),
         "headers": ("Owner ID", "Owner", "Team ID", "Team", "Won Deals", "Closed Won Bookings", "Average Deal"),
@@ -85,7 +85,7 @@ REPORTS = (
     {
         "key": "sales_targets",
         "title": "9. SALES TARGETS",
-        "description": "Target versus actual using validated historical Owner/Team closure snapshots; pending central snapshot persistence.",
+        "description": "Target versus actual using validated periods, scope and the latest persisted Owner/Team closure snapshots.",
         "filters": ("Period Start", "Period End", "Target Owner", "Target Scope"),
         "metrics": ("Sales Target", "Actual Won Sales", "Achievement %", "Remaining Target"),
         "headers": ("Target ID", "Target Name", "Owner", "Scope", "Period Start", "Period End", "Sales Target", "Actual Won Sales", "Achievement %", "Remaining Target"),
