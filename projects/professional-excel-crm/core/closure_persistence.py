@@ -208,6 +208,7 @@ class SQLiteClosureAttributionRepository:
                             audit_event: AttributionCorrection,
                             expected_snapshot_version: int,
                             expected_deal_version: int,
+                            owner_display: str | None,
                             idempotency_key: str) -> PersistedClosure:
         self._validate_snapshot(replacement)
         if (replacement.workspace_id != audit_event.workspace_id or
