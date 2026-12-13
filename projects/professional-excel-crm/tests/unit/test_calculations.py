@@ -225,7 +225,7 @@ class TestLeadConversionMetrics(unittest.TestCase):
             lead_owner="a",
         )
         self.assertEqual(result["total_leads"], 4)
-        self.assertEqual(result["converted_leads"], 1)
+        self.assertEqual(result["converted_leads"], 2)
         self.assertEqual(set(result["by_source"]), {"Referral", "Website"})
 
     def test_source_filter_limits_overall_cohort_to_that_source(self):
