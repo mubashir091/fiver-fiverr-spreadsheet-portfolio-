@@ -53,7 +53,7 @@ class TestRelationshipDropdownIntegration(unittest.TestCase):
         }
         actual = {
             str(rule.sqref) for rule in ws.data_validations.dataValidation
-            if rule.type == "list" and str(rule.formula1).startswith("=")
+            if rule.type == "list" and str(rule.formula1) in {"=" + name for name in RELATIONSHIP_LISTS}
         }
         self.assertEqual(actual, expected)
         self.assertEqual(len(result["activity_validation_ranges"]), 8)
