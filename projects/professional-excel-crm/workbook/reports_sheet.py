@@ -92,16 +92,25 @@ REPORTS = (
     },
 )
 
-NAV_COLUMNS = ("A", "B", "C", "D", "E", "F", "G", "H", "I")
+REPORT_GROUPS = (
+    ("lead_pipeline_conversion", "lead_source_performance", "customer_directory"),
+    ("deals_pipeline", "won_lost_analysis", "sales_performance"),
+    ("activities_engagement", "tasks_followups", "sales_targets"),
+)
 
 
-def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
+def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8, report_keys=None):
     """Add the approved nine-section Reports worksheet without overwriting data."""
     if "Reports" in workbook.sheetnames:
         raise ValueError("Reports worksheet already exists; refusing to overwrite")
     if not isinstance(detail_rows, int) or detail_rows < 1:
         raise ValueError("detail_rows must be at least 1")
 
+    selected_keys = tuple(report_keys) if report_keys is not None else tuple(r["key"] for r in REPORTS)
+    known_keys = {r["key"] for r in REPORTS}
+    if not selected_keys or len(selected_keys) != len(set(selected_keys)) or set(selected_keys) - known_keys:
+        raise ValueError("report_keys must contain unique approved report keys")
+    selected_reports = tuple(r for r in REPORTS if r["key"] in selected_keys)
     ws = workbook.create_sheet("Reports")
     ws.sheet_view.showGridLines = False
     ws.sheet_view.zoomScale = 80
@@ -119,7 +128,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
     style_note(ws["A3"], emphasis=True)
     ws.row_dimensions[3].height = 28
 
-    for idx, report in enumerate(REPORTS):
+    for idx, report in enumerate(selected_reports):
         cell = ws.cell(5, idx + 1, report["title"].split(". ", 1)[1])
         cell.hyperlink = f"#'Reports'!A{7 + idx * (detail_rows + 16)}"
         cell.style = "Hyperlink"
@@ -137,7 +146,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
     report_tables = {}
     page_areas = []
     start_row = 7
-    for report in REPORTS:
+    for report in selected_reports:
         key = report["key"]
         section_rows[key] = start_row
         section_heading(ws, start_row, 1, 14, report["title"], color=PALETTE["navy"])
@@ -228,7 +237,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
 
     # Each report is a separate print-area segment and starts on its own page.
     ws.print_area = page_areas
-    for report in REPORTS[:-1]:
+    for report in selected_reports[:-1]:
         ws.row_breaks.append(Break(id=section_ranges[report["key"]].split(":")[1][2:] and
                                    int(section_ranges[report["key"]].split(":")[1][1:])))
     setup_sheet(ws, freeze=None, zoom=80, tab_color=PALETTE["teal"])
@@ -248,7 +257,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
             ws.column_dimensions[ws.cell(1, col).column_letter].width = 14
     return {
         "worksheet": ws,
-        "sections": tuple(report["key"] for report in REPORTS),
+        "sections": tuple(report["key"] for report in selected_reports),
         "section_rows": section_rows,
         "section_ranges": section_ranges,
         "report_tables": report_tables,
