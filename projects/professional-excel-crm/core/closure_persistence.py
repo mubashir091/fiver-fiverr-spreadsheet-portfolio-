@@ -219,7 +219,7 @@ class SQLiteClosureAttributionRepository:
         command = {"type":"correct","workspace":replacement.workspace_id,
                    "deal":replacement.deal_id,"date":replacement.actual_close_date.isoformat(),
                    "owner":replacement.owner_id_at_close,"team":replacement.team_id_at_close,
-                   "actor":audit_event.actor_id,"reason":audit_event.reason,
+                   "actor":audit_event.actor_id,"reason":audit_event.reason,"owner_display":owner_display,
                    "corrected_at":audit_event.corrected_at.isoformat(),
                    "expected_snapshot_version":expected_snapshot_version,
                    "expected_deal_version":expected_deal_version}
@@ -275,9 +275,9 @@ class SQLiteClosureAttributionRepository:
                  snapshot_id,key,digest))
             deal_version = deal["version"] + 1
             self._connection.execute("""
-                UPDATE crm_deals SET owner_display=owner_display,version=?
+                UPDATE crm_deals SET owner_display=?,version=?
                 WHERE workspace_id=? AND deal_id=? AND version=?
-            """,(deal_version,replacement.workspace_id,replacement.deal_id,expected_deal_version))
+            """,(owner_display,deal_version,replacement.workspace_id,replacement.deal_id,expected_deal_version))
             self._connection.execute("""
                 INSERT INTO persistence_commands
                 (workspace_id,idempotency_key,request_hash,result_snapshot_id,command_type)
