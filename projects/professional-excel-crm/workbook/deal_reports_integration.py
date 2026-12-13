@@ -109,7 +109,7 @@ def connect_deal_reports(workbook: Workbook, *, deals_result: dict, settings_res
             if source_col is None:
                 lead = f"'Deals & Pipeline'!$D${source_row}"
                 customer = f"'Deals & Pipeline'!$E${source_row}"
-                value = f'IF({customer}<>"",{customer},{lead})'
+                value = f'IF(AND({customer}="",{lead}=""),"",IF({customer}<>"",{customer},{lead}))'
             else:
                 letter = get_column_letter(source_col)
                 source_cell = f"'Deals & Pipeline'!${letter}${source_row}"
