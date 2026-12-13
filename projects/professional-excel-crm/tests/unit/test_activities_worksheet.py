@@ -2,6 +2,7 @@
 import unittest
 
 from openpyxl import Workbook
+from openpyxl.utils.cell import coordinate_from_string
 
 from workbook.activities_sheet import (
     ACTIVITY_STATUSES, HEADERS, INPUT_COLUMNS, SYSTEM_COLUMNS,
