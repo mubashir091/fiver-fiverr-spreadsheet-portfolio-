@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.pagebreak import Break
 from openpyxl.workbook.defined_name import DefinedName
 
@@ -243,7 +244,7 @@ def build_reports_sheet(workbook: Workbook, *, detail_rows: int = 8):
     ws.page_margins.bottom = 0.35
     ws.print_title_rows = "1:5"
     for col in range(1, 15):
-        if ws.column_dimensions[ws.cell(1, col).column_letter].width is None:
+        if ws.column_dimensions[get_column_letter(col)].width is None:
             ws.column_dimensions[ws.cell(1, col).column_letter].width = 14
     return {
         "worksheet": ws,
