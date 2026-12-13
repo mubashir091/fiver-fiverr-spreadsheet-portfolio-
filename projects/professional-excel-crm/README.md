@@ -292,3 +292,25 @@ This adapter prepares results only; it does not persist the Deal, closure snapsh
 ### Next staged work
 
 Connect the Deals worksheet UI to the Settings tables in a combined workbook build: Settings-backed Stage, Owner and Lost Reason dropdowns, and formulas for Stage Probability and Weighted Forecast Value. Then inspect the actual combined XLSX/PDF and test that changing Settings values updates the Deal calculations as expected. Keep the central persistence boundary explicit.
+
+
+## Combined Deals + Settings workbook integration milestone — 13 December 2026
+
+- Added `workbook/deals_settings_integration.py` to connect the Deals worksheet to the Settings sheet in one workbook.
+- Replaced provisional static lists with Settings-backed dynamic named lists for active Deal Stages, active Owners and active Lost Reasons. Applied them to the register and quick-intake Stage/Owner fields.
+- Stage Probability now looks up the configured Probability from `tblDealStages`; Weighted Forecast Value calculates Deal Value × Stage Probability. Both remain protected calculated fields.
+- The first LibreOffice PDF render exposed `Err:507` in formulas that used structured table references. Corrected the formulas to use direct Settings worksheet cell ranges and ordinary Deal cell references.
+- Re-rendered and inspected the combined A3 landscape PDF. The Deals page now displays without formula errors; the intake panel, register and implementation boundary remain visible. The combined review is seven A3 pages because it includes the complete Settings sheet plus Deals.
+- The combined workbook retains the full Settings table set and the 16-column `tblDeals` register, with 16 validations and dynamic named-list references.
+
+### Verification — GitHub Actions Run 256
+
+- [CRM Foundation Run 256](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49065770611) completed successfully on `crm-foundation`, commit `1aa491da793e2727f84223ee9183e0beea36246e`.
+- Python compilation passed; **333/333 unit tests passed**.
+- All individual review workbooks and the combined Settings + Deals workbook generated; LibreOffice PDF rendering and artifact upload passed.
+- The actual combined XLSX was inspected: Settings tables and defined names survived save/reload; formulas reference Settings cell ranges; Stage/Owner/Lost Reason dropdown validations point to the named lists; calculated cells remain locked.
+- The actual combined PDF was visually inspected after correcting the formula issue. This verifies LibreOffice rendering only. Excel Desktop/Web dropdown interaction and formula recalculation still need real Excel testing; WPS remains secondary and unverified.
+
+### Remaining integration boundary
+
+The Settings dropdowns are workbook-level convenience controls, not authorization or persistence. The central service must revalidate active options, Owner/workspace identity, Lead/Customer relationships, IDs and closure history. The workbook does not save Deals or immutable closure snapshots to the central database. The Settings table UI and dynamic dropdown formulas should be tested in Excel Desktop and Excel for the web before treating them as supported.
