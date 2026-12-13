@@ -325,3 +325,41 @@ The Settings dropdowns are workbook-level convenience controls, not authorizatio
 - Added unit tests for atomic rollback, immutable history, correction audit trail, idempotent retries, conflicting idempotency keys, stale-version rejection and two-connection concurrency.
 - Provider hosting, authenticated identity integration, authorization policies, production migrations and backups remain explicitly unimplemented pending a separate provider/deployment decision. The SQLite adapter proves the transaction contract only; it is not production persistence.
 
+## Historical closure persistence and final Reports integration — 13 December 2026
+
+### Persistence design and test adapter
+
+- Added `database/closure_attribution.sql` with logical tables for workspace-scoped Deals, append-only closure attribution history, append-only correction audit events and idempotent persistence commands.
+- Added `core/closure_persistence.py` with the `ClosureAttributionRepository` contract and a SQLite conformance adapter for local tests.
+- Deal closure writes the Deal outcome/date and first immutable Owner ID/Team ID snapshot in one transaction. The first snapshot is version 1.
+- Historical attribution correction appends a new snapshot version and an audit event containing the prior/corrected Owner and Team IDs, effective Actual Close Date, correction date, actor ID and reason. Previous snapshots and audit rows cannot be updated or deleted through the adapter.
+- Optimistic Deal/snapshot version checks prevent stale writes. Idempotency keys return the original result for an identical retry and reject reuse with a different payload. The repository exposes the latest snapshot per Deal separately from the full append-only history.
+- Tests cover atomic Deal+snapshot rollback, atomic correction+audit rollback, immutable history, corrected Deal owner display, latest-snapshot selection, idempotent retry, conflicting keys, stale versions and independent-connection concurrency.
+
+### Final two report integrations
+
+- Added `workbook/historical_sales_reports_integration.py` to connect Sales Performance and Sales Targets to a trusted feed containing the latest persisted closure snapshot per Deal.
+- Sales Performance aggregates Closed Won bookings by the historical Owner ID/Team ID pair, filtered by Actual Close Date and selected historical identities. It excludes unresolved attribution, missing/mismatched snapshots, invalid Deal values and every row sharing a duplicate Deal ID.
+- Sales Targets resolves the target owner/scope to a stable Owner ID or Team ID from Settings using the target period start date. Actuals use eligible Closed Won bookings and the latest snapshot; target-period validation and the existing pure target calculation remain authoritative.
+- Report filters do not change the calculated values written to the Sales Targets worksheet. Filters narrow the report output only.
+- Duplicate/blank Target IDs are excluded. Data-quality warnings and detail overflow counts are surfaced; report rows are not silently truncated.
+- Added `scripts/generate_historical_sales_reports_review.py` and included the final two reports in the CI PDF review artifact.
+
+### Full Reports audit and verification
+
+- All nine report sections have generated review outputs: Lead Pipeline & Conversion; Lead Source Performance; Customer Directory; Deals & Pipeline; Won/Lost Analysis; Sales Performance; Activities & Engagement; Tasks & Follow-ups; Sales Targets.
+- Reviewed the nine-section Reports scaffold PDF and the nine individual report pages across the staged integration review workbooks. Filters, KPI cards, detail tables, source notes, navigation and A3 landscape print layouts were visually inspected.
+- LibreOffice recalculation/filter checks passed for the four formula-driven report groups (Lead reports, Customer Directory, Deals/Won-Lost, Activities/Tasks). Sales Performance and Sales Targets passed their integration/unit tests and generated PDF review; their values are generated from the trusted snapshot feed rather than live Excel formulas.
+- GitHub Actions [Run 49097671388](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/runs/49097671388) completed successfully on `crm-foundation`.
+- Tested commit: `9a8a64c2997cb72cdeed1432cef704b9474dcc60`.
+- Python compilation passed; **442/442 unit tests passed**. All review workbook generation, LibreOffice report checks, PDF rendering and artifact upload steps passed.
+- `main` remains untouched.
+
+### Production and client-verification boundary
+
+- SQLite is only a local conformance/test adapter. It is not the approved multi-user production database and must not be deployed as the shared source of truth.
+- Production provider/hosting, authenticated actor context, workspace authorization, production migrations, backups/recovery and central API deployment remain pending a separately approved provider decision.
+- Sales Performance and Sales Targets are generated report snapshots. They are not a live database connection inside Excel; a trusted service must regenerate them after CRM changes.
+- The full nine-section audit was performed across the nine-section scaffold and staged report integration review workbooks, not as a single fully connected all-in-one operational workbook.
+- Excel Desktop and Excel for the web end-to-end testing remains outstanding. LibreOffice verification does not certify Excel behavior.
+
