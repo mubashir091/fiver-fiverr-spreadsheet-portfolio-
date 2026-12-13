@@ -81,6 +81,7 @@ jobs:
 
       - name: Install LibreOffice for PDF visual review
         run: |
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} + | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
 
