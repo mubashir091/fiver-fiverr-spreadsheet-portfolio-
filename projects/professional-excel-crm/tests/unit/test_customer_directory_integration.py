@@ -10,7 +10,7 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
         self.wb = Workbook()
         self.wb.remove(self.wb.active)
         self.customers = build_customers_sheet(self.wb, rows=12)
-        self.reports = build_reports_sheet(self.wb, detail_rows=8, report_keys=("customer_directory",))
+        self.reports = build_reports_sheet(self.wb, detail_rows=12, report_keys=("customer_directory",))
         self.result = connect_customer_directory(self.wb, customers_result=self.customers, reports_result=self.reports)
         self.ws = self.reports["worksheet"]
         self.start = self.reports["section_rows"]["customer_directory"]
@@ -28,10 +28,11 @@ class TestCustomerDirectoryIntegration(unittest.TestCase):
     def test_detail_table_extracts_matching_rows_and_eight_approved_fields(self):
         table = self.ws.tables[self.reports["report_tables"]["customer_directory"]]
         self.assertEqual(table.ref.split(":")[0], f"A{self.start+11}")
-        self.assertTrue(table.ref.endswith(f"H{self.start+19}"))
+        self.assertTrue(table.ref.endswith(f"H{self.start+23}"))
         for col in range(1, 9):
             self.assertTrue(str(self.ws.cell(self.start+12, col).value).startswith("=IFERROR("))
-        self.assertIn("AGGREGATE(15,6", self.ws.cell(self.start+12, 1).value)
+        self.assertTrue(self.ws.cell(self.start+12, 1).value.startswith("=IF(AND("))
+        self.assertIn("'Customers'!", self.ws.cell(self.start+12, 1).value)
         self.assertIn("INDEX('Customers'!", self.ws.cell(self.start+12, 1).value)
 
     def test_report_is_connected_to_approved_source_table(self):
