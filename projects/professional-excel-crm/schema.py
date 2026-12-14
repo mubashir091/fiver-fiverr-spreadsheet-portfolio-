@@ -90,6 +90,15 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
                                    when_values=("Individual",)),
         ),
     ),
+    "contacts": EntityDefinition(
+        key="contacts", sheet_name="Contacts", id_header="Contact ID",
+        id_prefix=ID_PREFIXES["contacts"], capacity=RECORD_CAPACITIES["contacts"],
+        columns=("Contact ID", "Customer ID", "First Name", "Last Name", "Job Title",
+                 "Email", "Phone", "Website"),
+        required_fields=("Contact ID", "Customer ID"),
+        at_least_one_groups=(("First Name", "Last Name"),),
+        system_managed_fields=("Contact ID",),
+    ),
     "deals": EntityDefinition(
         key="deals", sheet_name="Deals & Pipeline", id_header="Deal ID",
         id_prefix=ID_PREFIXES["deals"], capacity=RECORD_CAPACITIES["deals"],
@@ -121,12 +130,12 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         id_prefix=ID_PREFIXES["activities"], capacity=RECORD_CAPACITIES["activities"],
         columns=("Activity ID", "Activity Date", "Activity Time", "Activity Type", "Subject",
                  "Activity Details", "Activity Status", "Direction", "Outcome", "Lead ID", "Customer ID",
-                 "Deal ID", "Task ID", "Contact Person", "Activity Owner", "Duration (Minutes)",
+                 "Deal ID", "Task ID", "Contact ID", "Activity Owner", "Duration (Minutes)",
                  "Created Date", "Last Updated Date"),
         required_fields=("Activity ID", "Activity Date", "Activity Type", "Subject", "Activity Status",
                          "Created Date", "Last Updated Date"),
         system_managed_fields=("Activity ID", "Created Date", "Last Updated Date"),
-        at_least_one_groups=(("Lead ID", "Customer ID", "Deal ID"),),
+        at_least_one_groups=(("Lead ID", "Customer ID", "Deal ID", "Contact ID"),),
     ),
     "tasks": EntityDefinition(
         key="tasks", sheet_name="Follow-ups & Tasks", id_header="Task ID",
@@ -138,7 +147,6 @@ ENTITY_DEFINITIONS: Mapping[str, EntityDefinition] = {
         required_fields=("Task ID", "Task Title", "Task Type", "Task Status", "Priority",
                          "Created Date", "Last Updated Date"),
         system_managed_fields=("Task ID", "Created Date", "Last Updated Date", "Last Completed Date"),
-        multi_user_required_fields=("Assigned To",),
         conditional_requirements=(
             ConditionalRequirement("Task Type", at_least_one_fields=("Lead ID", "Customer ID", "Deal ID"),
                                    when_not_values=("Internal Action",)),
