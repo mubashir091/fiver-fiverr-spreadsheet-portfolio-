@@ -32,7 +32,7 @@ from core.imports import (
 )
 
 
-ENTITIES = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+ENTITIES = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
 
 def _reserve_in_separate_process(database_path):
     return SQLiteIDRegistry(database_path).reserve_id("leads")
@@ -40,6 +40,7 @@ def _reserve_in_separate_process(database_path):
 ID_HEADERS = {
     "leads": "Lead ID",
     "customers": "Customer ID",
+    "contacts": "Contact ID",
     "deals": "Deal ID",
     "activities": "Activity ID",
     "tasks": "Task ID",
