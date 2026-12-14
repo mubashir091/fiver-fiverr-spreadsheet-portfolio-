@@ -10,6 +10,7 @@ PROJECT_VERSION = "0.1.0"  # System-maintained workbook version source.
 RECORD_CAPACITIES = {
     "leads": 1_000,
     "customers": 1_000,
+    "contacts": 1_000,
     "deals": 2_000,
     "activities": 5_000,
     "tasks": 2_000,
@@ -24,6 +25,7 @@ CAPACITY_WARNING_RATIO = 0.80
 ID_PREFIXES = {
     "leads": "LEAD",
     "customers": "CUST",
+    "contacts": "CONT",
     "deals": "DEAL",
     "activities": "ACT",
     "tasks": "TASK",
