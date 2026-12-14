@@ -434,7 +434,7 @@ from core.imports import validate_import_batch
 
 class TestRecordEntryWorkflow(unittest.TestCase):
     def _context(self, records=None, issued_ids=None):
-        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        entities = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
         context = {"records": {key: [] for key in entities},
                    "issued_ids": {key: [] for key in entities}}
         if records:
