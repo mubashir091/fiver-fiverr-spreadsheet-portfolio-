@@ -69,11 +69,16 @@ class TestCRMConfigurationAndSchema(unittest.TestCase):
                             and r.at_least_one_fields == ("First Name", "Last Name")
                             for r in customers.conditional_requirements))
         self.assertIn(("Lead ID", "Customer ID"), deals.at_least_one_groups)
-        self.assertIn(("Lead ID", "Customer ID", "Deal ID"), activities.at_least_one_groups)
+        self.assertIn(("Lead ID", "Customer ID", "Deal ID", "Contact ID"), activities.at_least_one_groups)
         self.assertTrue(any(r.when_field == "Task Type" and r.when_not_values == ("Internal Action",)
                             and r.at_least_one_fields == ("Lead ID", "Customer ID", "Deal ID")
                             for r in tasks.conditional_requirements))
-        self.assertEqual(tasks.multi_user_required_fields, ("Assigned To",))
+        contacts = get_entity_definition("contacts")
+        self.assertEqual(contacts.columns, ("Contact ID", "Customer ID", "First Name", "Last Name",
+                                             "Job Title", "Email", "Phone", "Website"))
+        self.assertEqual(contacts.id_prefix, "CONT")
+        self.assertIn(("Lead ID", "Customer ID", "Deal ID", "Contact ID"), activities.at_least_one_groups)
+        self.assertEqual(tasks.multi_user_required_fields, ())
 
     def test_lead_lost_and_converted_fields_cannot_conflict(self):
         leads = get_entity_definition("leads")
@@ -185,7 +190,7 @@ class TestSharedRecordValidation(unittest.TestCase):
                 "Task Status": "To Do", "Priority": "High", "Created Date": "2026-01-01",
                 "Last Updated Date": "2026-01-01"}
         self.assertNotIn(("Assigned To", "required"), {(x.field, x.code) for x in validate_record("tasks", task)})
-        self.assertIn(("Assigned To", "required"), {(x.field, x.code) for x in validate_record("tasks", task, multi_user=True)})
+        self.assertNotIn(("Assigned To", "required"), {(x.field, x.code) for x in validate_record("tasks", task, multi_user=True)})
 
     def test_configured_dropdown_values_are_used(self):
         record = {"Lead ID": "LEAD-0001", "Date Added": "2026-01-01", "Lead Source": "Partner",
@@ -624,7 +629,7 @@ class TestMultiUserFailClosedDefaults(unittest.TestCase):
                 "Task Status": "To Do", "Priority": "High", "Created Date": "2026-05-01",
                 "Last Updated Date": "2026-05-01"}
         result = validate_record_entry("tasks", task)
-        self.assertIn(("Assigned To", "required"), {(issue.field, issue.code) for issue in result.errors})
+        self.assertNotIn(("Assigned To", "required"), {(issue.field, issue.code) for issue in result.errors})
 
     def test_record_entry_allows_unassigned_task_only_when_solo_mode_is_explicit(self):
         task = {"Task ID": "TASK-0201", "Task Title": "Internal admin", "Task Type": "Internal Action",
