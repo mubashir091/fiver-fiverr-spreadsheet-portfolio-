@@ -21,6 +21,7 @@ from config import ID_NUMBER_WIDTH, ID_PREFIXES
 _ID_HEADERS = {
     "leads": "Lead ID",
     "customers": "Customer ID",
+    "contacts": "Contact ID",
     "deals": "Deal ID",
     "activities": "Activity ID",
     "tasks": "Task ID",
@@ -420,7 +421,7 @@ class SQLiteIDRegistry:
         missing_entities = required_entities - set(records_by_entity)
         if missing_entities:
             raise ValueError(
-                "Bootstrap requires a complete snapshot of all six CRM entity tables; missing: "
+                f"Bootstrap requires a complete snapshot of all {len(required_entities)} CRM entity tables; missing: "
                 + ", ".join(sorted(missing_entities)) + "."
             )
         prepared: dict[str, list[tuple[str, int]]] = {}
