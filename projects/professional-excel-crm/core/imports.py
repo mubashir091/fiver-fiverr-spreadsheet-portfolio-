@@ -11,7 +11,7 @@ from typing import Any, Mapping, Sequence
 
 from core.validation import ValidationIssue, is_blank, validate_record
 from core.ids import SQLiteIDRegistry
-from schema import get_entity_definition
+from schema import ENTITY_DEFINITIONS, get_entity_definition
 
 
 @dataclass(frozen=True)
@@ -96,7 +96,7 @@ def _existing_records(context: Mapping[str, Any] | None) -> dict[str, list[Mappi
         return {}
     result: dict[str, list[Mapping[str, Any]]] = {}
     for entity_key, rows in source.items():
-        if entity_key not in {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}:
+        if entity_key not in ENTITY_DEFINITIONS:
             continue
         result[entity_key] = list(rows.values()) if isinstance(rows, Mapping) else list(rows or ())
     return result
@@ -108,7 +108,7 @@ def build_import_validation_context(
     registry: SQLiteIDRegistry,
 ) -> dict[str, Any]:
     """Build the required validator context from authoritative records and registry."""
-    required = {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}
+    required = set(ENTITY_DEFINITIONS)
     missing = required - set(existing_records)
     if missing:
         raise ValueError("Existing record snapshots are missing: " + ", ".join(sorted(missing)) + ".")
@@ -170,18 +170,18 @@ def validate_import_batch(
             raise TypeError(f"Staged rows for {entity_key!r} must be a sequence of record mappings.")
 
     existing = _existing_records(context)
-    required_entities = {"leads", "customers", "deals", "activities", "tasks", "sales_targets"}
+    required_entities = set(ENTITY_DEFINITIONS)
     record_source = context.get("records", {}) if isinstance(context, Mapping) else {}
     registry_source = context.get("issued_ids", {}) if isinstance(context, Mapping) else {}
     missing_records = required_entities - set(record_source) if isinstance(record_source, Mapping) else required_entities
     missing_registry = required_entities - set(registry_source) if isinstance(registry_source, Mapping) else required_entities
     if missing_records:
         batch_issues.append(ValidationIssue("Import Context", "incomplete_record_context",
-            "Existing record snapshots must be supplied for all six CRM entities; missing: "
+            "Existing record snapshots must be supplied for all CRM entities; missing: "
             + ", ".join(sorted(missing_records)) + "."))
     if missing_registry:
         batch_issues.append(ValidationIssue("Import Context", "incomplete_issued_registry",
-            "Issued-ID registry snapshots must be supplied for all six CRM entities; missing: "
+            "Issued-ID registry snapshots must be supplied for all CRM entities; missing: "
             + ", ".join(sorted(missing_registry)) + "."))
     if not isinstance(context, Mapping) or "import_batch_ids" not in context:
         batch_issues.append(ValidationIssue("Import Context", "missing_batch_history",
