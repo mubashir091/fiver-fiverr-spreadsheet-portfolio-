@@ -89,7 +89,7 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
     def test_target_create_reserves_validates_and_issues_fixed_id(self):
         record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
         self.assertEqual(record["Target ID"], "TGT-0001")
-        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        entities = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
         existing = {entity: [] for entity in entities}
         context = build_record_entry_validation_context(
             existing, self.registry, reserved_entity="sales_targets",
@@ -105,7 +105,7 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
 
     def test_target_create_requires_resolved_owner_identity(self):
         record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
-        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        entities = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
         context = build_record_entry_validation_context(
             {entity: [] for entity in entities}, self.registry,
             reserved_entity="sales_targets", reserved_record_id=record["Target ID"],
@@ -116,7 +116,7 @@ class TestSalesTargetPermanentIDs(unittest.TestCase):
 
     def test_target_owner_identity_type_must_match_target_scope(self):
         record = reserve_record_entry_id("sales_targets", self.valid_target(), self.registry)
-        entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        entities = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
         context = build_record_entry_validation_context(
             {entity: [] for entity in entities}, self.registry,
             reserved_entity="sales_targets", reserved_record_id=record["Target ID"],
@@ -154,7 +154,7 @@ class TestSalesTargetSettingsResolution(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.registry = SQLiteIDRegistry(Path(self.temp_dir.name) / "crm_ids.sqlite3")
-        self.entities = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+        self.entities = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
         self.owners = [
             OwnerIdentity("WS-1", "OWN-01", "Alex Morgan", "Active", "2025-01-01"),
             OwnerIdentity("WS-1", "OWN-02", "Inactive Owner", "Inactive", "2024-01-01", "2027-12-31"),
