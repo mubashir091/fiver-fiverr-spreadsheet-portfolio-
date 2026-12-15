@@ -32,6 +32,7 @@ class TestContactsCustomerRelationship(unittest.TestCase):
             self.workbook.defined_names["CustomerIDOptions"].attr_text,
             CUSTOMER_ID_OPTIONS_FORMULA,
         )
+        self.assertFalse(self.workbook.defined_names["CustomerIDOptions"].attr_text.startswith("="))
         rules = [
             rule for rule in self.contacts["worksheet"].data_validations.dataValidation
             if rule.type == "list" and rule.formula1 == "=CustomerIDOptions"
