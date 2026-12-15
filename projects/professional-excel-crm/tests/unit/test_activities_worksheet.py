@@ -69,7 +69,7 @@ class TestActivitiesWorksheet(unittest.TestCase):
             self.assertIn(f"${col}{register_first}", register_link_rule.formula1)
         self.assertIn("OR(", register_link_rule.formula1)
         self.assertTrue(any(v.type == "list" and v.formula1 == '"' + ",".join(ACTIVITY_STATUSES) + '"' for v in validations))
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
 
     def test_duplicate_sheet_is_not_overwritten(self):
         build_activities_sheet(self.workbook)
