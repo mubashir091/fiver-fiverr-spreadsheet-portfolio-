@@ -15,6 +15,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from template.design_system import PALETTE, solid_fill, style_note
 from template.workbook_templates import build_data_entry_template
+from workbook.id_validation import add_duplicate_id_controls
 
 HEADERS = (
     "Target ID", "Target Name", "Target Owner", "Target Scope", "Period Type",
@@ -24,6 +25,7 @@ HEADERS = (
     "Last Updated Date",
 )
 INPUT_COLUMNS = (
+    "Target ID", 
     "Target Name", "Target Owner", "Target Scope", "Period Type",
     "Period Start Date", "Period End Date", "Sales Target", "Won Deals Target",
 )
@@ -31,7 +33,7 @@ CALCULATED_COLUMNS = (
     "Actual Won Sales", "Actual Won Deals", "Sales Achievement %",
     "Remaining Sales Target", "Remaining Deals Target", "Target Status",
 )
-SYSTEM_COLUMNS = ("Target ID", "Last Updated Date")
+SYSTEM_COLUMNS = ("Last Updated Date",)
 REQUIRED_COLUMNS = (
     "Target Name", "Target Owner", "Target Scope", "Period Type",
     "Period Start Date", "Period End Date", "Sales Target",
@@ -95,6 +97,7 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
 
     first = result["first_data_row"]
     last = result["last_data_row"]
+    add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Sales Target")
     for row in range(first, last + 1):
         ws.cell(row, 6).number_format = "dd-mmm-yyyy"
         ws.cell(row, 7).number_format = "dd-mmm-yyyy"
@@ -129,9 +132,9 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
 
     # Calculated/system columns stay locked. Input columns remain editable.
     for row in range(first, last + 1):
-        for col in (1, 10, 11, 12, 13, 14, 15, 16):
+        for col in (10, 11, 12, 13, 14, 15, 16):
             ws.cell(row, col).protection = ws.cell(row, col).protection.copy(locked=True)
-        for col in range(2, 10):
+        for col in range(1, 10):
             ws.cell(row, col).protection = ws.cell(row, col).protection.copy(locked=False)
 
     ws["D4"] = "SYSTEM-MANAGED FIELD"
@@ -143,7 +146,7 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
     ws.protection.sheet = True
     ws.protection.autoFilter = False
     ws.protection.sort = False
-    ws.protection.selectUnlockedCells = False
+    ws.protection.selectUnlockedCells = True
 
     # Status colours are semantic and will become active when status calculations
     # are connected to the Deals/closure source in a later integration stage.
