@@ -106,6 +106,9 @@ class TestTasksWorksheet(unittest.TestCase):
         self.assertIn("does not allocate Task IDs", self.ws[self.result["note_row"]][0].value)
 
     def test_print_layout_and_conditional_formatting(self):
+        duplicate_rules = [rule for rule in self.ws.data_validations.dataValidation if rule.type == "custom" and "COUNTIF" in (rule.formula1 or "")]
+        self.assertEqual(len(duplicate_rules), 1)
+        self.assertTrue(any("COUNTIF" in rule.formula[0] for rules in self.ws.conditional_formatting._cf_rules.values() for rule in rules))
         self.assertEqual(self.ws.page_setup.orientation, "landscape")
         self.assertEqual(int(self.ws.page_setup.paperSize), 66)
         self.assertEqual(self.ws.page_setup.fitToWidth, 1)
@@ -121,7 +124,7 @@ class TestTasksWorksheet(unittest.TestCase):
         loaded = load_workbook(stream)
         ws = loaded["Follow-ups & Tasks"]
         self.assertEqual(ws.tables["tblTasks"].ref, "A20:R32")
-        self.assertEqual(len(ws.data_validations.dataValidation), 21)
+        self.assertEqual(len(ws.data_validations.dataValidation), 22)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A21")
         self.assertEqual(ws["K21"].number_format, "@")
