@@ -270,7 +270,8 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
 
     # The table remains a structured Excel Table. Input cells are editable;
     # calculated and system-managed columns are protected.
-    ws.protection.sheet = True
+    # Default to editable; users may optionally enable sheet protection in Excel.
+    ws.protection.sheet = False
     ws.protection.autoFilter = False
     ws.protection.sort = False
     ws.protection.selectUnlockedCells = True
