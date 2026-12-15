@@ -83,8 +83,8 @@ def connect_activities_to_contacts(
     last = activities_result["last_data_row"]
     contact_first = contacts_result["first_data_row"]
     contact_last = contacts_result["last_data_row"]
-    contact_ids = f'INDIRECT("' + f'"Contacts"!$A${contact_first}:$A${contact_last}' + '")'
-    contact_customers = f'INDIRECT("' + f'"Contacts"!$B${contact_first}:$B${contact_last}' + '")'
+    contact_ids = f'INDIRECT("\'Contacts\'!$A${contact_first}:$A${contact_last}")'
+    contact_customers = f'INDIRECT("\'Contacts\'!$B${contact_first}:$B${contact_last}")'
     register_range = f"N{first}:N{last}"
     _add_list_validation(activities_ws, register_range)
     _add_list_validation(activities_ws, quick["Contact ID"])

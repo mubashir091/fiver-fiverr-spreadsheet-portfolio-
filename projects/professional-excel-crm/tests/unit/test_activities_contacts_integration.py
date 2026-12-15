@@ -68,8 +68,12 @@ class TestActivitiesContactsIntegration(unittest.TestCase):
             if rule.type == "custom" and str(rule.sqref) == result["relationship_validation_range"]
         )
         self.assertIn("INDIRECT", validation.formula1)
+        self.assertIn("'Contacts'!$A$", validation.formula1)
+        self.assertIn("'Contacts'!$B$", validation.formula1)
         self.assertIn(f"$K{first}", validation.formula1)
         self.assertIn("INDIRECT", result["mismatch_formula"])
+        self.assertIn("'Contacts'!$A$", result["mismatch_formula"])
+        self.assertIn("'Contacts'!$B$", result["mismatch_formula"])
         self.assertTrue(any(
             "INDIRECT" in rule.formula[0]
             for rules in ws.conditional_formatting._cf_rules.values()
