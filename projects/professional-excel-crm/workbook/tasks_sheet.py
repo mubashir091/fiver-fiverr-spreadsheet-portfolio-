@@ -21,6 +21,7 @@ from template.design_system import (
     title_block,
 )
 from template.workbook_templates import build_data_entry_template
+from workbook.id_validation import add_duplicate_id_controls
 
 HEADERS = (
     "Task ID", "Task Title", "Task Details", "Task Type", "Task Status",
@@ -30,11 +31,12 @@ HEADERS = (
     "Last Updated Date",
 )
 INPUT_COLUMNS = (
+    "Task ID", 
     "Task Title", "Task Details", "Task Type", "Task Status", "Priority",
     "Due Date", "Due Time", "Assigned To", "Lead ID", "Customer ID",
     "Deal ID", "Completion Activity ID", "Completion Notes", "Reminder Date",
 )
-SYSTEM_COLUMNS = ("Task ID", "Created Date", "Last Completed Date", "Last Updated Date")
+SYSTEM_COLUMNS = ("Created Date", "Last Completed Date", "Last Updated Date")
 REQUIRED_COLUMNS = ("Task Title", "Task Type", "Task Status", "Priority")
 TASK_TYPES = (
     "Follow-up", "Call", "Email", "Meeting Preparation", "Send Proposal",
@@ -166,6 +168,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
         start_row=16,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Task")
     result["quick_entry_cells"] = quick_entry_cells
 
     for row in range(first, last + 1):
@@ -280,7 +283,7 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
     ws.protection.sheet = True
     ws.protection.autoFilter = False
     ws.protection.sort = False
-    ws.protection.selectUnlockedCells = False
+    ws.protection.selectUnlockedCells = True
 
     note_row = last + 3
     ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=len(HEADERS))
