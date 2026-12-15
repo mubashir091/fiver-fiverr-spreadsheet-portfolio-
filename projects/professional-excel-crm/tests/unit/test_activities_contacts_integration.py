@@ -50,6 +50,9 @@ class TestActivitiesContactsIntegration(unittest.TestCase):
         }
         self.assertEqual(ranges, set(result["validation_ranges"]))
         self.assertEqual(self.workbook.defined_names["ContactIDOptions"].attr_text, CONTACT_ID_OPTIONS_FORMULA)
+        self.assertFalse(self.workbook.defined_names["ContactIDOptions"].attr_text.startswith("="))
+        self.assertFalse(self.workbook.defined_names["ContactIDColumn"].attr_text.startswith("="))
+        self.assertFalse(self.workbook.defined_names["ContactCustomerIDColumn"].attr_text.startswith("="))
 
     def test_automatic_name_preview_is_formula_and_locked(self):
         self.connect()
