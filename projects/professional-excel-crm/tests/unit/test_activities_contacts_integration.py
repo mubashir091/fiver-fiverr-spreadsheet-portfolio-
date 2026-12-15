@@ -67,11 +67,11 @@ class TestActivitiesContactsIntegration(unittest.TestCase):
             rule for rule in ws.data_validations.dataValidation
             if rule.type == "custom" and str(rule.sqref) == result["relationship_validation_range"]
         )
-        self.assertIn("COUNTIFS(ContactIDColumn", validation.formula1)
+        self.assertIn("INDIRECT", validation.formula1)
         self.assertIn(f"$K{first}", validation.formula1)
-        self.assertIn("COUNTIFS(ContactIDColumn", result["mismatch_formula"])
+        self.assertIn("INDIRECT", result["mismatch_formula"])
         self.assertTrue(any(
-            "COUNTIFS(ContactIDColumn" in rule.formula[0]
+            "INDIRECT" in rule.formula[0]
             for rules in ws.conditional_formatting._cf_rules.values()
             for rule in rules
         ))

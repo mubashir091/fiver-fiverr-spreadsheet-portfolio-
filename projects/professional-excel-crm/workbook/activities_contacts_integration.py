@@ -81,14 +81,18 @@ def connect_activities_to_contacts(
 
     first = activities_result["first_data_row"]
     last = activities_result["last_data_row"]
+    contact_first = contacts_result["first_data_row"]
+    contact_last = contacts_result["last_data_row"]
+    contact_ids = f'INDIRECT("' + f'"Contacts"!$A${contact_first}:$A${contact_last}' + '")'
+    contact_customers = f'INDIRECT("' + f'"Contacts"!$B${contact_first}:$B${contact_last}' + '")'
     register_range = f"N{first}:N{last}"
     _add_list_validation(activities_ws, register_range)
     _add_list_validation(activities_ws, quick["Contact ID"])
 
     # A Contact is valid only when its Customer ID matches the Activity's Customer ID.
     register_match = (
-        f'=OR($N{first}="",COUNTIFS(ContactIDColumn,$N{first},'
-        f'ContactCustomerIDColumn,$K{first})>0)'
+        f'=OR($N{first}="",COUNTIFS({contact_ids},$N{first},'
+        f'{contact_customers},$K{first})>0)'
     )
     match_rule = DataValidation(type="custom", formula1=register_match, allow_blank=True)
     match_rule.errorStyle = "stop"
@@ -102,8 +106,8 @@ def connect_activities_to_contacts(
     match_rule.add(register_range)
 
     mismatch_formula = (
-        f'AND($N{first}<>"",COUNTIFS(ContactIDColumn,$N{first},'
-        f'ContactCustomerIDColumn,$K{first})=0)'
+        f'AND($N{first}<>"",COUNTIFS({contact_ids},$N{first},'
+        f'{contact_customers},$K{first})=0)'
     )
     activities_ws.conditional_formatting.add(
         register_range,
@@ -117,8 +121,8 @@ def connect_activities_to_contacts(
     contact_col, contact_row = quick["Contact ID"][0], int(quick["Contact ID"][1:])
     customer_col, customer_row = quick["Customer ID"][0], int(quick["Customer ID"][1:])
     quick_match_formula = (
-        f'=OR({contact_col}{contact_row}="",COUNTIFS(ContactIDColumn,'
-        f'{contact_col}{contact_row},ContactCustomerIDColumn,{customer_col}{customer_row})>0)'
+        f'=OR({contact_col}{contact_row}="",COUNTIFS({contact_ids},'
+        f'{contact_col}{contact_row},{contact_customers},{customer_col}{customer_row})>0)'
     )
     quick_match = DataValidation(type="custom", formula1=quick_match_formula, allow_blank=True)
     quick_match.errorStyle = "stop"
@@ -129,8 +133,8 @@ def connect_activities_to_contacts(
     quick_match.add(quick["Contact ID"])
 
     quick_mismatch_formula = (
-        f'AND({contact_col}{contact_row}<>"",COUNTIFS(ContactIDColumn,'
-        f'{contact_col}{contact_row},ContactCustomerIDColumn,{customer_col}{customer_row})=0)'
+        f'AND({contact_col}{contact_row}<>"",COUNTIFS({contact_ids},'
+        f'{contact_col}{contact_row},{contact_customers},{customer_col}{customer_row})=0)'
     )
     activities_ws.conditional_formatting.add(
         quick["Contact ID"],
