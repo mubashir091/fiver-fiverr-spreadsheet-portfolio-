@@ -246,17 +246,21 @@ class TestSharedRecordValidation(unittest.TestCase):
 
 
 class TestValidationIntegrity(unittest.TestCase):
-    def test_record_id_format_duplicate_and_registry_are_enforced(self):
+    def test_record_id_format_and_current_record_duplicates_are_enforced(self):
         context = {"records": {"leads": [{"Lead ID": "LEAD-0001"}]},
+                   # Historical IDs must not block reuse after a record is deleted.
                    "issued_ids": {"leads": ["LEAD-0001", "LEAD-0002"]}}
         invalid = validate_record("leads", {"Lead ID": "LEAD-1"}, context=context)
         self.assertIn(("Lead ID", "invalid_id"), {(x.field, x.code) for x in invalid})
         duplicate = validate_record("leads", {"Lead ID": "LEAD-0001"}, context=context)
         duplicate_codes = {(x.field, x.code) for x in duplicate}
         self.assertIn(("Lead ID", "duplicate_id"), duplicate_codes)
-        self.assertIn(("Lead ID", "already_issued_id"), duplicate_codes)
-        reused = validate_record("leads", {"Lead ID": "LEAD-0002"}, context=context)
-        self.assertIn(("Lead ID", "already_issued_id"), {(x.field, x.code) for x in reused})
+        self.assertNotIn(("Lead ID", "already_issued_id"), duplicate_codes)
+        reused_after_deletion = validate_record("leads", {"Lead ID": "LEAD-0002"}, context=context)
+        self.assertNotIn(("Lead ID", "duplicate_id"),
+                         {(x.field, x.code) for x in reused_after_deletion})
+        self.assertNotIn(("Lead ID", "already_issued_id"),
+                         {(x.field, x.code) for x in reused_after_deletion})
         update = validate_record("leads", {"Lead ID": "LEAD-0001"}, context=context, allow_existing_id=True)
         self.assertNotIn(("Lead ID", "duplicate_id"), {(x.field, x.code) for x in update})
 
@@ -525,15 +529,15 @@ class TestImportBatchWorkflow(unittest.TestCase):
         self.assertEqual(batch.rejected_count, 2)
         self.assertTrue(all("duplicate_id" in {x.code for x in item.errors} for item in batch.rows))
 
-    def test_existing_records_and_issued_registry_are_respected(self):
+    def test_import_rejects_current_duplicates_but_allows_deleted_ids_to_be_reused(self):
         context = self._context(records={"leads": [self._lead("LEAD-0103")]},
                                 issued_ids={"leads": ["LEAD-0103", "LEAD-0104"]})
         batch = validate_import_batch({"leads": [self._lead("LEAD-0103"), self._lead("LEAD-0104")]},
                                       batch_id="BATCH-003", context=context)
-        self.assertEqual(batch.rejected_count, 2)
+        self.assertEqual(batch.rejected_count, 1)
         codes = [{x.code for x in row.errors} for row in batch.rows]
         self.assertIn("duplicate_id", codes[0])
-        self.assertIn("already_issued_id", codes[1])
+        self.assertNotIn("already_issued_id", codes[1])
 
     def test_same_batch_relationships_are_resolved(self):
         lead = self._lead("LEAD-0105")

@@ -478,12 +478,9 @@ def validate_record(
             if same_id_rows and not allow_existing_id:
                 _add_issue(issues, ValidationIssue(definition.id_header, "duplicate_id",
                     f"{definition.id_header} {record_id} already exists."))
-            registry = context.get("issued_ids", {})
-            issued = registry.get(entity_key, ()) if isinstance(registry, Mapping) else ()
-            issued_values = {str(value).strip().casefold() for value in issued}
-            if current in issued_values and not (allow_existing_id and same_id_rows):
-                _add_issue(issues, ValidationIssue(definition.id_header, "already_issued_id",
-                    f"{definition.id_header} {record_id} has already been issued and cannot be reused."))
+            # IDs are unique among records that currently exist. Historical
+            # issuance is deliberately not consulted: a deleted record's ID
+            # may be reused under the approved workbook policy.
     if multi_user:
         issues.extend(validate_required_fields(record, definition.multi_user_required_fields))
 
