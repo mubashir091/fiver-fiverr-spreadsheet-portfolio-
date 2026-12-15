@@ -12,11 +12,11 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 
 RELATIONSHIP_LISTS = {
-    "LeadIDOptions": '=IFERROR(FILTER(tblLeads[Lead ID],tblLeads[Lead ID]<>""),"")',
-    "CustomerIDOptions": '=IFERROR(FILTER(tblCustomers[Customer ID],tblCustomers[Customer ID]<>""),"")',
-    "DealIDOptions": '=IFERROR(FILTER(tblDeals[Deal ID],tblDeals[Deal ID]<>""),"")',
-    "TaskIDOptions": '=IFERROR(FILTER(tblTasks[Task ID],tblTasks[Task ID]<>""),"")',
-    "ActivityIDOptions": '=IFERROR(FILTER(tblActivities[Activity ID],tblActivities[Activity ID]<>""),"")',
+    "LeadIDOptions": 'IFERROR(FILTER(tblLeads[Lead ID],tblLeads[Lead ID]<>""),"")',
+    "CustomerIDOptions": 'IFERROR(FILTER(tblCustomers[Customer ID],tblCustomers[Customer ID]<>""),"")',
+    "DealIDOptions": 'IFERROR(FILTER(tblDeals[Deal ID],tblDeals[Deal ID]<>""),"")',
+    "TaskIDOptions": 'IFERROR(FILTER(tblTasks[Task ID],tblTasks[Task ID]<>""),"")',
+    "ActivityIDOptions": 'IFERROR(FILTER(tblActivities[Activity ID],tblActivities[Activity ID]<>""),"")',
 }
 
 
