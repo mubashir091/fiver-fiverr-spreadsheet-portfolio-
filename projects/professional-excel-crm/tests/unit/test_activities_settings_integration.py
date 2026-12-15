@@ -34,6 +34,7 @@ class TestActivitiesSettingsIntegration(unittest.TestCase):
         })
         for name, formula in LIST_BINDINGS.items():
             self.assertEqual(self.workbook.defined_names[name].attr_text, formula)
+            self.assertFalse(self.workbook.defined_names[name].attr_text.startswith("="))
 
     def test_register_and_quick_entry_receive_live_dropdowns(self):
         self.connect()
