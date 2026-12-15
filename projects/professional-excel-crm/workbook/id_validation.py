@@ -29,7 +29,7 @@ def add_duplicate_id_controls(
 
     cell_range = f"{column_letter}{first_row}:{column_letter}{last_row}"
     first_cell = f"{column_letter}{first_row}"
-    full_range = f"$${column_letter}$${first_row}:$${column_letter}$${last_row}"
+    full_range = f"${column_letter}${first_row}:${column_letter}${last_row}"
     unique_formula = f'=OR({first_cell}="",COUNTIF({full_range},{first_cell})=1)'
 
     validation = DataValidation(type="custom", formula1=unique_formula, allow_blank=True)
