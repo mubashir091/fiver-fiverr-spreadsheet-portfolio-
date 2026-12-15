@@ -43,6 +43,9 @@ class TestActivitiesWorksheet(unittest.TestCase):
         ws = result["worksheet"]
         validations = ws.data_validations.dataValidation
         self.assertGreaterEqual(len(validations), 12)
+        duplicate_rules = [rule for rule in validations if rule.type == "custom" and "COUNTIF" in (rule.formula1 or "")]
+        self.assertEqual(len(duplicate_rules), 1)
+        self.assertTrue(any("COUNTIF" in rule.formula[0] for rules in ws.conditional_formatting._cf_rules.values() for rule in rules))
         self.assertTrue(any(v.type == "custom" and "OR(" in v.formula1 for v in validations))
         quick = result["quick_entry_cells"]
         quick_link_ranges = {quick[field] for field in ("Lead ID", "Customer ID", "Deal ID", "Task ID")}
