@@ -71,7 +71,10 @@ class TestCustomersWorksheet(unittest.TestCase):
 
     def test_validation_covers_dates_types_status_and_conditional_identity(self):
         validations = self.ws.data_validations.dataValidation
-        self.assertEqual(len(validations), 9)
+        self.assertEqual(len(validations), 10)
+        duplicate_rules = [rule for rule in validations if rule.type == "custom" and "COUNTIF" in (rule.formula1 or "")]
+        self.assertEqual(len(duplicate_rules), 1)
+        self.assertTrue(any("COUNTIF" in rule.formula[0] for rules in self.ws.conditional_formatting._cf_rules.values() for rule in rules))
         observed = {(item.type, str(item.sqref)) for item in validations}
         self.assertIn(("date", "B14:B25"), observed)
         self.assertIn(("list", "H14:H25"), observed)
@@ -100,7 +103,7 @@ class TestCustomersWorksheet(unittest.TestCase):
         ws = loaded["Customers"]
         self.assertIn("tblCustomers", ws.tables)
         self.assertEqual(ws.tables["tblCustomers"].ref, "A13:R25")
-        self.assertEqual(len(ws.data_validations.dataValidation), 9)
+        self.assertEqual(len(ws.data_validations.dataValidation), 10)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A14")
         self.assertEqual(ws["J14"].number_format, "@")
