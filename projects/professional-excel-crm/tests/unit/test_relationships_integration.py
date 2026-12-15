@@ -120,7 +120,7 @@ class TestRelationshipDropdownIntegration(unittest.TestCase):
         self.assertEqual(loaded.defined_names["LeadIDOptions"].attr_text, RELATIONSHIP_LISTS["LeadIDOptions"])
         activity_rules = loaded["Activities"].data_validations.dataValidation
         task_rules = loaded["Follow-ups & Tasks"].data_validations.dataValidation
-        self.assertTrue(any(v.formula1 == "=TaskIDOptions" and str(v.sqref) == "M19:M23" for v in activity_rules))
+        self.assertTrue(any(v.formula1 == "=TaskIDOptions" and str(v.sqref) == "M21:M25" for v in activity_rules))
         self.assertTrue(any(v.formula1 == "=ActivityIDOptions" and str(v.sqref) == "N21:N25" for v in task_rules))
 
 

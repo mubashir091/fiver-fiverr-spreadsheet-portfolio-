@@ -19,13 +19,15 @@ class TestActivitiesWorksheet(unittest.TestCase):
         result = build_activities_sheet(self.workbook, rows=12)
         ws = result["worksheet"]
         self.assertEqual(ws.title, "Activities")
-        self.assertEqual(tuple(ws.cell(18, col).value for col in range(1, 19)), HEADERS)
+        self.assertEqual(tuple(ws.cell(20, col).value for col in range(1, 19)), HEADERS)
         self.assertEqual(result["table_name"], "tblActivities")
-        self.assertEqual(ws.tables["tblActivities"].ref, "A18:R30")
-        self.assertEqual(result["first_data_row"], 19)
-        self.assertEqual(result["last_data_row"], 30)
+        self.assertEqual(ws.tables["tblActivities"].ref, "A20:R32")
+        self.assertEqual(result["first_data_row"], 21)
+        self.assertEqual(result["last_data_row"], 32)
         self.assertIn("Activity Date", result["quick_entry_cells"])
         self.assertIn("Activity Owner", result["quick_entry_cells"])
+        self.assertIn("Contact ID", result["quick_entry_cells"])
+        self.assertIn("Contact Name (auto)", result["quick_entry_cells"])
 
     def test_system_fields_are_locked_and_entry_fields_are_editable(self):
         result = build_activities_sheet(self.workbook, rows=2)
