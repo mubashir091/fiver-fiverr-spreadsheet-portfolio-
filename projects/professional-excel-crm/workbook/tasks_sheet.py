@@ -280,7 +280,8 @@ def build_tasks_sheet(workbook: Workbook, *, rows: int = 25):
         FormulaRule(formula=[f'F{first}="High"'], fill=solid_fill(PALETTE["danger"])),
     )
 
-    ws.protection.sheet = True
+    # Default to editable; users may optionally enable sheet protection in Excel.
+    ws.protection.sheet = False
     ws.protection.autoFilter = False
     ws.protection.sort = False
     ws.protection.selectUnlockedCells = True
