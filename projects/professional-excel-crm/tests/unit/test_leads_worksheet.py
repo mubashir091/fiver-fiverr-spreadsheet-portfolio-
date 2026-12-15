@@ -67,7 +67,7 @@ class TestLeadsWorksheet(unittest.TestCase):
             self.assertFalse(self.ws.cell(first, header_to_col[name]).protection.locked, name)
         for name in CALCULATED_COLUMNS + SYSTEM_COLUMNS:
             self.assertTrue(self.ws.cell(first, header_to_col[name]).protection.locked, name)
-        self.assertTrue(self.ws.protection.sheet)
+        self.assertFalse(self.ws.protection.sheet)
         self.assertFalse(self.ws.protection.autoFilter)
         self.assertFalse(self.ws.protection.sort)
 
@@ -104,7 +104,7 @@ class TestLeadsWorksheet(unittest.TestCase):
         self.assertIn("tblLeads", ws.tables)
         self.assertEqual(ws.tables["tblLeads"].ref, "A13:U25")
         self.assertEqual(len(ws.data_validations.dataValidation), 15)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A14")
         self.assertEqual(ws["H14"].number_format, "@")
         self.assertEqual(ws["N14"].number_format, '#,##0.00;[Red](#,##0.00);-')
