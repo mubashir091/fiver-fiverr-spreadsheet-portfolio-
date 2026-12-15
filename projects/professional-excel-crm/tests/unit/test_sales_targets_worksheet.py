@@ -41,15 +41,19 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         first = self.result["first_data_row"]
         for col in range(2, 10):
             self.assertFalse(self.ws.cell(first, col).protection.locked)
-        for col in (1, 10, 11, 12, 13, 14, 15, 16):
+        for col in (10, 11, 12, 13, 14, 15, 16):
             self.assertTrue(self.ws.cell(first, col).protection.locked)
+        self.assertFalse(self.ws.cell(first, 1).protection.locked)
         self.assertTrue(self.ws.protection.sheet)
         self.assertFalse(self.ws.protection.autoFilter)
         self.assertFalse(self.ws.protection.sort)
 
     def test_validation_covers_scope_period_dates_and_positive_targets(self):
         validations = self.ws.data_validations.dataValidation
-        self.assertEqual(len(validations), 7)
+        self.assertEqual(len(validations), 8)
+        duplicate_rules = [rule for rule in validations if rule.type == "custom" and "COUNTIF" in (rule.formula1 or "")]
+        self.assertEqual(len(duplicate_rules), 1)
+        self.assertTrue(any("COUNTIF" in rule.formula[0] for rules in self.ws.conditional_formatting._cf_rules.values() for rule in rules))
         observed = {(item.type, str(item.sqref)) for item in validations}
         self.assertIn(("textLength", "B6:C17"), observed)
         self.assertIn(("list", "D6:D17"), observed)
@@ -83,7 +87,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         loaded = load_workbook(stream)
         ws = loaded["Sales Targets"]
         self.assertIn("tblSalesTargets", ws.tables)
-        self.assertEqual(len(ws.data_validations.dataValidation), 7)
+        self.assertEqual(len(ws.data_validations.dataValidation), 8)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws["H6"].number_format, '#,##0.00;[Red](#,##0.00);-')
         self.assertEqual(ws["L6"].number_format, "0.0%")
