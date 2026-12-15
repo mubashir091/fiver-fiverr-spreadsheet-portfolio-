@@ -24,6 +24,7 @@ from template.design_system import (
     title_block,
 )
 from template.workbook_templates import build_data_entry_template
+from workbook.id_validation import add_duplicate_id_controls
 
 HEADERS = (
     "Deal ID", "Deal Name", "Deal Description", "Lead ID", "Customer ID",
@@ -32,12 +33,13 @@ HEADERS = (
     "Actual Close Date", "Lost Reason", "Next Step", "Last Updated Date",
 )
 INPUT_COLUMNS = (
+    "Deal ID", 
     "Deal Name", "Deal Description", "Lead ID", "Customer ID", "Date Created",
     "Deal Owner", "Deal Stage", "Deal Value", "Expected Close Date",
     "Actual Close Date", "Lost Reason", "Next Step",
 )
 CALCULATED_COLUMNS = ("Stage Probability", "Weighted Forecast Value")
-SYSTEM_COLUMNS = ("Deal ID", "Last Updated Date")
+SYSTEM_COLUMNS = ("Last Updated Date",)
 REQUIRED_COLUMNS = ("Deal Name", "Date Created", "Deal Stage", "Deal Value")
 STAGE_OPTIONS = (
     "Discovery", "Qualified", "Proposal", "Negotiation", "Closed Won", "Closed Lost",
@@ -155,12 +157,13 @@ def build_deals_sheet(workbook: Workbook, *, rows: int = 25):
         table_name="tblDeals",
         instructions=(
             "Cream = editable input; blue = calculated from Settings; grey = system-managed. "
-            "Deal ID is assigned by the controlled CRM service."
+            "Deal ID is editable; duplicate current IDs are flagged."
         ),
         column_widths=COLUMN_WIDTHS,
         start_row=9,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Deal")
     legend_row = result["header_row"] - 1
     for cell_range in (
         f"A{legend_row}:C{legend_row}",
@@ -268,7 +271,7 @@ def build_deals_sheet(workbook: Workbook, *, rows: int = 25):
     ws.protection.sheet = True
     ws.protection.autoFilter = False
     ws.protection.sort = False
-    ws.protection.selectUnlockedCells = False
+    ws.protection.selectUnlockedCells = True
 
     note_row = last + 3
     ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=len(HEADERS))
