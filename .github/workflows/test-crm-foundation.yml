@@ -64,6 +64,9 @@ jobs:
       - name: Generate Contacts worksheet review workbook
         run: python scripts/generate_contacts_review.py
 
+      - name: Generate Contacts and Customers relationship review workbook
+        run: python scripts/generate_contacts_customers_review.py
+
       - name: Generate Deals and Pipeline worksheet review workbook
         run: python scripts/generate_deals_pipeline_review.py
 
@@ -126,6 +129,7 @@ jobs:
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Leads_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customers_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Contacts_Review.xlsx
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Contacts_Customers_Relationship_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Pipeline_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Tasks_Review.xlsx
@@ -143,6 +147,7 @@ jobs:
           test -s review-output/CRM_Leads_Review.pdf
           test -s review-output/CRM_Customers_Review.pdf
           test -s review-output/CRM_Contacts_Review.pdf
+          test -s review-output/CRM_Contacts_Customers_Relationship_Review.pdf
           test -s review-output/CRM_Deals_Pipeline_Review.pdf
           test -s review-output/CRM_Activities_Review.pdf
           test -s review-output/CRM_Tasks_Review.pdf
@@ -171,6 +176,8 @@ jobs:
             projects/professional-excel-crm/review-output/CRM_Customers_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Contacts_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Contacts_Review.pdf
+            projects/professional-excel-crm/review-output/CRM_Contacts_Customers_Relationship_Review.xlsx
+            projects/professional-excel-crm/review-output/CRM_Contacts_Customers_Relationship_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Activities_Review.xlsx
