@@ -24,6 +24,7 @@ from template.design_system import (
     title_block,
 )
 from template.workbook_templates import build_data_entry_template
+from workbook.id_validation import add_duplicate_id_controls
 
 HEADERS = (
     "Lead ID", "Date Added", "First Name", "Last Name", "Job Title", "Company",
@@ -33,12 +34,13 @@ HEADERS = (
     "Last Updated Date",
 )
 INPUT_COLUMNS = (
+    "Lead ID", 
     "Date Added", "First Name", "Last Name", "Job Title", "Company", "Email",
     "Phone", "Website", "Lead Source", "Lead Owner", "Status", "Priority",
     "Estimated Value", "Qualification Notes", "Lost Reason",
 )
 CALCULATED_COLUMNS = ("Last Contact Date", "Next Follow-up Date")
-SYSTEM_COLUMNS = ("Lead ID", "Customer ID", "Conversion Date", "Last Updated Date")
+SYSTEM_COLUMNS = ("Customer ID", "Conversion Date", "Last Updated Date")
 REQUIRED_COLUMNS = ("Date Added", "Lead Source", "Status", "Priority")
 SOURCE_OPTIONS = ("Website", "Referral", "Social Media", "Email", "Phone", "Event", "Other")
 STATUS_OPTIONS = ("New", "Contacted", "Qualified", "Unqualified", "Converted", "Lost")
@@ -160,12 +162,13 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
         table_name="tblLeads",
         instructions=(
             "Cream = editable input; blue = calculated from Activities/Tasks; grey = system-managed. "
-            "Lead ID and conversion fields are assigned only by controlled CRM workflows."
+            "Lead ID is editable; duplicate current IDs are flagged."
         ),
         column_widths=COLUMN_WIDTHS,
         start_row=9,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Lead")
     legend_row = result["header_row"] - 1
     for cell_range in (
         f"A{legend_row}:C{legend_row}",
@@ -270,7 +273,7 @@ def build_leads_sheet(workbook: Workbook, *, rows: int = 25):
     ws.protection.sheet = True
     ws.protection.autoFilter = False
     ws.protection.sort = False
-    ws.protection.selectUnlockedCells = False
+    ws.protection.selectUnlockedCells = True
 
     note_row = last + 3
     ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=len(HEADERS))
