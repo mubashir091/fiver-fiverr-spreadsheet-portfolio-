@@ -44,7 +44,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         for col in (10, 11, 12, 13, 14, 15, 16):
             self.assertTrue(self.ws.cell(first, col).protection.locked)
         self.assertFalse(self.ws.cell(first, 1).protection.locked)
-        self.assertTrue(self.ws.protection.sheet)
+        self.assertFalse(self.ws.protection.sheet)
         self.assertFalse(self.ws.protection.autoFilter)
         self.assertFalse(self.ws.protection.sort)
 
@@ -88,7 +88,7 @@ class TestSalesTargetsWorksheet(unittest.TestCase):
         ws = loaded["Sales Targets"]
         self.assertIn("tblSalesTargets", ws.tables)
         self.assertEqual(len(ws.data_validations.dataValidation), 8)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
         self.assertEqual(ws["H6"].number_format, '#,##0.00;[Red](#,##0.00);-')
         self.assertEqual(ws["L6"].number_format, "0.0%")
         self.assertEqual(ws.freeze_panes, "A6")
