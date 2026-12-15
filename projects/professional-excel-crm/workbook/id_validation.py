@@ -2,9 +2,8 @@
 
 from openpyxl.comments import Comment
 from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
-
-from template.design_system import PALETTE, solid_fill
 
 
 def add_duplicate_id_controls(
@@ -21,6 +20,10 @@ def add_duplicate_id_controls(
     Excel data validation can be bypassed by some paste operations. Conditional
     formatting is therefore the persistent detection layer for duplicate values
     in the current register range.
+
+    Use explicit opaque ARGB colors for the conditional-formatting differential
+    style. The shared design helper emitted a transparent alpha channel here,
+    which did not reliably highlight both matching IDs in the styled CRM table.
     """
     if first_row < 1 or last_row < first_row:
         raise ValueError("A valid ID data range is required.")
@@ -50,9 +53,15 @@ def add_duplicate_id_controls(
     validation.add(cell_range)
 
     duplicate_formula = f'AND({first_cell}<>"",COUNTIF({full_range},{first_cell})>1)'
+    duplicate_fill = PatternFill(fill_type="solid", fgColor="FFFFC7CE")
+    duplicate_font = Font(color="FF9C0006")
     worksheet.conditional_formatting.add(
         cell_range,
-        FormulaRule(formula=[duplicate_formula], fill=solid_fill(PALETTE["danger"])),
+        FormulaRule(
+            formula=[duplicate_formula],
+            fill=duplicate_fill,
+            font=duplicate_font,
+        ),
     )
     worksheet.cell(header_row, ord(column_letter.upper()) - 64).comment = Comment(
         f"{entity_name} IDs are editable. Each ID must be unique among records "
