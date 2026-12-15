@@ -10,7 +10,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 
 CUSTOMER_ID_OPTIONS_FORMULA = (
-    '=IFERROR(FILTER(tblCustomers[Customer ID],tblCustomers[Customer ID]<>""),"")'
+    'IFERROR(FILTER(tblCustomers[Customer ID],tblCustomers[Customer ID]<>""),"")'
 )
 
 
