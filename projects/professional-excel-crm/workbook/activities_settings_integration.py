@@ -11,11 +11,11 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 
 LIST_BINDINGS = {
-    "ActivityTypeOptions": '=IFERROR(FILTER(tblActivityTypes[Display Name],tblActivityTypes[Active]="Yes"),"")',
-    "ActivityStatusOptions": '=IFERROR(FILTER(tblActivityStatuses[Display Label],tblActivityStatuses[Active]="Yes"),"")',
-    "ActivityDirectionOptions": '=IFERROR(FILTER(tblActivityDirections[Display Label],tblActivityDirections[Active]="Yes"),"")',
-    "ActivityOutcomeOptions": '=IFERROR(FILTER(tblActivityOutcomes[Display Label],tblActivityOutcomes[Active]="Yes"),"")',
-    "ActivityOwnerOptions": '=IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
+    "ActivityTypeOptions": 'IFERROR(FILTER(tblActivityTypes[Display Name],tblActivityTypes[Active]="Yes"),"")',
+    "ActivityStatusOptions": 'IFERROR(FILTER(tblActivityStatuses[Display Label],tblActivityStatuses[Active]="Yes"),"")',
+    "ActivityDirectionOptions": 'IFERROR(FILTER(tblActivityDirections[Display Label],tblActivityDirections[Active]="Yes"),"")',
+    "ActivityOutcomeOptions": 'IFERROR(FILTER(tblActivityOutcomes[Display Label],tblActivityOutcomes[Active]="Yes"),"")',
+    "ActivityOwnerOptions": 'IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
 }
 
 
