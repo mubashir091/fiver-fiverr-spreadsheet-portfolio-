@@ -39,6 +39,7 @@ class TestRelationshipDropdownIntegration(unittest.TestCase):
         self.assertEqual(set(result["defined_names"]), set(RELATIONSHIP_LISTS))
         for name, formula in RELATIONSHIP_LISTS.items():
             self.assertEqual(self.workbook.defined_names[name].attr_text, formula)
+            self.assertFalse(self.workbook.defined_names[name].attr_text.startswith("="))
         self.assertEqual(result["relationship_validation_count"], 16)
 
     def test_activities_register_and_quick_entry_get_four_link_dropdowns(self):
