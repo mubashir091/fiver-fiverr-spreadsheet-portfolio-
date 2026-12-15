@@ -12,9 +12,9 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 
 LIST_BINDINGS = {
-    "DealStageOptions": '=IFERROR(FILTER(tblDealStages[Stage Name],tblDealStages[Active]="Yes"),"")',
-    "DealOwnerOptions": '=IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
-    "DealLostReasonOptions": '=IFERROR(FILTER(tblDealLostReasons[Display Label],tblDealLostReasons[Active]="Yes"),"")',
+    "DealStageOptions": 'IFERROR(FILTER(tblDealStages[Stage Name],tblDealStages[Active]="Yes"),"")',
+    "DealOwnerOptions": 'IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
+    "DealLostReasonOptions": 'IFERROR(FILTER(tblDealLostReasons[Display Label],tblDealLostReasons[Active]="Yes"),"")',
 }
 
 
