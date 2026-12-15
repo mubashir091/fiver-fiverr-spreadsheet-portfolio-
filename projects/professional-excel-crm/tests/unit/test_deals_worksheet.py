@@ -72,7 +72,10 @@ class TestDealsWorksheet(unittest.TestCase):
 
     def test_validations_cover_required_fields_relationship_and_closure_states(self):
         validations = self.ws.data_validations.dataValidation
-        self.assertEqual(len(validations), 14)
+        self.assertEqual(len(validations), 15)
+        duplicate_rules = [rule for rule in validations if rule.type == "custom" and "COUNTIF" in (rule.formula1 or "")]
+        self.assertEqual(len(duplicate_rules), 1)
+        self.assertTrue(any("COUNTIF" in rule.formula[0] for rules in self.ws.conditional_formatting._cf_rules.values() for rule in rules))
         observed = {(item.type, str(item.sqref)) for item in validations}
         self.assertIn(("textLength", "B14:B25"), observed)
         self.assertIn(("date", "F14:F25"), observed)
@@ -109,7 +112,7 @@ class TestDealsWorksheet(unittest.TestCase):
         ws = loaded["Deals & Pipeline"]
         self.assertIn("tblDeals", ws.tables)
         self.assertEqual(ws.tables["tblDeals"].ref, "A13:P25")
-        self.assertEqual(len(ws.data_validations.dataValidation), 14)
+        self.assertEqual(len(ws.data_validations.dataValidation), 15)
         self.assertTrue(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A14")
         self.assertEqual(ws["D14"].number_format, "@")
