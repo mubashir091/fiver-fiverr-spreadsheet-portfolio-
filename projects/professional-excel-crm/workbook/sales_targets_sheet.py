@@ -143,7 +143,8 @@ def build_sales_targets_sheet(workbook: Workbook, *, rows: int = 25):
 
     # The worksheet is protected only to guard system/calculated fields.
     # Filtering and sorting remain allowed.
-    ws.protection.sheet = True
+    # Default to editable; users may optionally enable sheet protection in Excel.
+    ws.protection.sheet = False
     ws.protection.autoFilter = False
     ws.protection.sort = False
     ws.protection.selectUnlockedCells = True
