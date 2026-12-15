@@ -1,6 +1,8 @@
 """Generate a sample-data workbook to review Activities → Contacts integration."""
 from datetime import date, time
 from pathlib import Path
+from zipfile import ZipFile
+from xml.etree import ElementTree as ET
 import sys
 
 from openpyxl import Workbook
@@ -15,6 +17,38 @@ from workbook.contacts_relationships_integration import connect_contacts_to_cust
 from workbook.contacts_sheet import build_contacts_sheet  # noqa: E402
 from workbook.customers_sheet import build_customers_sheet  # noqa: E402
 from workbook.settings_sheet import build_settings_sheet  # noqa: E402
+
+
+def normalize_and_verify_defined_names(workbook: Workbook, target: Path) -> None:
+    """Remove invalid leading '=' characters and verify the saved OOXML names."""
+    for defined_name in workbook.defined_names.values():
+        if defined_name.attr_text and defined_name.attr_text.startswith("="):
+            defined_name.attr_text = defined_name.attr_text[1:]
+
+    normalize_and_verify_defined_names(workbook, target)
+
+    namespace = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    with ZipFile(target) as archive:
+        root = ET.fromstring(archive.read("xl/workbook.xml"))
+    names = root.findall(".//x:definedName", namespace)
+    invalid = [
+        node.attrib.get("name", "(unnamed)")
+        for node in names
+        if (node.text or "").startswith("=")
+    ]
+    if invalid:
+        raise RuntimeError(
+            "Invalid defined-name formulas still begin with '=': " + ", ".join(invalid)
+        )
+    required = {
+        "CustomerIDOptions", "ActivityTypeOptions", "ActivityStatusOptions",
+        "ActivityDirectionOptions", "ActivityOutcomeOptions", "ActivityOwnerOptions",
+        "ContactIDOptions", "ContactIDColumn", "ContactCustomerIDColumn",
+    }
+    present = {node.attrib.get("name") for node in names}
+    missing = sorted(required - present)
+    if missing:
+        raise RuntimeError("Required CRM defined names are missing: " + ", ".join(missing))
 
 
 def main() -> None:
