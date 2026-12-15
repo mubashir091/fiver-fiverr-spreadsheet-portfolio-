@@ -19,6 +19,7 @@ from template.design_system import (
     title_block,
 )
 from template.workbook_templates import build_data_entry_template
+from workbook.id_validation import add_duplicate_id_controls
 
 HEADERS = (
     "Activity ID", "Activity Date", "Activity Time", "Activity Type", "Subject",
@@ -27,12 +28,13 @@ HEADERS = (
     "Duration (Minutes)", "Created Date", "Last Updated Date",
 )
 INPUT_COLUMNS = (
+    "Activity ID", 
     "Activity Date", "Activity Time", "Activity Type", "Subject",
     "Activity Details", "Activity Status", "Direction", "Outcome", "Lead ID",
     "Customer ID", "Deal ID", "Task ID", "Contact Person", "Activity Owner",
     "Duration (Minutes)",
 )
-SYSTEM_COLUMNS = ("Activity ID", "Created Date", "Last Updated Date")
+SYSTEM_COLUMNS = ("Created Date", "Last Updated Date")
 REQUIRED_COLUMNS = ("Activity Date", "Activity Type", "Subject", "Activity Status")
 ACTIVITY_TYPES = (
     "Call", "Email", "Meeting", "Demo", "Proposal Sent", "Customer Visit",
@@ -161,6 +163,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
         start_row=14,
     )
     first, last = result["first_data_row"], result["last_data_row"]
+    add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Activity")
     result["quick_entry_cells"] = quick_entry_cells
 
     for row in range(first, last + 1):
@@ -249,7 +252,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     ws.protection.sheet = True
     ws.protection.autoFilter = False
     ws.protection.sort = False
-    ws.protection.selectUnlockedCells = False
+    ws.protection.selectUnlockedCells = True
 
     note_row = last + 3
     ws.merge_cells(start_row=note_row, start_column=1, end_row=note_row, end_column=len(HEADERS))
