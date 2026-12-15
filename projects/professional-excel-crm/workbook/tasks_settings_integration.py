@@ -11,10 +11,10 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 
 LIST_BINDINGS = {
-    "TaskTypeOptions": '=IFERROR(FILTER(tblTaskTypes[Display Name],tblTaskTypes[Active]="Yes"),"")',
-    "TaskStatusOptions": '=IFERROR(FILTER(tblTaskStatuses[Display Label],tblTaskStatuses[Active]="Yes"),"")',
-    "TaskPriorityOptions": '=IFERROR(FILTER(tblTaskPriorities[Display Label],tblTaskPriorities[Active]="Yes"),"")',
-    "TaskOwnerOptions": '=IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
+    "TaskTypeOptions": 'IFERROR(FILTER(tblTaskTypes[Display Name],tblTaskTypes[Active]="Yes"),"")',
+    "TaskStatusOptions": 'IFERROR(FILTER(tblTaskStatuses[Display Label],tblTaskStatuses[Active]="Yes"),"")',
+    "TaskPriorityOptions": 'IFERROR(FILTER(tblTaskPriorities[Display Label],tblTaskPriorities[Active]="Yes"),"")',
+    "TaskOwnerOptions": 'IFERROR(FILTER(tblOwners[Owner Name],tblOwners[Active Status]="Active"),"")',
 }
 
 
