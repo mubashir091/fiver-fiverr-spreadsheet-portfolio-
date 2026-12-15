@@ -14,10 +14,10 @@ from template.design_system import style_formula_cell
 
 
 CONTACT_ID_OPTIONS_FORMULA = (
-    '=IFERROR(FILTER(tblContacts[Contact ID],tblContacts[Contact ID]<>""),"")'
+    'IFERROR(FILTER(tblContacts[Contact ID],tblContacts[Contact ID]<>""),"")'
 )
-CONTACT_ID_COLUMN_FORMULA = "=Contacts!$A:$A"
-CONTACT_CUSTOMER_ID_COLUMN_FORMULA = "=Contacts!$B:$B"
+CONTACT_ID_COLUMN_FORMULA = "Contacts!$A:$A"
+CONTACT_CUSTOMER_ID_COLUMN_FORMULA = "Contacts!$B:$B"
 
 
 def _add_list_validation(ws, target: str) -> DataValidation:
