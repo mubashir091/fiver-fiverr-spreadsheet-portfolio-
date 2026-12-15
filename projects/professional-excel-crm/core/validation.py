@@ -452,6 +452,7 @@ def validate_record(
     date_format: str | None = None,
     today=None,
     allow_existing_id: bool = False,
+    exclude_record_id: str | None = None,
 ) -> list[ValidationIssue]:
     """Run shared schema, field, duplicate and optional relationship validation.
 
@@ -473,8 +474,10 @@ def validate_record(
         if context:
             current = str(record_id).strip().casefold()
             existing = _records(context, entity_key) or []
+            excluded_id = str(exclude_record_id).strip().casefold() if not is_blank(exclude_record_id) else ""
             same_id_rows = [row for row in existing
-                            if str(row.get(definition.id_header, "")).strip().casefold() == current]
+                            if str(row.get(definition.id_header, "")).strip().casefold() == current
+                            and str(row.get(definition.id_header, "")).strip().casefold() != excluded_id]
             if same_id_rows and not allow_existing_id:
                 _add_issue(issues, ValidationIssue(definition.id_header, "duplicate_id",
                     f"{definition.id_header} {record_id} already exists."))

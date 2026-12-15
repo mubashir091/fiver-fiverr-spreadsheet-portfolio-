@@ -13,7 +13,7 @@ from core.settings import resolve_target_owner_identity
 from schema import get_entity_definition
 
 
-_ENTITY_KEYS = ("leads", "customers", "deals", "activities", "tasks", "sales_targets")
+_ENTITY_KEYS = ("leads", "customers", "contacts", "deals", "activities", "tasks", "sales_targets")
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class RecordEntryResult:
 
 def build_record_entry_validation_context(
     existing_records: Mapping[str, list[Mapping[str, Any]]],
-    registry: SQLiteIDRegistry,
+    registry: SQLiteIDRegistry | None = None,
     *,
     reserved_entity: str | None = None,
     reserved_record_id: str | None = None,
@@ -60,7 +60,11 @@ def build_record_entry_validation_context(
     target_scope_choices: Mapping[str, str] | None = None,
     require_active_target_owner: bool = True,
 ) -> dict[str, Any]:
-    """Build complete record-entry context from current records and the registry."""
+    """Build record-entry context from current workbook records.
+
+    The registry is optional legacy compatibility only. Current-record
+    uniqueness does not depend on a permanent issued-ID history.
+    """
     missing = set(_ENTITY_KEYS) - set(existing_records)
     if missing:
         raise ValueError("Existing record snapshots are missing: " + ", ".join(sorted(missing)) + ".")
@@ -68,6 +72,8 @@ def build_record_entry_validation_context(
     if reserved_entity is not None or reserved_record_id is not None:
         if not reserved_entity or not reserved_record_id:
             raise ValueError("Both reserved_entity and reserved_record_id must be supplied together.")
+        if registry is None:
+            raise ValueError("A registry is required only when using legacy reservation context.")
         excluded[reserved_entity] = reserved_record_id
     target_resolution_issue = None
     if target_record is not None:
@@ -85,9 +91,10 @@ def build_record_entry_validation_context(
         resolved_target_scope = resolution.scope
         target_resolution_issue = resolution.issue
 
+    registry_context = registry.validation_context(exclude_reserved=excluded) if registry is not None else {}
     return {
         "records": {key: list(existing_records[key]) for key in _ENTITY_KEYS},
-        **registry.validation_context(exclude_reserved=excluded),
+        **registry_context,
         "resolved_target_owner_id": resolved_target_owner_id,
         "resolved_target_scope": resolved_target_scope,
         "target_owner_resolution_issue": target_resolution_issue,
@@ -172,12 +179,14 @@ def validate_record_entry(
     multi_user: bool = True,
     date_format: str | None = None,
     today=None,
+    original_record_id: str | None = None,
 ) -> RecordEntryResult:
     """Validate a create/update through the single shared validation service.
 
-    Updates may retain their own existing ID. A create cannot bypass the issued
-    ID registry. This function does not mutate records or persist anything.
-    Warnings remain visible for review; they do not become blocking errors.
+    IDs may be entered or edited by the user. Uniqueness is checked against
+    current records only. For an ID change during update, pass original_record_id
+    so the existing row can be identified and excluded from duplicate checks.
+    This function does not mutate records or persist anything.
     """
     if operation not in {"create", "update"}:
         raise ValueError("operation must be 'create' or 'update'.")
@@ -191,21 +200,17 @@ def validate_record_entry(
         multi_user=multi_user,
         date_format=date_format,
         today=today,
-        allow_existing_id=(operation == "update"),
+        allow_existing_id=False,
+        exclude_record_id=(original_record_id or record.get(definition.id_header))
+            if operation == "update" else None,
     )
 
     record_source = context.get("records", {}) if isinstance(context, Mapping) else {}
-    registry_source = context.get("issued_ids", {}) if isinstance(context, Mapping) else {}
     missing_records = set(_ENTITY_KEYS) - set(record_source) if isinstance(record_source, Mapping) else set(_ENTITY_KEYS)
-    missing_registry = set(_ENTITY_KEYS) - set(registry_source) if isinstance(registry_source, Mapping) else set(_ENTITY_KEYS)
     if missing_records:
         issues.append(ValidationIssue("Record Context", "incomplete_record_context",
-            "Existing record snapshots for all six CRM entities are required; missing: "
+            "Existing record snapshots for all CRM entities are required; missing: "
             + ", ".join(sorted(missing_records)) + "."))
-    if missing_registry:
-        issues.append(ValidationIssue("Record Context", "incomplete_issued_registry",
-            "Issued-ID registry snapshots for all six CRM entities are required; missing: "
-            + ", ".join(sorted(missing_registry)) + "."))
 
     if entity_key == "sales_targets":
         resolved_owner_id = context.get("resolved_target_owner_id") if isinstance(context, Mapping) else None
@@ -235,32 +240,53 @@ def validate_record_entry(
             ))
 
     record_id = record.get(definition.id_header)
-    if operation == "create" and not is_blank(record_id):
-        reserved_source = context.get("reserved_ids", {}) if isinstance(context, Mapping) else {}
-        reserved_for_entity = reserved_source.get(entity_key, ()) if isinstance(reserved_source, Mapping) else ()
-        if str(record_id).strip().upper() not in {
-            str(value).strip().upper() for value in (reserved_for_entity or ())
-        }:
-            issues.append(ValidationIssue(definition.id_header, "id_not_reserved",
-                "New records must use an ID reserved by the permanent registry; manually entered IDs are not accepted."))
     if operation == "update" and not is_blank(record_id):
         existing_rows = record_source.get(entity_key, ()) if isinstance(record_source, Mapping) else ()
         if isinstance(existing_rows, Mapping):
             existing_rows = existing_rows.values()
-        wanted = str(record_id).strip().casefold()
-        found = any(
-            isinstance(existing, Mapping)
+        original_id = original_record_id or record_id
+        wanted = str(original_id).strip().casefold()
+        original = next((
+            existing for existing in existing_rows
+            if isinstance(existing, Mapping)
             and str(existing.get(definition.id_header, "")).strip().casefold() == wanted
-            for existing in existing_rows
-        )
-        if not found:
+        ), None)
+        if original is None:
             issues.append(ValidationIssue(definition.id_header, "record_not_found",
-                "An update must retain the ID of an existing record; the supplied ID was not found."))
-        issued_for_entity = registry_source.get(entity_key, ()) if isinstance(registry_source, Mapping) else ()
-        if str(record_id).strip().upper() not in {
-            str(value).strip().upper() for value in (issued_for_entity or ())
-        }:
-            issues.append(ValidationIssue(definition.id_header, "id_missing_from_registry",
-                "The existing record ID is missing from the permanent registry; reconcile the registry before editing."))
+                "The original record ID was not found; the update cannot identify its existing row."))
+        elif str(original_id).strip().casefold() != str(record_id).strip().casefold():
+            # Changing an ID is allowed, but warn when other records still point
+            # to the old value so the user can update those relationships too.
+            references = {
+                "leads": {"customers": ("Origin Lead ID",), "deals": ("Lead ID",),
+                          "activities": ("Lead ID",), "tasks": ("Lead ID",)},
+                "customers": {"leads": ("Customer ID",), "contacts": ("Customer ID",),
+                              "deals": ("Customer ID",), "activities": ("Customer ID",),
+                              "tasks": ("Customer ID",)},
+                "contacts": {"activities": ("Contact ID",)},
+                "deals": {"activities": ("Deal ID",), "tasks": ("Deal ID",)},
+                "activities": {"tasks": ("Completion Activity ID",)},
+                "tasks": {"activities": ("Task ID",)},
+                "sales_targets": {},
+            }
+            old_value = str(original_id).strip().casefold()
+            referenced_by = []
+            for source_key, fields in references.get(entity_key, {}).items():
+                rows = record_source.get(source_key, ())
+                if isinstance(rows, Mapping):
+                    rows = rows.values()
+                if any(
+                    isinstance(row, Mapping)
+                    and any(str(row.get(field, "")).strip().casefold() == old_value for field in fields)
+                    for row in rows
+                ):
+                    referenced_by.append(source_key.replace("_", " "))
+            if referenced_by:
+                issues.append(ValidationIssue(
+                    definition.id_header, "id_change_has_references",
+                    "This ID is referenced by existing " + ", ".join(referenced_by)
+                    + " records. Update those links after changing the ID.",
+                    "warning",
+                ))
 
     return RecordEntryResult(entity_key, operation, tuple(issues))

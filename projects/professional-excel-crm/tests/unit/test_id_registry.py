@@ -331,19 +331,33 @@ class TestIDRegistryWorkflowConnections(unittest.TestCase):
         with self.assertRaises(ValueError):
             reserve_record_entry_id("leads", {"Lead ID": "LEAD-0999"}, self.registry)
 
-    def test_manually_entered_new_id_without_reservation_is_blocked(self):
+    def test_manually_entered_new_id_is_accepted_when_unique(self):
         record = self._valid_lead("LEAD-0001")
-        context = build_record_entry_validation_context(self._empty_records(), self.registry)
+        context = build_record_entry_validation_context(self._empty_records())
         result = validate_record_entry("leads", record, context=context)
-        self.assertIn("id_not_reserved", {issue.code for issue in result.errors})
+        self.assertTrue(result.is_valid, result.errors)
 
-    def test_update_requires_id_to_exist_in_permanent_registry(self):
+    def test_update_does_not_require_a_permanent_registry(self):
         record = self._valid_lead("LEAD-0001")
         context = build_record_entry_validation_context(
-            {**self._empty_records(), "leads": [record]}, self.registry
+            {**self._empty_records(), "leads": [record]}
         )
         result = validate_record_entry("leads", record, operation="update", context=context)
-        self.assertIn("id_missing_from_registry", {issue.code for issue in result.errors})
+        self.assertTrue(result.is_valid, result.errors)
+
+    def test_update_can_change_an_id_and_warns_about_old_references(self):
+        record = self._valid_lead("LEAD-0001")
+        deal = {"Deal ID": "DEAL-0001", "Lead ID": "LEAD-0001"}
+        context = build_record_entry_validation_context(
+            {**self._empty_records(), "leads": [record], "deals": [deal]}
+        )
+        changed = dict(record, **{"Lead ID": "LEAD-0002"})
+        result = validate_record_entry(
+            "leads", changed, operation="update", context=context,
+            original_record_id="LEAD-0001",
+        )
+        self.assertTrue(result.is_valid, result.errors)
+        self.assertIn("id_change_has_references", {issue.code for issue in result.warnings})
 
     def test_import_validation_context_comes_from_persistent_registry(self):
         context = build_import_validation_context(self._empty_records(), self.registry)

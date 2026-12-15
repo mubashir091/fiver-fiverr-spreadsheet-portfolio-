@@ -459,8 +459,7 @@ class TestRecordEntryWorkflow(unittest.TestCase):
 
     def test_create_and_update_share_rules_but_update_can_keep_existing_id(self):
         record = self._valid_lead()
-        context = self._context(records={"leads": [record]}, issued_ids={"leads": ["LEAD-0011"]})
-        context["reserved_ids"] = {"leads": ["LEAD-0011"]}
+        context = self._context(records={"leads": [record]})
         create = validate_record_entry("leads", record, context=context, operation="create")
         update = validate_record_entry("leads", record, context=context, operation="update")
         self.assertIn("duplicate_id", {issue.code for issue in create.errors})
@@ -471,7 +470,6 @@ class TestRecordEntryWorkflow(unittest.TestCase):
         record = self._valid_lead()
         record["Email"] = "not-an-email"
         context = self._context()
-        context["reserved_ids"] = {"leads": ["LEAD-0011"]}
         result = validate_record_entry("leads", record, context=context)
         self.assertTrue(result.is_valid)
         self.assertTrue(result.requires_warning_review)
@@ -487,7 +485,7 @@ class TestRecordEntryWorkflow(unittest.TestCase):
         result = validate_record_entry("leads", self._valid_lead())
         codes = {issue.code for issue in result.errors}
         self.assertIn("incomplete_record_context", codes)
-        self.assertIn("incomplete_issued_registry", codes)
+        self.assertNotIn("incomplete_issued_registry", codes)
 
     def test_invalid_operation_is_rejected(self):
         with self.assertRaises(ValueError):
