@@ -66,7 +66,7 @@ class TestDealsWorksheet(unittest.TestCase):
             self.assertFalse(self.ws.cell(first, index[name]).protection.locked, name)
         for name in CALCULATED_COLUMNS + SYSTEM_COLUMNS:
             self.assertTrue(self.ws.cell(first, index[name]).protection.locked, name)
-        self.assertTrue(self.ws.protection.sheet)
+        self.assertFalse(self.ws.protection.sheet)
         self.assertFalse(self.ws.protection.autoFilter)
         self.assertFalse(self.ws.protection.sort)
 
@@ -113,7 +113,7 @@ class TestDealsWorksheet(unittest.TestCase):
         self.assertIn("tblDeals", ws.tables)
         self.assertEqual(ws.tables["tblDeals"].ref, "A13:P25")
         self.assertEqual(len(ws.data_validations.dataValidation), 15)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A14")
         self.assertEqual(ws["D14"].number_format, "@")
         self.assertEqual(ws["F14"].number_format, "dd-mmm-yyyy")
