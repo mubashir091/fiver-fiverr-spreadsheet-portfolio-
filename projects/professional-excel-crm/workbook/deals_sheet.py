@@ -268,7 +268,8 @@ def build_deals_sheet(workbook: Workbook, *, rows: int = 25):
         ),
     )
 
-    ws.protection.sheet = True
+    # Default to editable; users may optionally enable sheet protection in Excel.
+    ws.protection.sheet = False
     ws.protection.autoFilter = False
     ws.protection.sort = False
     ws.protection.selectUnlockedCells = True
