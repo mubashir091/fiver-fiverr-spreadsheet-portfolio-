@@ -55,7 +55,7 @@ class TestContactsCustomerRelationship(unittest.TestCase):
         ]
         self.assertEqual(len(rules), 1)
         self.assertEqual(rules[0].formula[0], result["invalid_link_formula"])
-        self.assertIn("Customer ID dropdown", ws.cell(self.contacts["header_row"], 2).comment.text)
+        self.assertIn("existing Customer ID", ws.cell(self.contacts["header_row"], 2).comment.text)
 
     def test_existing_duplicate_contact_id_controls_are_preserved(self):
         self.connect()
