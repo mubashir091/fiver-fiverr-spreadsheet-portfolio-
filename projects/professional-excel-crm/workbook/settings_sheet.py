@@ -471,7 +471,8 @@ def build_settings_sheet(
 
     # Worksheet protection is an accidental-edit guard, not security. No
     # password is set; the central service must enforce real permissions.
-    ws.protection.sheet = True
+    # Default to editable; users may optionally enable sheet protection in Excel.
+    ws.protection.sheet = False
     # Allow filtering and sorting ordinary configuration tables; system ID
     # tables remain locked and must be managed by the future central service.
     ws.protection.autoFilter = False
