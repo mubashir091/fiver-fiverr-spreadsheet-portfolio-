@@ -58,7 +58,7 @@ class TestTasksWorksheet(unittest.TestCase):
             self.assertFalse(self.ws.cell(first, indexes[name]).protection.locked, name)
         for name in SYSTEM_COLUMNS:
             self.assertTrue(self.ws.cell(first, indexes[name]).protection.locked, name)
-        self.assertTrue(self.ws.protection.sheet)
+        self.assertFalse(self.ws.protection.sheet)
         self.assertFalse(self.ws.protection.autoFilter)
         self.assertFalse(self.ws.protection.sort)
 
@@ -125,7 +125,7 @@ class TestTasksWorksheet(unittest.TestCase):
         ws = loaded["Follow-ups & Tasks"]
         self.assertEqual(ws.tables["tblTasks"].ref, "A20:R32")
         self.assertEqual(len(ws.data_validations.dataValidation), 22)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
         self.assertEqual(ws.freeze_panes, "A21")
         self.assertEqual(ws["K21"].number_format, "@")
         self.assertEqual(ws["H21"].number_format, "dd-mmm-yyyy")
