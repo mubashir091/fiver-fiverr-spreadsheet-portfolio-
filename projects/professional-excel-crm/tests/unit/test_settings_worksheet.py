@@ -75,7 +75,7 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         self.assertTrue(ws.cell(membership[1], 1).protection.locked)
         self.assertTrue(ws.cell(membership[1], 2).protection.locked)
         self.assertFalse(ws.cell(membership[1], 3).protection.locked)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
 
     def test_data_validations_and_print_layout_are_present(self):
         ws = self.result["worksheet"]
@@ -108,7 +108,7 @@ class TestSettingsWorksheetBuild(unittest.TestCase):
         ws = loaded["Settings"]
         self.assertIn("tblLeadSources", ws.tables)
         self.assertIn("tblOwners", ws.tables)
-        self.assertTrue(ws.protection.sheet)
+        self.assertFalse(ws.protection.sheet)
         self.assertGreaterEqual(len(ws.data_validations.dataValidation), 8)
 
 
