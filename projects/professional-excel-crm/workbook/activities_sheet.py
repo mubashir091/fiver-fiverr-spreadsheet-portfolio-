@@ -24,14 +24,14 @@ from workbook.id_validation import add_duplicate_id_controls
 HEADERS = (
     "Activity ID", "Activity Date", "Activity Time", "Activity Type", "Subject",
     "Activity Details", "Activity Status", "Direction", "Outcome", "Lead ID",
-    "Customer ID", "Deal ID", "Task ID", "Contact Person", "Activity Owner",
+    "Customer ID", "Deal ID", "Task ID", "Contact ID", "Activity Owner",
     "Duration (Minutes)", "Created Date", "Last Updated Date",
 )
 INPUT_COLUMNS = (
     "Activity ID", 
     "Activity Date", "Activity Time", "Activity Type", "Subject",
     "Activity Details", "Activity Status", "Direction", "Outcome", "Lead ID",
-    "Customer ID", "Deal ID", "Task ID", "Contact Person", "Activity Owner",
+    "Customer ID", "Deal ID", "Task ID", "Contact ID", "Activity Owner",
     "Duration (Minutes)",
 )
 SYSTEM_COLUMNS = ("Created Date", "Last Updated Date")
@@ -48,7 +48,7 @@ COLUMN_WIDTHS = {
     "Activity Type": 18, "Subject": 26, "Activity Details": 34,
     "Activity Status": 16, "Direction": 16, "Outcome": 21,
     "Lead ID": 14, "Customer ID": 15, "Deal ID": 14, "Task ID": 14,
-    "Contact Person": 19, "Activity Owner": 18, "Duration (Minutes)": 19,
+    "Contact ID": 14, "Activity Owner": 18, "Duration (Minutes)": 19,
     "Created Date": 15, "Last Updated Date": 18,
 }
 
@@ -91,6 +91,7 @@ def _build_quick_entry_panel(ws):
         ("Subject", "Activity Status", "Direction"),
         ("Outcome", "Lead ID", "Customer ID"),
         ("Deal ID", "Task ID", "Activity Owner"),
+        ("Contact ID", "Contact Name (auto)", "Duration (Minutes)"),
     )
     input_cells = {}
     for row_index, labels in enumerate(fields):
@@ -124,12 +125,12 @@ def _build_quick_entry_panel(ws):
         "Default choices mirror Settings. The combined Settings-backed dropdown integration is a separate step.",
         "CRM",
     )
-    ws.merge_cells("A13:R13")
-    ws["A13"] = (
+    ws.merge_cells("A15:R15")
+    ws["A15"] = (
         "Required link: enter at least one Lead ID, Customer ID or Deal ID. "
         "Task ID is optional and cannot replace the primary CRM-record link."
     )
-    style_note(ws["A13"], emphasis=True)
+    style_note(ws["A15"], emphasis=True)
     return input_cells
 
 
@@ -160,7 +161,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
             "Last Updated Date are fixed system values supplied by the controlled workflow."
         ),
         column_widths=COLUMN_WIDTHS,
-        start_row=14,
+        start_row=16,
     )
     first, last = result["first_data_row"], result["last_data_row"]
     add_duplicate_id_controls(ws, column_letter="A", first_row=first, last_row=last, header_row=result["header_row"], entity_name="Activity")
@@ -171,7 +172,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
             ws.cell(row, col).number_format = "dd-mmm-yyyy"
         ws.cell(row, 3).number_format = "hh:mm"
         ws.cell(row, 16).number_format = "0"
-        for col in (1, 10, 11, 12, 13):
+        for col in (1, 10, 11, 12, 13, 14):
             ws.cell(row, col).number_format = "@"
         ws.row_dimensions[row].height = 32
         for col, header in enumerate(HEADERS, 1):
@@ -269,7 +270,7 @@ def build_activities_sheet(workbook: Workbook, *, rows: int = 25):
     note.fill = solid_fill(PALETTE["warning"])
     ws.row_dimensions[note_row].height = 50
     ws.print_area = f"A1:R{note_row}"
-    ws.print_title_rows = "14:18"
+    ws.print_title_rows = "16:20"
     ws.page_setup.orientation = "landscape"
     ws.page_setup.paperSize = "66"  # ISO A2: larger sheet keeps all 18 columns legible
     ws.page_setup.fitToWidth = 1

@@ -85,6 +85,9 @@ jobs:
       - name: Generate combined Activities and Settings integration review workbook
         run: python scripts/generate_activities_settings_review.py
 
+      - name: Generate Activities and Contacts relationship review workbook
+        run: python scripts/generate_activities_contacts_review.py
+
       - name: Generate Reports worksheet review workbook
         run: python scripts/generate_reports_review.py
 
@@ -136,6 +139,7 @@ jobs:
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Relationships_Integrated_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Settings_Integrated_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Settings_Integrated_Review.xlsx
+          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Contacts_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Reports_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Lead_Reports_Integrated_Review.xlsx
           libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customer_Directory_Integrated_Review.xlsx
@@ -154,6 +158,7 @@ jobs:
           test -s review-output/CRM_Relationships_Integrated_Review.pdf
           test -s review-output/CRM_Deals_Settings_Integrated_Review.pdf
           test -s review-output/CRM_Activities_Settings_Integrated_Review.pdf
+          test -s review-output/CRM_Activities_Contacts_Review.pdf
           test -s review-output/CRM_Reports_Review.pdf
           test -s review-output/CRM_Lead_Reports_Integrated_Review.pdf
           test -s review-output/CRM_Customer_Directory_Integrated_Review.pdf
@@ -190,6 +195,8 @@ jobs:
             projects/professional-excel-crm/review-output/CRM_Deals_Settings_Integrated_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Activities_Settings_Integrated_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Activities_Settings_Integrated_Review.pdf
+            projects/professional-excel-crm/review-output/CRM_Activities_Contacts_Review.xlsx
+            projects/professional-excel-crm/review-output/CRM_Activities_Contacts_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Reports_Review.xlsx
             projects/professional-excel-crm/review-output/CRM_Reports_Review.pdf
             projects/professional-excel-crm/review-output/CRM_Lead_Reports_Integrated_Review.xlsx
