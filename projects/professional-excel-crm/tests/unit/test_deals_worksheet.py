@@ -48,7 +48,7 @@ class TestDealsWorksheet(unittest.TestCase):
         self.assertEqual(self.result["system_columns"], SYSTEM_COLUMNS)
         self.assertEqual(self.ws["B14"].fill.fgColor.rgb[-6:], "FFF8E7")
         self.assertEqual(self.ws["I14"].fill.fgColor.rgb[-6:], "EEF2FF")
-        self.assertEqual(self.ws["A14"].fill.fgColor.rgb[-6:], "F1F5F9")
+        self.assertEqual(self.ws["A14"].fill.fgColor.rgb[-6:], "FFF8E7")
         self.assertEqual(self.ws["A12"].value, "EDITABLE INPUT")
         self.assertEqual(self.ws["D12"].value, "CALCULATED FIELD")
         self.assertEqual(self.ws["G12"].value, "* REQUIRED FIELD")
