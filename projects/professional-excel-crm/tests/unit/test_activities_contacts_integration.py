@@ -49,8 +49,8 @@ class TestActivitiesContactsIntegration(unittest.TestCase):
             if rule.type == "list" and rule.formula1 == "=ContactIDOptions"
         }
         self.assertEqual(ranges, set(result["validation_ranges"]))
-         self.assertEqual(
-           self.workbook.defined_names["ContactIDOptions"].attr_text,
+        self.assertEqual(
+            self.workbook.defined_names["ContactIDOptions"].attr_text,
             "'Contacts'!$A$" + str(self.contacts["first_data_row"]) + ":$A$" + str(self.contacts["last_data_row"]),
         )
         self.assertFalse(self.workbook.defined_names["ContactIDOptions"].attr_text.startswith("="))
