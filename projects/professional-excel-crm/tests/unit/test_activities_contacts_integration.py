@@ -62,18 +62,24 @@ class TestActivitiesContactsIntegration(unittest.TestCase):
         self.assertIn("INDEX(Contacts!$D:$D", cell.value)
         self.assertTrue(cell.protection.locked)
 
-    def test_rejects_contact_linked_to_a_different_customer(self):
+    def test_contact_dropdown_is_not_overlapped_and_mismatches_are_highlighted(self):
         result = self.connect()
         ws = self.activities["worksheet"]
-        first = self.activities["first_data_row"]
-        validation = next(
+        list_rules = [
             rule for rule in ws.data_validations.dataValidation
-            if rule.type == "custom" and str(rule.sqref) == result["relationship_validation_range"]
+            if rule.type == "list" and rule.formula1 == "=ContactIDOptions"
+        ]
+        self.assertEqual(
+            {str(rule.sqref) for rule in list_rules},
+            set(result["validation_ranges"]),
         )
-        self.assertIn("INDIRECT", validation.formula1)
-        self.assertIn("'Contacts'!$A$", validation.formula1)
-        self.assertIn("'Contacts'!$B$", validation.formula1)
-        self.assertIn(f"$K{first}", validation.formula1)
+        self.assertFalse(any(
+            rule.type == "custom" and (
+                str(rule.sqref) == result["relationship_validation_range"]
+                or str(rule.sqref) == self.activities["quick_entry_cells"]["Contact ID"]
+            )
+            for rule in ws.data_validations.dataValidation
+        ))
         self.assertIn("INDIRECT", result["mismatch_formula"])
         self.assertIn("'Contacts'!$A$", result["mismatch_formula"])
         self.assertIn("'Contacts'!$B$", result["mismatch_formula"])
