@@ -1,3 +1,4 @@
+# Manual dispatch is exposed from main; pushes to this branch run CRM checks.
 name: Test CRM Foundation
 
 on:
