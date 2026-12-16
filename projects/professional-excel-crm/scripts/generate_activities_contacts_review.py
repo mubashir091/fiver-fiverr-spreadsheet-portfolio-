@@ -25,7 +25,7 @@ def normalize_and_verify_defined_names(workbook: Workbook, target: Path) -> None
         if defined_name.attr_text and defined_name.attr_text.startswith("="):
             defined_name.attr_text = defined_name.attr_text[1:]
 
-    normalize_and_verify_defined_names(workbook, target)
+    workbook.save(target)
 
     namespace = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     with ZipFile(target) as archive:
@@ -132,7 +132,7 @@ def main() -> None:
 
     workbook.active = workbook.sheetnames.index("Activities")
     target = output / "CRM_Activities_Contacts_Review.xlsx"
-    workbook.save(target)
+    normalize_and_verify_defined_names(workbook, target)
     print(f"Generated: {target}")
     print(f"Sheets: {workbook.sheetnames}")
     print(f"Sample Customers: {len(customer_rows)}")
