@@ -13,6 +13,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from template.design_system import style_formula_cell
 
 
+CONTACT_ID_OPTIONS_FORMULA = "'Contacts'!$A$6:$A$17"
 CONTACT_ID_COLUMN_FORMULA = "Contacts!$A:$A"
 CONTACT_CUSTOMER_ID_COLUMN_FORMULA = "Contacts!$B:$B"
 
