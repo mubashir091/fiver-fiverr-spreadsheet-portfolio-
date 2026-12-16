@@ -90,22 +90,8 @@ def connect_activities_to_contacts(
     _add_list_validation(activities_ws, register_range)
     _add_list_validation(activities_ws, quick["Contact ID"])
 
-    # A Contact is valid only when its Customer ID matches the Activity's Customer ID.
-    register_match = (
-        f'=OR($N{first}="",COUNTIFS({contact_ids},$N{first},'
-        f'{contact_customers},$K{first})>0)'
-    )
-    match_rule = DataValidation(type="custom", formula1=register_match, allow_blank=True)
-    match_rule.errorStyle = "stop"
-    match_rule.showErrorMessage = True
-    match_rule.errorTitle = "Contact and Customer do not match"
-    match_rule.error = "Choose a Contact that belongs to the Customer linked to this Activity."
-    match_rule.showInputMessage = True
-    match_rule.promptTitle = "Matching Customer required"
-    match_rule.prompt = "Enter the Customer ID first, then choose one of that Customer's Contacts."
-    activities_ws.add_data_validation(match_rule)
-    match_rule.add(register_range)
-
+    # Keep one validation per cell: the list dropdown remains active. Customer/contact
+    # mismatches are identified by conditional formatting below (including pasted values).
     mismatch_formula = (
         f'AND($N{first}<>"",COUNTIFS({contact_ids},$N{first},'
         f'{contact_customers},$K{first})=0)'
@@ -121,18 +107,6 @@ def connect_activities_to_contacts(
 
     contact_col, contact_row = quick["Contact ID"][0], int(quick["Contact ID"][1:])
     customer_col, customer_row = quick["Customer ID"][0], int(quick["Customer ID"][1:])
-    quick_match_formula = (
-        f'=OR({contact_col}{contact_row}="",COUNTIFS({contact_ids},'
-        f'{contact_col}{contact_row},{contact_customers},{customer_col}{customer_row})>0)'
-    )
-    quick_match = DataValidation(type="custom", formula1=quick_match_formula, allow_blank=True)
-    quick_match.errorStyle = "stop"
-    quick_match.showErrorMessage = True
-    quick_match.errorTitle = "Contact and Customer do not match"
-    quick_match.error = "Choose a Contact that belongs to the Customer entered in this panel."
-    activities_ws.add_data_validation(quick_match)
-    quick_match.add(quick["Contact ID"])
-
     quick_mismatch_formula = (
         f'AND({contact_col}{contact_row}<>"",COUNTIFS({contact_ids},'
         f'{contact_col}{contact_row},{contact_customers},{customer_col}{customer_row})=0)'
