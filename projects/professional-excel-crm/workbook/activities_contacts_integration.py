@@ -13,9 +13,6 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from template.design_system import style_formula_cell
 
 
-CONTACT_ID_OPTIONS_FORMULA = (
-    'IFERROR(FILTER(tblContacts[Contact ID],tblContacts[Contact ID]<>""),"")'
-)
 CONTACT_ID_COLUMN_FORMULA = "Contacts!$A:$A"
 CONTACT_CUSTOMER_ID_COLUMN_FORMULA = "Contacts!$B:$B"
 
@@ -69,8 +66,16 @@ def connect_activities_to_contacts(
     if not isinstance(quick, dict) or not required_quick_fields <= set(quick):
         raise ValueError("Activities quick-entry panel must expose Contact ID, Contact Name and Customer ID cells.")
 
+    first = activities_result["first_data_row"]
+    last = activities_result["last_data_row"]
+    contact_first = contacts_result["first_data_row"]
+    contact_last = contacts_result["last_data_row"]
+
+    # Use a direct worksheet range for Data Validation compatibility. Dynamic
+    # FILTER() names can produce empty dropdowns in Excel mobile and other clients.
+    contact_id_options_formula = f"'Contacts'!$A${contact_first}:$A${contact_last}"
     defined_formulas = {
-        "ContactIDOptions": CONTACT_ID_OPTIONS_FORMULA,
+        "ContactIDOptions": contact_id_options_formula,
         "ContactIDColumn": CONTACT_ID_COLUMN_FORMULA,
         "ContactCustomerIDColumn": CONTACT_CUSTOMER_ID_COLUMN_FORMULA,
     }
@@ -79,10 +84,6 @@ def connect_activities_to_contacts(
             del workbook.defined_names[name]
         workbook.defined_names.add(DefinedName(name, attr_text=formula))
 
-    first = activities_result["first_data_row"]
-    last = activities_result["last_data_row"]
-    contact_first = contacts_result["first_data_row"]
-    contact_last = contacts_result["last_data_row"]
     contact_ids = f'INDIRECT("\'Contacts\'!$A${contact_first}:$A${contact_last}")'
     contact_customers = f'INDIRECT("\'Contacts\'!$B${contact_first}:$B${contact_last}")'
     register_range = f"N{first}:N{last}"
