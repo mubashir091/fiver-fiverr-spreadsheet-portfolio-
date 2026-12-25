@@ -29,6 +29,13 @@ def main():
  assert wb["Customers"]["P6"].value.startswith("="), "Next follow-up formula missing"
  assert wb["Sales Targets"]["J6"].value.startswith("="), "Sales target calculation missing"
  assert wb["Import & Validation"]["I6"].value.startswith("="), "Import validation formula missing"
+ assert "lstCustomerIDs" in wb.defined_names, "Customer ID named range missing"
+ assert "lstLeadIDs" in wb.defined_names, "Lead ID named range missing"
+ assert len(wb["Activities"].data_validations.dataValidation)>=5, "Activity relationship dropdowns missing"
+ assert wb["Dashboard"]["A5"].value.startswith("=COUNTIFS(Leads!$C$6"), "Dashboard lead count must count entered records, not reserved IDs"
+ assert "Closed Won" in wb["Deals & Pipeline"]["K6"].value, "Weighted forecast must exclude won/lost deals"
+ assert wb["Reports"]["B14"].value=="=IFERROR(B12/(B12+B13),0)", "Win-rate formula is incorrect"
+ assert wb["Sales Targets"]["B6"].value=="Q4 2026 Revenue Target", "Sample target period is inconsistent"
  assert len([x for x in wb["Leads"].iter_rows(min_row=6,max_row=9,min_col=1,max_col=1) if x[0].value])==4
  assert wb["Follow-ups & Tasks"]["A9"].value=="TASK-0004", "Fourth sample task missing"
  for ws in wb.worksheets:
