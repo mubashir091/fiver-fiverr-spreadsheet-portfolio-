@@ -59,6 +59,9 @@ def main():
         assert any("COUNTIF" in (dv.formula1 or "") for dv in ws.data_validations.dataValidation), f"{name}: ID uniqueness validation missing"
         assert len(ws.conditional_formatting)>=1, f"{name}: duplicate-ID warning formatting missing"
     assert len(wb["Dashboard"]._charts)==2
+    assert len(wb["Dashboard"].data_validations.dataValidation) >= 4
+    assert has_list_validation(wb["Sales Targets"], "C6:C105", "lstTargetOwner")
+    assert wb["Settings"]["E6"].value.startswith("=TEXTJOIN")
     assert len(wb["Leads"].data_validations.dataValidation)>=3
     assert len(wb["Follow-ups & Tasks"].data_validations.dataValidation)>=4
     assert len(wb["Contacts"].data_validations.dataValidation)>=2
@@ -95,7 +98,7 @@ def main():
 
     # Core deal calculations must remain formula-driven and reference Settings.
     for r in range(6, 9):
-        assert "Settings!$A$40:$B$45" in wb["Deals & Pipeline"].cell(r, 9).value
+        assert "Settings!$A$40:$B$59" in wb["Deals & Pipeline"].cell(r, 9).value
         assert f"J{r}*I{r}" in wb["Deals & Pipeline"].cell(r, 11).value
     assert "SUMPRODUCT(MAX(" in wb["Leads"]["P6"].value
     assert "SUMPRODUCT(MIN(IF(" in wb["Leads"]["Q6"].value
@@ -105,6 +108,9 @@ def main():
     assert wb["Sales Targets"]["O7"].value.startswith("=IF(B7=")
     assert wb["Reports"]["B15"].value=="=IFERROR(B13/(B13+B14),0)"
     assert wb["Sales Targets"]["B6"].value=="Q4 2026 Revenue Target"
+    assert "IF(D6" in wb["Sales Targets"]["J6"].value
+    assert "IF(D6" in wb["Sales Targets"]["K6"].value
+    assert "To Do" in wb["Leads"]["Q6"].value and "Waiting" in wb["Leads"]["Q6"].value
     assert wb["Follow-ups & Tasks"]["A9"].value=="TASK-0004"
     for ws in wb.worksheets:
         assert ws.sheet_view.showGridLines is False
@@ -120,9 +126,9 @@ def main():
         check_no_formula_errors(recalculated)
         values=load_workbook(recalculated,data_only=True)
         dash=values["Dashboard"]
-        for cell,expected in {"A5":4,"D5":1,"G5":2,"J5":2}.items():
+        for cell,expected in {"A8":4,"D8":1,"G8":2,"J8":2}.items():
             assert dash[cell].value==expected, f"Dashboard {cell}: {dash[cell].value}"
-        for cell,expected in {"A9":44900,"D9":27075,"G9":9200}.items():
+        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":1}.items():
             assert abs(dash[cell].value-expected)<0.01, f"Dashboard {cell}: {dash[cell].value}"
         # Group 1 sample values: latest completed contact, earliest open follow-up,
         # stage probabilities and weighted pipeline values.
