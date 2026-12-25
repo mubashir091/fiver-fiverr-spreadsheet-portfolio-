@@ -552,22 +552,79 @@ def build_import(wb):
  ws.column_dimensions["I"].width=25; ws.column_dimensions["J"].width=27; ws.column_dimensions["K"].width=30
 
 def build_instructions(wb):
- ws=wb["Instructions"]; title(ws,"HOW TO USE YOUR CRM","A practical Excel-first CRM for lead tracking, customer records, sales pipeline, activities and follow-ups.",6)
+ ws=wb["Instructions"]
+ title(ws,"HOW TO USE YOUR CRM","A practical Excel-first CRM for small-business lead tracking, customer records, sales pipeline and follow-ups.",6)
  sections=[
- ("START HERE",["Save a working copy before entering business data.","Yellow cells are editable inputs. Grey cells are preassigned IDs or manual system fields. Blue cells are calculated.","Each row has a preassigned fixed ID. Never edit, clear or reuse it, and do not delete physical register rows. To retire a record, clear its non-ID fields and leave the ID reserved; use a status field where one exists."]),
- ("DAILY WORKFLOW",["1. Add prospects in Leads. Complete name/company, source, status, priority and date added.","2. When a prospect converts, create a Customers record, enter its Customer ID on the lead, set status to Converted and enter Conversion Date.","3. Add people in Contacts and link each contact to a Customer ID.","4. Create Deals linked to a Lead ID or Customer ID. Stage Probability and Weighted Forecast Value calculate automatically.","5. Record calls, emails and meetings in Activities. Link each to at least one Lead, Customer or Deal.","6. Create future actions in Follow-ups & Tasks. Update status, owner and due date as work progresses.","7. Review Dashboard, Reports and Sales Targets."]),
- ("IMPORTANT ID LIMITATION",["IDs are fixed preassigned values for this workbook copy. They move with their records when the full table is sorted or filtered. Never edit, clear or reuse an ID. Do not delete physical rows; when retiring a record, clear only its non-ID fields and leave the ID reserved.","ID dropdowns contain the reserved ID sequence, so confirm that a linked record has actually been entered. Duplicate-ID validation blocks ordinary typed duplicates; paste operations may bypass it, so red highlighting is the repair warning."]),
- ("DATA ENTRY RULES",["Use dropdowns for standard options. Update Settings before introducing a new choice.","Use one row per record. Do not paste over calculated columns.","Activities need at least one primary Lead, Customer or Deal link. A Task ID alone is not enough.","Created Date, Last Updated Date and Last Completed Date are manually maintained. Enter Last Completed Date when a task is completed; preserve it if reopened.","Reminder Date is a planning field only; no pop-up, email or SMS reminders are sent."]),
- ("CAPACITY & COMPATIBILITY",["Fixed capacity: Leads 300; Customers 300; Contacts 500; Deals 500; Activities 1,000; Tasks 500; Sales Targets 100.","Macro-free .xlsx designed for Microsoft Excel desktop/web. WPS is secondary and requires separate testing.","No cloud sync, multi-user permissions, background notifications or mobile app are included."]),
- ("SAMPLE DATA & PRIVACY",["All starter records are fictional. Replace them after saving a clean copy.","Keep confidential customer information private and share only with authorized people."])]
+ ("START HERE",[
+  "Save a working copy before entering business data. The starter records are fictional.",
+  "Yellow cells are editable inputs. Grey cells are preassigned IDs. Calculated cells use the formula style and should not be overwritten.",
+  "Red highlights identify incomplete required information, missing relationships, invalid stage/close-date combinations or duplicate Settings options."
+ ]),
+ ("DAILY WORKFLOW",[
+  "1. Add prospects in Leads. Enter at least one identifying detail, then choose Lead Source, Lead Owner and Status.",
+  "2. When a prospect converts, create a Customers record, enter its Customer ID on the lead, set Status to Converted and enter Conversion Date.",
+  "3. Add people in Contacts and link each contact to a Customer ID.",
+  "4. Create Deals linked to a Lead ID or Customer ID. Choose a Deal Owner and Deal Stage. Stage Probability and Weighted Forecast Value calculate automatically.",
+  "5. Record calls, emails and meetings in Activities. Link each activity to at least one Lead, Customer or Deal.",
+  "6. Create actions in Follow-ups & Tasks. Enter a title, status, assigned owner and due date where appropriate. Update Last Completed Date when a task is completed.",
+  "7. Review Dashboard, Reports and Sales Targets regularly."
+ ]),
+ ("DASHBOARD & KPI DEFINITIONS",[
+  "Dashboard filters: Reporting Period, Owner, Lead Source and Deal Stage. Period uses Date Added for Leads and Customers, Date Created for pipeline measures, and Actual Close Date for Won Revenue.",
+  "Owner filters applicable lead, customer, deal and task measures. Lead Source filters lead measures. Deal Stage filters pipeline measures. Overdue and due-today counts are current operational measures, not historical-period counts.",
+  "Open Pipeline includes named deals with a nonblank open stage. Weighted Forecast also requires a configured stage probability. Blank or unmapped stages are excluded from the forecast.",
+  "Win Rate is Won Deals divided by Won plus Lost Deals. Closed deals without an Actual Close Date are not included in the report win-rate calculation.",
+  "Reporting Currency Code appears in the Dashboard subtitle. Values remain numeric; change the code in Settings to identify the currency used in the workbook."
+ ]),
+ ("SETTINGS & CUSTOM OPTIONS",[
+  "Edit dropdown options in the Settings list columns G onward. The Allowed Values column is an automatic preview. Avoid duplicate option names; duplicates are highlighted.",
+  "To add a Deal Stage, add its name to the Deal Stage option list and add the same name with a probability from 0% to 100% in the Stage Probability table A40:B59. Both entries are required for the stage to appear in charts and weighted forecasts.",
+  "Task statuses may be customized. Any nonblank task status other than Completed or Cancelled is treated as open. Blank task statuses are ignored by follow-up, open-task and overdue calculations.",
+  "Settings Default Report Period controls the Dashboard's initial period selection. Supported choices are All Time, This Month, This Quarter and This Year."
+ ]),
+ ("SALES TARGETS",[
+  "Choose Individual or Team scope. Individual targets include only Won Deals assigned to the selected Target Owner. Team targets include Won Deals with an assigned Deal Owner.",
+  "Enter Period Start Date and Period End Date. The end date must not precede the start date. Sales Achievement and Target Status consider both Sales Target and Won Deals Target when each is provided."
+ ]),
+ ("IMPORT & VALIDATION",[
+  "Import & Validation is a staging and review area only; it does not automatically import or save records into the registers.",
+  "Required-field checks are entity-specific. Duplicate checks compare external IDs within the staging batch and look for possible email/name matches in existing registers.",
+  "Review every possible match manually. After review, copy accepted rows into the correct register and let the CRM assign its preassigned ID."
+ ]),
+ ("IMPORTANT ID & DATA RULES",[
+  "Each register row has a preassigned fixed ID. Never edit, clear or reuse it, and do not delete physical register rows. To retire a record, clear only its non-ID fields and leave the ID reserved.",
+  "ID dropdowns contain the reserved ID sequence, so confirm that a linked record has actually been entered. Duplicate-ID validation blocks ordinary typed duplicates; paste operations may bypass it, so red highlighting is the repair warning.",
+  "Use one row per record. Do not paste over calculated columns. A Deal, Activity or Task should have its appropriate primary Lead, Customer or Deal relationship; secondary links do not replace the primary relationship."
+ ]),
+ ("CAPACITY & COMPATIBILITY",[
+  "Fixed capacity: Leads 300; Customers 300; Contacts 500; Deals 500; Activities 1,000; Tasks 500; Sales Targets 100.",
+  "Macro-free .xlsx designed for modern Microsoft Excel. LibreOffice recalculation is part of automated testing; check the final appearance and interactions in your Excel version. WPS is a secondary compatibility target and needs separate manual verification.",
+  "This release is a workbook-only CRM. It does not include cloud synchronization, multi-user permissions, an Office Add-in, a central database, background notifications or a mobile app."
+ ]),
+ ("SAMPLE DATA & PRIVACY",[
+  "All starter records are fictional. Replace them after saving a clean copy.",
+  "Keep confidential customer information private and share only with authorized people."
+ ])]
  row=4
  for section,items in sections:
-  ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=6); c=ws.cell(row,1,section); c.font=Font(bold=True,color=WHITE); c.fill=solid(TEAL); row+=1
-  for item in items:
-   ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=6); c=ws.cell(row,1,"• "+item); c.alignment=Alignment(wrap_text=True,vertical="top"); c.font=Font(size=10,color=DARK); ws.row_dimensions[row].height=max(27,min(50,18+len(item)//85*14)); row+=1
+  ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=6)
+  c=ws.cell(row,1,section); c.font=Font(bold=True,color=WHITE); c.fill=solid(TEAL)
   row+=1
- ws.column_dimensions["A"].width=30
- for c in "BCDEF": ws.column_dimensions[c].width=18
+  for item in items:
+   ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=6)
+   c=ws.cell(row,1,"• "+item)
+   c.alignment=Alignment(wrap_text=True,vertical="top")
+   c.font=Font(size=10,color=DARK)
+   ws.row_dimensions[row].height=max(30,min(58,18+len(item)//78*14))
+   row+=1
+  row+=1
+ ws.column_dimensions["A"].width=31
+ for col in "BCDEF": ws.column_dimensions[col].width=18
+ configure_print_layout(
+  ws,orientation="portrait",repeat_rows="1:2",
+  print_area=f"A1:F{row-1}",fit_to_width=1,fit_to_height=0
+)
+
 def add_integrity_warnings(wb):
     warnings = {
         "Leads": [
