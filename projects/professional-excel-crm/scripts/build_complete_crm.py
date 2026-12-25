@@ -227,6 +227,8 @@ def build_dashboard(wb):
     }
     filter_band = dashboard_filter_band(ws, filters, start_row=3, start_col=1, end_col=12)
     period_cell = filter_band["filters"]["Reporting Period"]["cell"]
+    ws[period_cell] = "=Settings!$B$7"
+    ws["A2"] = '="Live business overview | "&Settings!$B$5&" | Currency: "&Settings!$B$6'
     owner_cell = filter_band["filters"]["Owner"]["cell"]
     source_cell = filter_band["filters"]["Lead Source"]["cell"]
     stage_cell = filter_band["filters"]["Deal Stage"]["cell"]
