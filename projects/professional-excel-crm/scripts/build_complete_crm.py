@@ -568,6 +568,90 @@ def build_instructions(wb):
   row+=1
  ws.column_dimensions["A"].width=30
  for c in "BCDEF": ws.column_dimensions[c].width=18
+def add_integrity_warnings(wb):
+    warnings = {
+        "Leads": [
+            ("J6:L305", 'AND(OR($C6<>"",$D6<>"",$F6<>"",$G6<>""),OR($J6="",$K6="",$L6=""))'),
+            ("R6:S305", 'AND($L6="Converted",OR($R6="",$S6=""))'),
+        ],
+        "Customers": [
+            ("M6:N305", 'AND(OR($D6<>"",$E6<>"",$G6<>"",$I6<>""),OR($M6="",$N6=""))'),
+        ],
+        "Contacts": [
+            ("B6:B505", 'AND(OR($C6<>"",$D6<>"",$F6<>""),$B6="")'),
+        ],
+        "Deals & Pipeline": [
+            ("D6:H505", 'AND($B6<>"",OR($G6="",$H6="",AND($D6="",$E6="")))'),
+            ("M6:M505", 'AND(OR($H6="Closed Won",$H6="Closed Lost"),$M6="")'),
+        ],
+        "Activities": [
+            ("B6:G1005", 'AND($E6<>"",OR($B6="",$G6=""))'),
+            ("J6:L1005", 'AND($E6<>"",$J6="",$K6="",$L6="")'),
+        ],
+        "Follow-ups & Tasks": [
+            ("E6:J505", 'AND($B6<>"",OR($E6="",$J6=""))'),
+            ("K6:M505", 'AND($B6<>"",$K6="",$L6="",$M6="")'),
+            ("O6:O505", 'AND($E6="Completed",$O6="")'),
+        ],
+        "Sales Targets": [
+            ("C6:D105", 'AND($B6<>"",OR($C6="",$D6="",AND($D6="Individual",$C6="Team"),AND($D6="Team",$C6<>"Team")))'),
+        ],
+    }
+    for sheet_name, rules in warnings.items():
+        ws = wb[sheet_name]
+        for cell_range, formula in rules:
+            ws.conditional_formatting.add(
+                cell_range, FormulaRule(formula=[formula], fill=solid(RED))
+            )
+
+    def add_nonnegative(sheet_name, cell_range, whole=False):
+        ws = wb[sheet_name]
+        dv = DataValidation(
+            type="whole" if whole else "decimal",
+            operator="greaterThanOrEqual", formula1="0", allow_blank=True
+        )
+        dv.showErrorMessage = True
+        dv.errorStyle = "stop"
+        dv.errorTitle = "Invalid numeric value"
+        dv.error = "Enter zero or a positive number."
+        ws.add_data_validation(dv)
+        dv.add(cell_range)
+
+    def add_date_order(sheet_name, cell_range, formula, message):
+        ws = wb[sheet_name]
+        dv = DataValidation(type="custom", formula1=formula, allow_blank=True)
+        dv.showErrorMessage = True
+        dv.errorStyle = "stop"
+        dv.errorTitle = "Invalid date order"
+        dv.error = message
+        ws.add_data_validation(dv)
+        dv.add(cell_range)
+
+    add_nonnegative("Leads", "N6:N305")
+    add_nonnegative("Deals & Pipeline", "J6:J505")
+    add_nonnegative("Activities", "P6:P1005", whole=True)
+    add_date_order(
+        "Deals & Pipeline", "L6:L505",
+        '=OR(L6="",F6="",L6>=F6)',
+        "Expected Close Date must be on or after Date Created."
+    )
+    add_date_order(
+        "Deals & Pipeline", "M6:M505",
+        '=OR(M6="",F6="",M6>=F6)',
+        "Actual Close Date must be on or after Date Created."
+    )
+    add_date_order(
+        "Leads", "S6:S305",
+        '=OR(S6="",B6="",S6>=B6)',
+        "Conversion Date must be on or after Date Added."
+    )
+    add_date_order(
+        "Customers", "L6:L305",
+        '=OR(L6="",B6="",L6>=B6)',
+        "Customer Since must be on or after Date Added."
+    )
+
+
 def build():
  OUT.mkdir(parents=True,exist_ok=True); wb=Workbook(); wb.remove(wb.active)
  for s in SHEETS: wb.create_sheet(s)
@@ -670,7 +754,10 @@ def build():
   for col,nm in cols.items():
    dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
  build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
+ add_integrity_warnings(wb)
  apply_workbook_theme(wb, dashboard_sheets=["Dashboard"], data_sheets=list(HEADERS), report_sheets=["Reports"], guide_sheets=["Settings", "Import & Validation", "Instructions"])
+ configure_print_layout(wb["Dashboard"], orientation="landscape", repeat_rows="1:5", print_area="A1:L43", fit_to_width=1, fit_to_height=1)
+ configure_print_layout(wb["Reports"], orientation="portrait", repeat_rows="1:2", print_area="A1:F23", fit_to_width=1, fit_to_height=1)
  for ws in wb.worksheets:
   ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
  wb.calculation.fullCalcOnLoad=True; wb.calculation.forceFullCalc=True; wb.calculation.calcMode="auto"; wb.active=0
