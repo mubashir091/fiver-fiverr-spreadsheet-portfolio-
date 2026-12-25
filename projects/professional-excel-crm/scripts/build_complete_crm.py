@@ -162,23 +162,267 @@ def build_settings(wb):
  for r,(s,p) in enumerate(STAGES.items(),40): ws.cell(r,1,s); ws.cell(r,2,p).number_format="0%"
  for c,w in {"A":27,"B":28,"D":22,"E":72}.items(): ws.column_dimensions[c].width=w
  ws.freeze_panes="A5"
+def _period_countifs(date_range, criteria_pairs, period_cell):
+    def expression(start=None, end=None):
+        args = []
+        if start is not None:
+            args.extend([date_range, f'">="&{start}', date_range, f'"<"&{end}'])
+        for cell_range, criterion in criteria_pairs:
+            args.extend([cell_range, criterion])
+        return "COUNTIFS(" + ",".join(args) + ")"
+    all_time = expression()
+    month = expression("EOMONTH(TODAY(),-1)+1", "EOMONTH(TODAY(),0)+1")
+    quarter_start = "DATE(YEAR(TODAY()),INT((MONTH(TODAY())-1)/3)*3+1,1)"
+    quarter = expression(quarter_start, f"EDATE({quarter_start},3)")
+    year = expression("DATE(YEAR(TODAY()),1,1)", "DATE(YEAR(TODAY())+1,1,1)")
+    return (
+        f'=IF({period_cell}="All Time",{all_time},'
+        f'IF({period_cell}="This Month",{month},'
+        f'IF({period_cell}="This Quarter",{quarter},{year})))'
+    )
+
+
+def _period_sumifs(sum_range, date_range, criteria_pairs, period_cell):
+    def expression(start=None, end=None):
+        args = [sum_range]
+        if start is not None:
+            args.extend([date_range, f'">="&{start}', date_range, f'"<"&{end}'])
+        for cell_range, criterion in criteria_pairs:
+            args.extend([cell_range, criterion])
+        return "SUMIFS(" + ",".join(args) + ")"
+    all_time = expression()
+    month = expression("EOMONTH(TODAY(),-1)+1", "EOMONTH(TODAY(),0)+1")
+    quarter_start = "DATE(YEAR(TODAY()),INT((MONTH(TODAY())-1)/3)*3+1,1)"
+    quarter = expression(quarter_start, f"EDATE({quarter_start},3)")
+    year = expression("DATE(YEAR(TODAY()),1,1)", "DATE(YEAR(TODAY())+1,1,1)")
+    return (
+        f'=IF({period_cell}="All Time",{all_time},'
+        f'IF({period_cell}="This Month",{month},'
+        f'IF({period_cell}="This Quarter",{quarter},{year})))'
+    )
+
+
 def build_dashboard(wb):
- ws=wb["Dashboard"]; title(ws,"SALES & CUSTOMER OVERVIEW","Live summaries update from the registers. Add or update records to refresh the dashboard.",12)
- cards=[("TOTAL LEADS",'=COUNTIFS(Leads!$C$6:$C$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"",Leads!$F$6:$F$305,"<>")'),("QUALIFIED LEADS",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("ACTIVE CUSTOMERS",'=COUNTIF(Customers!$M$6:$M$305,"Active")'),("OPEN DEALS",'=COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",\'Deals & Pipeline\'!$B$6:$B$505,"<>")'),("OPEN PIPELINE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost")'),("WEIGHTED FORECAST",'=SUM(\'Deals & Pipeline\'!$K$6:$K$505)'),("WON REVENUE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("OVERDUE TASKS",'=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")')]
- positions=[("A4","A5"),("D4","D5"),("G4","G5"),("J4","J5"),("A8","A9"),("D8","D9"),("G8","G9"),("J8","J9")]
- for (label,formula),(a,b) in zip(cards,positions):
-  ws[a]=label; ws[a].font=Font(bold=True,color=WHITE,size=9); ws[a].fill=solid(TEAL); ws.merge_cells(start_row=ws[a].row,start_column=ws[a].column,end_row=ws[a].row,end_column=ws[a].column+1)
-  ws[b]=formula; ws[b].font=Font(bold=True,color=NAVY,size=17); ws[b].fill=solid(PALE); ws[b].number_format='#,##0.00;[Red](#,##0.00);-' if label in ('OPEN PIPELINE','WEIGHTED FORECAST','WON REVENUE') else '#,##0;[Red](#,##0);-'; ws.merge_cells(start_row=ws[b].row,start_column=ws[b].column,end_row=ws[b].row,end_column=ws[b].column+1)
- ws["A13"]="PIPELINE BY STAGE"; ws["A13"].font=Font(bold=True,color=TEAL,size=12)
- for c,v in zip(("A14","B14","C14"),("Stage","Deal Count","Deal Value")): ws[c]=v; ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
- for r,s in enumerate(STAGES,15):
-  ws.cell(r,1,s); ws.cell(r,2,f'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,A{r})'); ws.cell(r,3,f'=SUMIF(\'Deals & Pipeline\'!$H$6:$H$505,A{r},\'Deals & Pipeline\'!$J$6:$J$505)')
- chart=BarChart(); chart.type="bar"; chart.style=10; chart.title="Deal value by stage"; chart.add_data(Reference(ws,min_col=3,min_row=14,max_row=20),titles_from_data=True); chart.set_categories(Reference(ws,min_col=1,min_row=15,max_row=20)); chart.height=7; chart.width=14; ws.add_chart(chart,"E13")
- ws["A23"]="LEAD STATUS"; ws["A23"].font=Font(bold=True,color=TEAL,size=12)
- for c,v in zip(("A24","B24"),("Status","Count")): ws[c]=v; ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
- for r,s in enumerate(OPTIONS["Status"],25): ws.cell(r,1,s); ws.cell(r,2,f'=COUNTIF(Leads!$L$6:$L$305,A{r})')
- d=DoughnutChart(); d.title="Lead status mix"; d.style=10; d.add_data(Reference(ws,min_col=2,min_row=24,max_row=30),titles_from_data=True); d.set_categories(Reference(ws,min_col=1,min_row=25,max_row=30)); d.height=7; d.width=11; d.dataLabels=DataLabelList(); d.dataLabels.showPercent=True; ws.add_chart(d,"J13")
- for c in range(1,13): ws.column_dimensions[get_column_letter(c)].width=15
+    ws = wb["Dashboard"]
+    title(ws, "SMALL BUSINESS CRM | OVERVIEW",
+          "A live view of leads, customers, sales pipeline and the actions that need attention.", 12)
+
+    filters = {
+        "Reporting Period": ["All Time", "This Month", "This Quarter", "This Year"],
+        "Owner": ["All"] + OPTIONS["Lead Owner"][1:],
+        "Lead Source": ["All"] + OPTIONS["Lead Source"],
+        "Deal Stage": ["All"] + OPTIONS["Deal Stage"],
+    }
+    filter_band = dashboard_filter_band(ws, filters, start_row=3, start_col=1, end_col=12)
+    period_cell = filter_band["filters"]["Reporting Period"]["cell"]
+    owner_cell = filter_band["filters"]["Owner"]["cell"]
+    source_cell = filter_band["filters"]["Lead Source"]["cell"]
+    stage_cell = filter_band["filters"]["Deal Stage"]["cell"]
+
+    lead_filters = [
+        ("Leads!$K$6:$K$305", f'IF(${owner_cell}="All","<>"', f')'),
+        ("Leads!$J$6:$J$305", f'IF(${source_cell}="All","<>"', f')'),
+    ]
+    lead_criteria = [(r, a + b + c) for r, a, b, c in lead_filters]
+    customer_criteria = [
+        ("Customers!$N$6:$N$305", f'IF(${owner_cell}="All","<>"', f')')
+    ]
+    deal_criteria = [
+        ("'Deals & Pipeline'!$G$6:$G$505", f'IF(${owner_cell}="All","<>"', f')'),
+        ("'Deals & Pipeline'!$H$6:$H$505", f'IF(${stage_cell}="All","<>"', f')'),
+        ("'Deals & Pipeline'!$B$6:$B$505", '"<>"'),
+    ]
+    task_owner_criteria = [
+        ("'Follow-ups & Tasks'!$J$6:$J$505", f'IF(${owner_cell}="All","<>"', f')'),
+        ("'Follow-ups & Tasks'!$B$6:$B$505", '"<>"'),
+    ]
+
+    def count_valid_leads():
+        parts = []
+        valid_fields = [
+            ("Leads!$C$6:$C$305", '"<>"'),
+            ("Leads!$C$6:$C$305", '""', "Leads!$D$6:$D$305", '"<>"'),
+            ("Leads!$C$6:$C$305", '""', "Leads!$D$6:$D$305", '""',
+             "Leads!$F$6:$F$305", '"<>"'),
+            ("Leads!$C$6:$C$305", '""', "Leads!$D$6:$D$305", '""',
+             "Leads!$F$6:$F$305", '""', "Leads!$G$6:$G$305", '"<>"'),
+        ]
+        for fields in valid_fields:
+            criteria = list(lead_criteria)
+            criteria.extend((fields[i], fields[i + 1]) for i in range(0, len(fields), 2))
+            formula = _period_countifs("Leads!$B$6:$B$305", criteria, f"${period_cell}")
+            parts.append(formula[1:])
+        return "=" + "+".join(parts)
+
+    kpis = [
+        ("TOTAL LEADS", count_valid_leads(), "0"),
+        ("QUALIFIED LEADS", _period_countifs(
+            "Leads!$B$6:$B$305",
+            lead_criteria + [("Leads!$L$6:$L$305", '"Qualified"')],
+            f"${period_cell}"), "0"),
+        ("ACTIVE CUSTOMERS", _period_countifs(
+            "Customers!$B$6:$B$305",
+            customer_criteria + [("Customers!$M$6:$M$305", '"Active"')],
+            f"${period_cell}"), "0"),
+        ("OPEN DEALS", _period_countifs(
+            "'Deals & Pipeline'!$F$6:$F$505",
+            deal_criteria + [
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
+            ], f"${period_cell}"), "0"),
+        ("OPEN PIPELINE", _period_sumifs(
+            "'Deals & Pipeline'!$J$6:$J$505",
+            "'Deals & Pipeline'!$F$6:$F$505",
+            deal_criteria + [
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
+            ], f"${period_cell}"), '#,##0.00;[Red](#,##0.00);-'),
+        ("WEIGHTED FORECAST", _period_sumifs(
+            "'Deals & Pipeline'!$K$6:$K$505",
+            "'Deals & Pipeline'!$F$6:$F$505",
+            deal_criteria + [
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
+            ], f"${period_cell}"), '#,##0.00;[Red](#,##0.00);-'),
+        ("WON REVENUE", _period_sumifs(
+            "'Deals & Pipeline'!$J$6:$J$505",
+            "'Deals & Pipeline'!$M$6:$M$505",
+            [
+                ("'Deals & Pipeline'!$G$6:$G$505", f'IF(${owner_cell}="All","<>"', f')'),
+                ("'Deals & Pipeline'!$H$6:$H$505", '"Closed Won"'),
+                ("'Deals & Pipeline'!$B$6:$B$505", '"<>"'),
+            ], f"${period_cell}"), '#,##0.00;[Red](#,##0.00);-'),
+    ]
+    positions = [
+        ("A7:B7", "A8:B9"), ("D7:E7", "D8:E9"),
+        ("G7:H7", "G8:H9"), ("J7:K7", "J8:K9"),
+        ("A11:B11", "A12:B13"), ("D11:E11", "D12:E13"),
+        ("G11:H11", "G12:H13"), ("J11:K11", "J12:K13"),
+    ]
+    overdue_parts = []
+    for status in ("To Do", "In Progress", "Waiting"):
+        overdue_parts.append(
+            f'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
+            f'\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),'
+            f'\'Follow-ups & Tasks\'!$E$6:$E$505,"{status}",'
+            f'\'Follow-ups & Tasks\'!$J$6:$J$505,IF(${owner_cell}="All","<>",${owner_cell}))'
+        )
+    kpis.append(("OVERDUE TASKS", "=" + "+".join(overdue_parts), "0"))
+
+    for (label, formula, number_format), (label_range, value_range) in zip(kpis, positions):
+        kpi_card(ws, label_range, value_range, label, formula,
+                 accent=PALETTE["teal"] if label in ("TOTAL LEADS", "OPEN PIPELINE") else PALETTE["blue"],
+                 number_format=number_format)
+
+    # Chart source tables are kept on the same sheet in hidden columns.
+    # They remain formula-driven and are included in chart calculations.
+    for col in range(14, 20):
+        ws.column_dimensions[get_column_letter(col)].hidden = True
+    for col, value in zip(("N1", "O1", "P1"), ("Stage", "Deal Count", "Deal Value")):
+        ws[col] = value
+    for idx in range(20):
+        row = idx + 2
+        settings_row = idx + 40
+        ws.cell(row, 14, f'=IF(Settings!A{settings_row}="","",Settings!A{settings_row})')
+        stage_criteria = f"N{row}"
+        ws.cell(row, 15, f'=IF({stage_criteria}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,{stage_criteria},\'Deals & Pipeline\'!$G$6:$G$505,IF(${owner_cell}="All","<>" ,${owner_cell}),\'Deals & Pipeline\'!$F$6:$F$505,">0"))')
+        ws.cell(row, 16, f'=IF({stage_criteria}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,{stage_criteria},\'Deals & Pipeline\'!$G$6:$G$505,IF(${owner_cell}="All","<>" ,${owner_cell}),\'Deals & Pipeline\'!$F$6:$F$505,">0"))')
+    for col, value in zip(("R1", "S1"), ("Lead Status", "Lead Count")):
+        ws[col] = value
+    status_col = get_column_letter(7 + list(OPTIONS).index("Status"))
+    for idx in range(20):
+        row = idx + 2
+        settings_row = idx + 6
+        ws.cell(row, 18, f'=IF(Settings!{status_col}{settings_row}="","",Settings!{status_col}{settings_row})')
+        ws.cell(row, 19, f'=IF(R{row}="","",COUNTIFS(Leads!$L$6:$L$305,R{row},Leads!$K$6:$K$305,IF(${owner_cell}="All","<>" ,${owner_cell}),Leads!$J$6:$J$305,IF(${source_cell}="All","<>" ,${source_cell}),Leads!$B$6:$B$305,">0"))')
+
+    left_panel = dashboard_chart_panel(ws, "SALES PIPELINE BY STAGE", 16, 1, 35, 6,
+                                       "Open deal count and value by configured stage.")
+    right_panel = dashboard_chart_panel(ws, "LEAD STATUS MIX", 16, 7, 35, 12,
+                                        "Lead status distribution using the selected owner and source.")
+    pipeline = BarChart()
+    pipeline.type = "bar"
+    pipeline.grouping = "clustered"
+    pipeline.add_data(Reference(ws, min_col=16, min_row=1, max_row=21), titles_from_data=True)
+    pipeline.set_categories(Reference(ws, min_col=14, min_row=2, max_row=21))
+    pipeline.y_axis.title = "Stage"
+    pipeline.x_axis.title = "Deal value"
+    style_chart(pipeline, "Pipeline value by stage", width=15, height=8)
+    pipeline.visible_cells_only = False
+    ws.add_chart(pipeline, left_panel["chart_anchor"])
+
+    lead_chart = DoughnutChart()
+    lead_chart.add_data(Reference(ws, min_col=19, min_row=1, max_row=21), titles_from_data=True)
+    lead_chart.set_categories(Reference(ws, min_col=18, min_row=2, max_row=21))
+    lead_chart.holeSize = 62
+    lead_chart.dataLabels = DataLabelList()
+    lead_chart.dataLabels.showPercent = True
+    style_chart(lead_chart, "Lead status mix", width=14, height=8)
+    lead_chart.visible_cells_only = False
+    ws.add_chart(lead_chart, right_panel["chart_anchor"])
+
+    actions = dashboard_insight_panel(
+        ws, "ATTENTION & NEXT ACTIONS", 37, 1, 12,
+        [
+            ("OVERDUE TASKS", "Open tasks with a due date before today."),
+            ("TASKS DUE TODAY", "Open tasks scheduled for today."),
+            ("DEALS WITHOUT NEXT STEP", "Open deals that need a documented next action."),
+            ("STALE DEALS", "Open deals not updated in the last 30 days."),
+        ],
+    )
+    action_rows = actions["items"]
+    action_formulas = {
+        "OVERDUE TASKS": "=J12",
+        "TASKS DUE TODAY": (
+            '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
+            '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+'
+            'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
+            '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+'
+            'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
+            '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")'
+        ),
+        "DEALS WITHOUT NEXT STEP": (
+            '=COUNTIFS(\'Deals & Pipeline\'!$B$6:$B$505,"<>",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",'
+            '\'Deals & Pipeline\'!$O$6:$O$505,"")'
+        ),
+        "STALE DEALS": (
+            '=COUNTIFS(\'Deals & Pipeline\'!$B$6:$B$505,"<>",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",'
+            '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",'
+            '\'Deals & Pipeline\'!$P$6:$P$505,"<"&TODAY()-30,'
+            '\'Deals & Pipeline\'!$P$6:$P$505,">0")'
+        ),
+    }
+    for label, row in action_rows.items():
+        ws.cell(row, 3, action_formulas[label])
+        ws.cell(row, 3).font = Font(name="Aptos Display", size=13, bold=True, color=NAVY)
+        ws.cell(row, 3).fill = solid(PALE)
+        ws.cell(row, 3).number_format = "0"
+    ws.merge_cells("A43:L43")
+    ws["A43"] = (
+        "FILTER SCOPE: Period affects leads, customers, pipeline and won revenue; "
+        "Owner affects all applicable records; Lead Source affects lead measures; "
+        "Deal Stage affects pipeline measures. Overdue tasks are current as of today."
+    )
+    style_note(ws["A43"])
+    for col in range(1, 13):
+        ws.column_dimensions[get_column_letter(col)].width = 14
+    ws.freeze_panes = "A7"
+    configure_print_layout(
+        ws, orientation="landscape", repeat_rows="1:5",
+        print_area="A1:L43", fit_to_width=1, fit_to_height=1,
+    )
+
 def build_reports(wb):
  ws=wb["Reports"]; title(ws,"MANAGEMENT REPORTS","Formula-driven lead, sales, activity and task summaries.",6)
  blocks=[("LEAD SUMMARY",[("Total Leads",'=COUNTIFS(Leads!$C$6:$C$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"",Leads!$F$6:$F$305,"<>")'),("Qualified Leads",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("Converted Leads",'=COUNTIF(Leads!$L$6:$L$305,"Converted")'),("Lost Leads",'=COUNTIF(Leads!$L$6:$L$305,"Lost")')]),("DEAL SUMMARY",[("Total Deals",'=COUNTIF(\'Deals & Pipeline\'!$B$6:$B$505,"<>")'),("Won Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("Lost Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Lost")'),("Win Rate",'=IFERROR(B13/(B13+B14),0)')]),("ACTIVITY & TASK SUMMARY",[("Completed Activities",'=COUNTIF(Activities!$G$6:$G$1005,"Completed")'),("Open Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$B$6:$B$505,"<>")'),("Overdue Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")'),("Task Completion",'=IFERROR(COUNTIF(\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>"),0)')])]
