@@ -41,7 +41,8 @@ The workbook includes:
 - Deal-stage probability and weighted forecast calculations.
 - Lead/customer activity and follow-up summary formulas.
 - Sales target actuals, attainment and remaining-target calculations.
-- Dashboard KPI cards and two charts.
+- Eight Dashboard KPIs, four live Settings-linked filters, a pipeline-by-stage chart and a lead-status-mix chart.
+- KPI safeguards: Active Customers requires a populated identifying field; pipeline totals include only configured stages; Won Deal Value requires an Actual Close Date.
 - Management summaries, import staging checks, settings and operating instructions.
 - Fictional starter records to demonstrate the connected registers.
 
@@ -67,7 +68,7 @@ IDs remain fixed within this workbook copy. A standalone workbook cannot guarant
 
 ## Product boundaries
 
-- One integrated macro-free workbook; no Office Add-in, central API, hosted database or cloud synchronization.
+- This workbook artifact is the current macro-free Excel release. An Office Add-in and central record database are separate future architecture work and are not implemented in this workbook; do not advertise them as available until built and tested. The workbook by itself does not provide cloud synchronization or multi-user permissions.
 - Direct entry in register tables; no Quick-entry Save button.
 - Created Date, Last Updated Date and Last Completed Date are manually maintained.
 - Import & Validation is a staging/review sheet; accepted rows are copied manually into registers.
@@ -75,7 +76,7 @@ IDs remain fixed within this workbook copy. A standalone workbook cannot guarant
 
 ## Testing status
 
-Dedicated Build Integrated CRM Workbook run #22 passed. Its validator recalculated the integrated workbook in LibreOffice, found zero formula errors, checked the dashboard and Sales Target sample results, and tested two edge cases: a completed activity without a date and selecting the earliest open follow-up date. The downloaded build artifact was also opened and recalculated independently in LibreOffice with zero formula errors.
+Dedicated Build Integrated CRM Workbook run #22 passed. Its validator recalculates the integrated workbook in LibreOffice, checks dashboard KPIs and chart structures, verifies live Settings-linked dashboard dropdowns, and exercises data-quality edge cases including incomplete Active customer rows, Closed Won deals missing Actual Close Dates, and unconfigured pasted deal stages. The downloaded build artifact was also opened and recalculated independently in LibreOffice with zero formula errors.
 
 The simplified Test CRM Foundation workflow is running as run #514; its unit-test result is not yet confirmed. A native Microsoft Excel app check is still outstanding. LibreOffice checks do not guarantee identical behavior in Excel or WPS, so the delivered file should still be opened in Excel to check dropdowns, formulas, filters, charts and print layout.
 
