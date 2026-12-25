@@ -105,7 +105,7 @@ def build_dashboard(wb):
  positions=[("A4","A5"),("D4","D5"),("G4","G5"),("J4","J5"),("A8","A9"),("D8","D9"),("G8","G9"),("J8","J9")]
  for (label,formula),(a,b) in zip(cards,positions):
   ws[a]=label; ws[a].font=Font(bold=True,color=WHITE,size=9); ws[a].fill=solid(TEAL); ws.merge_cells(start_row=ws[a].row,start_column=ws[a].column,end_row=ws[a].row,end_column=ws[a].column+1)
-  ws[b]=formula; ws[b].font=Font(bold=True,color=NAVY,size=17); ws[b].fill=solid(PALE); ws[b].number_format='#,##0.00;[Red](#,##0.00);-'; ws.merge_cells(start_row=ws[b].row,start_column=ws[b].column,end_row=ws[b].row,end_column=ws[b].column+1)
+  ws[b]=formula; ws[b].font=Font(bold=True,color=NAVY,size=17); ws[b].fill=solid(PALE); ws[b].number_format='#,##0.00;[Red](#,##0.00);-' if label in ('OPEN PIPELINE','WEIGHTED FORECAST','WON REVENUE') else '#,##0;[Red](#,##0);-'; ws.merge_cells(start_row=ws[b].row,start_column=ws[b].column,end_row=ws[b].row,end_column=ws[b].column+1)
  ws["A13"]="PIPELINE BY STAGE"; ws["A13"].font=Font(bold=True,color=TEAL,size=12)
  for c,v in zip(("A14","B14","C14"),("Stage","Deal Count","Deal Value")): ws[c]=v; ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
  for r,s in enumerate(STAGES,15):
@@ -139,9 +139,9 @@ def build_import(wb):
 def build_instructions(wb):
  ws=wb["Instructions"]; title(ws,"HOW TO USE YOUR CRM","A practical Excel-first CRM for lead tracking, customer records, sales pipeline, activities and follow-ups.",6)
  sections=[
- ("START HERE",["Save a working copy before entering business data.","Yellow cells are editable inputs. Grey cells are preassigned IDs or manual system fields. Blue cells are calculated.","Never edit or clear an ID, and do not delete register rows. Retire records using status fields."]),
+ ("START HERE",["Save a working copy before entering business data.","Yellow cells are editable inputs. Grey cells are preassigned IDs or manual system fields. Blue cells are calculated.","Each row has a preassigned fixed ID. Never edit, clear or reuse it, and do not delete physical register rows. To retire a record, clear its non-ID fields and leave the ID reserved; use a status field where one exists."]),
  ("DAILY WORKFLOW",["1. Add prospects in Leads. Complete name/company, source, status, priority and date added.","2. When a prospect converts, create a Customers record, enter its Customer ID on the lead, set status to Converted and enter Conversion Date.","3. Add people in Contacts and link each contact to a Customer ID.","4. Create Deals linked to a Lead ID or Customer ID. Stage Probability and Weighted Forecast Value calculate automatically.","5. Record calls, emails and meetings in Activities. Link each to at least one Lead, Customer or Deal.","6. Create future actions in Follow-ups & Tasks. Update status, owner and due date as work progresses.","7. Review Dashboard, Reports and Sales Targets."]),
- ("IMPORTANT ID LIMITATION",["IDs are static preassigned values for this workbook copy. They survive sorting and filtering, but cannot guarantee permanent non-reuse if users clear IDs, delete rows or maintain separate copies.","Do not delete rows or clear IDs. Use status fields to retire records. For multi-user use, shared audit history or strict permanent identity, use a database-backed CRM."]),
+ ("IMPORTANT ID LIMITATION",["IDs are fixed preassigned values for this workbook copy. They move with their records when the full table is sorted or filtered. Never edit, clear or reuse an ID. Do not delete physical rows; when retiring a record, clear only its non-ID fields and leave the ID reserved.","ID dropdowns contain the reserved ID sequence, so confirm that a linked record has actually been entered. Duplicate-ID validation blocks ordinary typed duplicates; paste operations may bypass it, so red highlighting is the repair warning."]),
  ("DATA ENTRY RULES",["Use dropdowns for standard options. Update Settings before introducing a new choice.","Use one row per record. Do not paste over calculated columns.","Activities need at least one primary Lead, Customer or Deal link. A Task ID alone is not enough.","Created Date, Last Updated Date and Last Completed Date are manually maintained. Enter Last Completed Date when a task is completed; preserve it if reopened.","Reminder Date is a planning field only; no pop-up, email or SMS reminders are sent."]),
  ("CAPACITY & COMPATIBILITY",["Fixed capacity: Leads 300; Customers 300; Contacts 500; Deals 500; Activities 1,000; Tasks 500; Sales Targets 100.","Macro-free .xlsx designed for Microsoft Excel desktop/web. WPS is secondary and requires separate testing.","No cloud sync, multi-user permissions, background notifications or mobile app are included."]),
  ("SAMPLE DATA & PRIVACY",["All starter records are fictional. Replace them after saving a clean copy.","Keep confidential customer information private and share only with authorized people."])]
@@ -186,8 +186,8 @@ def build():
   first,last=table(ws,"tbl"+sheet.replace(" ","").replace("&","").replace("-",""),hs,rows,CAP[sheet])
   # Fill IDs as immutable static sequence; users are instructed not to edit or delete them.
   for i in range(CAP[sheet]):
-   c=ws.cell(first+i,1,f"{PREFIX[sheet]}-{i+1:04d}"); c.fill=solid(GREY); c.comment=Comment("Preassigned ID. Do not edit, clear, or reuse. Do not delete rows; retire using status fields.","CRM")
-  for h,opts in OPTIONS.items():
+   c=ws.cell(first+i,1,f"{PREFIX[sheet]}-{i+1:04d}"); c.fill=solid(GREY); c.comment=Comment("Preassigned fixed ID for this row. Do not edit, clear, or reuse. Do not delete physical rows. To retire a record, clear its non-ID fields and leave its ID reserved.","CRM")
+  id_formula='=AND(A'+str(first)+'<>"",COUNTIF($A
    if h in hs: validation(ws,h,opts,first,last)
   for h in hs:
    if h in DATE_FIELDS:
@@ -198,17 +198,271 @@ def build():
     ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
   if sheet=="Leads":
    for r in range(first,last+1):
-    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$J$6:$J$1005,A{r},Activities!$G$6:$G$1005,"Completed")=0,"",SUMPRODUCT(MAX((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*Activities!$B$6:$B$1005))))')
-    ws.cell(r,17,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
   if sheet=="Customers":
    for r in range(first,last+1):
-    ws.cell(r,15,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$K$6:$K$1005,A{r},Activities!$G$6:$G$1005,"Completed")=0,"",SUMPRODUCT(MAX((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*Activities!$B$6:$B$1005))))')
-    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
+    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
   if sheet=="Sales Targets":
    for r in range(first,last+1):
-    ws.cell(r,10,f'=IF(A{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
-    ws.cell(r,11,f'=IF(A{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
-    ws.cell(r,12,f'=IFERROR(J{r}/H{r},0)'); ws.cell(r,13,f'=MAX(0,H{r}-J{r})'); ws.cell(r,14,f'=IF(I{r}="","",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(A{r}="","",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))')
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
+  if sheet=="Follow-ups & Tasks":
+   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
+   ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
+
+ # Relationship dropdowns use the workbook's fixed ID ranges.
+ from openpyxl.workbook.defined_name import DefinedName
+ id_ranges={
+  "lstLeadIDs":"'Leads'!$A$6:$A$305",
+  "lstCustomerIDs":"'Customers'!$A$6:$A$305",
+  "lstDealIDs":"'Deals & Pipeline'!$A$6:$A$505",
+  "lstActivityIDs":"'Activities'!$A$6:$A$1005",
+  "lstTaskIDs":"'Follow-ups & Tasks'!$A$6:$A$505",
+  "lstContactIDs":"'Contacts'!$A$6:$A$505"}
+ for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
+ relationships={
+  "Leads":{"R":"lstCustomerIDs"},
+  "Contacts":{"B":"lstCustomerIDs"},
+  "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
+  "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
+  "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
+ for sheet,cols in relationships.items():
+  ws=wb[sheet]
+  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  for col,nm in cols.items():
+   dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
+ build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
+ for ws in wb.worksheets:
+  ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
+ wb.calculation.fullCalcOnLoad=True; wb.calculation.forceFullCalc=True; wb.calculation.calcMode="auto"; wb.active=0
+ wb.save(TARGET)
+ check=load_workbook(TARGET,data_only=False)
+ assert check.sheetnames==SHEETS
+ assert len(check["Dashboard"]._charts)==2
+ assert all(check[s].tables for s in HEADERS)
+ for s in HEADERS:
+  ids=[check[s].cell(r,1).value for r in range(6,6+CAP[s])]
+  assert len(ids)==len(set(ids)) and all(ids)
+ check.close()
+ print(f"Generated {TARGET} ({TARGET.stat().st_size} bytes)")
+ return TARGET
+if __name__=="__main__": build()
++str(first)+':$A
+   if h in hs: validation(ws,h,opts,first,last)
+  for h in hs:
+   if h in DATE_FIELDS:
+    col=get_column_letter(hs.index(h)+1); dv=DataValidation(type="date",operator="between",formula1="DATE(2000,1,1)",formula2="DATE(2100,12,31)",allow_blank=True); dv.showErrorMessage=True; dv.error="Enter a valid date between 2000 and 2100."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
+  if sheet=="Deals & Pipeline":
+   for r in range(first,last+1):
+    ws.cell(r,9,f'=IF(H{r}="","",IFERROR(VLOOKUP(H{r},Settings!$A$40:$B$45,2,FALSE),0))')
+    ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
+  if sheet=="Leads":
+   for r in range(first,last+1):
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Customers":
+   for r in range(first,last+1):
+    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Sales Targets":
+   for r in range(first,last+1):
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
+  if sheet=="Follow-ups & Tasks":
+   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
+   ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
+
+ # Relationship dropdowns use the workbook's fixed ID ranges.
+ from openpyxl.workbook.defined_name import DefinedName
+ id_ranges={
+  "lstLeadIDs":"'Leads'!$A$6:$A$305",
+  "lstCustomerIDs":"'Customers'!$A$6:$A$305",
+  "lstDealIDs":"'Deals & Pipeline'!$A$6:$A$505",
+  "lstActivityIDs":"'Activities'!$A$6:$A$1005",
+  "lstTaskIDs":"'Follow-ups & Tasks'!$A$6:$A$505",
+  "lstContactIDs":"'Contacts'!$A$6:$A$505"}
+ for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
+ relationships={
+  "Leads":{"R":"lstCustomerIDs"},
+  "Contacts":{"B":"lstCustomerIDs"},
+  "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
+  "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
+  "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
+ for sheet,cols in relationships.items():
+  ws=wb[sheet]
+  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  for col,nm in cols.items():
+   dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
+ build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
+ for ws in wb.worksheets:
+  ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
+ wb.calculation.fullCalcOnLoad=True; wb.calculation.forceFullCalc=True; wb.calculation.calcMode="auto"; wb.active=0
+ wb.save(TARGET)
+ check=load_workbook(TARGET,data_only=False)
+ assert check.sheetnames==SHEETS
+ assert len(check["Dashboard"]._charts)==2
+ assert all(check[s].tables for s in HEADERS)
+ for s in HEADERS:
+  ids=[check[s].cell(r,1).value for r in range(6,6+CAP[s])]
+  assert len(ids)==len(set(ids)) and all(ids)
+ check.close()
+ print(f"Generated {TARGET} ({TARGET.stat().st_size} bytes)")
+ return TARGET
+if __name__=="__main__": build()
++str(last)+',A'+str(first)+')=1)'; id_dv=DataValidation(type="custom",formula1=id_formula,allow_blank=False); id_dv.showErrorMessage=True; id_dv.errorStyle="stop"; id_dv.errorTitle="ID must stay unique"; id_dv.error="Keep the preassigned ID in this row. Duplicate IDs are not allowed."; ws.add_data_validation(id_dv); id_dv.add(f"A{first}:A{last}")
+   dup_formula='AND(A'+str(first)+'<>"",COUNTIF($A
+   if h in hs: validation(ws,h,opts,first,last)
+  for h in hs:
+   if h in DATE_FIELDS:
+    col=get_column_letter(hs.index(h)+1); dv=DataValidation(type="date",operator="between",formula1="DATE(2000,1,1)",formula2="DATE(2100,12,31)",allow_blank=True); dv.showErrorMessage=True; dv.error="Enter a valid date between 2000 and 2100."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
+  if sheet=="Deals & Pipeline":
+   for r in range(first,last+1):
+    ws.cell(r,9,f'=IF(H{r}="","",IFERROR(VLOOKUP(H{r},Settings!$A$40:$B$45,2,FALSE),0))')
+    ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
+  if sheet=="Leads":
+   for r in range(first,last+1):
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Customers":
+   for r in range(first,last+1):
+    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Sales Targets":
+   for r in range(first,last+1):
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
+  if sheet=="Follow-ups & Tasks":
+   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
+   ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
+
+ # Relationship dropdowns use the workbook's fixed ID ranges.
+ from openpyxl.workbook.defined_name import DefinedName
+ id_ranges={
+  "lstLeadIDs":"'Leads'!$A$6:$A$305",
+  "lstCustomerIDs":"'Customers'!$A$6:$A$305",
+  "lstDealIDs":"'Deals & Pipeline'!$A$6:$A$505",
+  "lstActivityIDs":"'Activities'!$A$6:$A$1005",
+  "lstTaskIDs":"'Follow-ups & Tasks'!$A$6:$A$505",
+  "lstContactIDs":"'Contacts'!$A$6:$A$505"}
+ for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
+ relationships={
+  "Leads":{"R":"lstCustomerIDs"},
+  "Contacts":{"B":"lstCustomerIDs"},
+  "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
+  "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
+  "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
+ for sheet,cols in relationships.items():
+  ws=wb[sheet]
+  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  for col,nm in cols.items():
+   dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
+ build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
+ for ws in wb.worksheets:
+  ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
+ wb.calculation.fullCalcOnLoad=True; wb.calculation.forceFullCalc=True; wb.calculation.calcMode="auto"; wb.active=0
+ wb.save(TARGET)
+ check=load_workbook(TARGET,data_only=False)
+ assert check.sheetnames==SHEETS
+ assert len(check["Dashboard"]._charts)==2
+ assert all(check[s].tables for s in HEADERS)
+ for s in HEADERS:
+  ids=[check[s].cell(r,1).value for r in range(6,6+CAP[s])]
+  assert len(ids)==len(set(ids)) and all(ids)
+ check.close()
+ print(f"Generated {TARGET} ({TARGET.stat().st_size} bytes)")
+ return TARGET
+if __name__=="__main__": build()
++str(first)+':$A
+   if h in hs: validation(ws,h,opts,first,last)
+  for h in hs:
+   if h in DATE_FIELDS:
+    col=get_column_letter(hs.index(h)+1); dv=DataValidation(type="date",operator="between",formula1="DATE(2000,1,1)",formula2="DATE(2100,12,31)",allow_blank=True); dv.showErrorMessage=True; dv.error="Enter a valid date between 2000 and 2100."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
+  if sheet=="Deals & Pipeline":
+   for r in range(first,last+1):
+    ws.cell(r,9,f'=IF(H{r}="","",IFERROR(VLOOKUP(H{r},Settings!$A$40:$B$45,2,FALSE),0))')
+    ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
+  if sheet=="Leads":
+   for r in range(first,last+1):
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Customers":
+   for r in range(first,last+1):
+    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Sales Targets":
+   for r in range(first,last+1):
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
+  if sheet=="Follow-ups & Tasks":
+   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
+   ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
+
+ # Relationship dropdowns use the workbook's fixed ID ranges.
+ from openpyxl.workbook.defined_name import DefinedName
+ id_ranges={
+  "lstLeadIDs":"'Leads'!$A$6:$A$305",
+  "lstCustomerIDs":"'Customers'!$A$6:$A$305",
+  "lstDealIDs":"'Deals & Pipeline'!$A$6:$A$505",
+  "lstActivityIDs":"'Activities'!$A$6:$A$1005",
+  "lstTaskIDs":"'Follow-ups & Tasks'!$A$6:$A$505",
+  "lstContactIDs":"'Contacts'!$A$6:$A$505"}
+ for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
+ relationships={
+  "Leads":{"R":"lstCustomerIDs"},
+  "Contacts":{"B":"lstCustomerIDs"},
+  "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
+  "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
+  "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
+ for sheet,cols in relationships.items():
+  ws=wb[sheet]
+  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  for col,nm in cols.items():
+   dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
+ build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
+ for ws in wb.worksheets:
+  ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
+ wb.calculation.fullCalcOnLoad=True; wb.calculation.forceFullCalc=True; wb.calculation.calcMode="auto"; wb.active=0
+ wb.save(TARGET)
+ check=load_workbook(TARGET,data_only=False)
+ assert check.sheetnames==SHEETS
+ assert len(check["Dashboard"]._charts)==2
+ assert all(check[s].tables for s in HEADERS)
+ for s in HEADERS:
+  ids=[check[s].cell(r,1).value for r in range(6,6+CAP[s])]
+  assert len(ids)==len(set(ids)) and all(ids)
+ check.close()
+ print(f"Generated {TARGET} ({TARGET.stat().st_size} bytes)")
+ return TARGET
+if __name__=="__main__": build()
++str(last)+',A'+str(first)+')>1)'; ws.conditional_formatting.add(f"A{first}:A{last}",FormulaRule(formula=[dup_formula],fill=solid(RED)))
+   for h,opts in OPTIONS.items():
+   if h in hs: validation(ws,h,opts,first,last)
+  for h in hs:
+   if h in DATE_FIELDS:
+    col=get_column_letter(hs.index(h)+1); dv=DataValidation(type="date",operator="between",formula1="DATE(2000,1,1)",formula2="DATE(2100,12,31)",allow_blank=True); dv.showErrorMessage=True; dv.error="Enter a valid date between 2000 and 2100."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
+  if sheet=="Deals & Pipeline":
+   for r in range(first,last+1):
+    ws.cell(r,9,f'=IF(H{r}="","",IFERROR(VLOOKUP(H{r},Settings!$A$40:$B$45,2,FALSE),0))')
+    ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
+  if sheet=="Leads":
+   for r in range(first,last+1):
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Customers":
+   for r in range(first,last+1):
+    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+  if sheet=="Sales Targets":
+   for r in range(first,last+1):
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
   if sheet=="Follow-ups & Tasks":
    ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
    ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
