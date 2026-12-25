@@ -2,15 +2,6 @@ name: Generate CRM Settings Visual Review
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - crm-foundation
-    paths:
-      - "projects/professional-excel-crm/workbook/settings_sheet.py"
-      - "projects/professional-excel-crm/scripts/generate_settings_review.py"
-      - "template/**"
-      - ".github/workflows/generate-crm-settings-review.yml"
-      - "projects/professional-excel-crm/README.md"
 
 permissions:
   contents: read
