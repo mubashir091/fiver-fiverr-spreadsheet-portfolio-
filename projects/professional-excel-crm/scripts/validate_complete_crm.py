@@ -212,6 +212,74 @@ def main():
         assert edge_values["Dashboard"]["J12"].value==3
         assert abs(edge_values["Reports"]["B22"].value-(1/7))<0.0001
         edge_values.close()
+
+        custom_file=temp/"CRM_Custom_Stage.xlsx"
+        custom_wb=load_workbook(FILE)
+        custom_wb["Settings"]["O12"]="Pilot"
+        custom_wb["Settings"]["A46"]="Pilot"
+        custom_wb["Settings"]["B46"]=0.6
+        custom_deal=custom_wb["Deals & Pipeline"]
+        custom_deal["B9"]="Pilot stage test"
+        custom_deal["F9"]=date(2026,12,20)
+        custom_deal["G9"]="Alex Morgan"
+        custom_deal["H9"]="Pilot"
+        custom_deal["J9"]=5000
+        custom_wb.save(custom_file)
+        custom_wb.close()
+        custom_dir=temp/"custom-recalc"
+        custom_dir.mkdir()
+        custom_recalc=recalc_with_libreoffice(custom_file,custom_dir)
+        check_no_formula_errors(custom_recalc)
+        custom_values=load_workbook(custom_recalc,data_only=True)
+        assert custom_values["Dashboard"]["J8"].value==3
+        assert abs(custom_values["Dashboard"]["A12"].value-49900)<0.01
+        assert abs(custom_values["Dashboard"]["D12"].value-30075)<0.01
+        assert custom_values["Dashboard"]["N8"].value=="Pilot"
+        assert custom_values["Dashboard"]["O8"].value==1
+        assert abs(custom_values["Dashboard"]["P8"].value-5000)<0.01
+        custom_values.close()
+
+        target_file=temp/"CRM_Target_Scopes.xlsx"
+        target_wb=load_workbook(FILE)
+        target_deals=target_wb["Deals & Pipeline"]
+        target_deals["B9"]="Alex won deal"
+        target_deals["F9"]=date(2026,12,20)
+        target_deals["G9"]="Alex Morgan"
+        target_deals["H9"]="Closed Won"
+        target_deals["J9"]=5000
+        target_deals["M9"]=date(2026,12,22)
+        target_sheet=target_wb["Sales Targets"]
+        target_sheet["B7"]="Alex Individual Target"
+        target_sheet["C7"]="Alex Morgan"
+        target_sheet["D7"]="Individual"
+        target_sheet["F7"]=date(2026,10,1)
+        target_sheet["G7"]=date(2026,12,31)
+        target_sheet["H7"]=5000
+        target_sheet["I7"]=2
+        target_sheet["B8"]="Team Target"
+        target_sheet["C8"]="Team"
+        target_sheet["D8"]="Team"
+        target_sheet["F8"]=date(2026,10,1)
+        target_sheet["G8"]=date(2026,12,31)
+        target_sheet["H8"]=15000
+        target_sheet["I8"]=3
+        target_wb.save(target_file)
+        target_wb.close()
+        target_dir=temp/"target-recalc"
+        target_dir.mkdir()
+        target_recalc=recalc_with_libreoffice(target_file,target_dir)
+        check_no_formula_errors(target_recalc)
+        target_values=load_workbook(target_recalc,data_only=True)
+        assert abs(target_values["Sales Targets"]["J7"].value-5000)<0.01
+        assert target_values["Sales Targets"]["K7"].value==1
+        assert abs(target_values["Sales Targets"]["L7"].value-1.0)<0.0001
+        assert target_values["Sales Targets"]["M7"].value==0
+        assert target_values["Sales Targets"]["N7"].value==1
+        assert target_values["Sales Targets"]["O7"].value=="In Progress"
+        assert abs(target_values["Sales Targets"]["J8"].value-14200)<0.01
+        assert target_values["Sales Targets"]["K8"].value==2
+        target_values.close()
+    print("PASS: 12 sheets, shared templates, dynamic Dashboard, KPI definitions, custom stages/statuses, owner-scoped targets, zero formula errors and edge cases.")
     print("PASS: 12 sheets, 7 registers, fixed-ID safeguards, KPI/target checks, zero LibreOffice errors and edge cases.")
 
 if __name__=="__main__":
