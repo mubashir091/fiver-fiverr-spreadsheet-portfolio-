@@ -12,6 +12,7 @@ The portfolio demonstrates data cleaning, inventory operations, sales reporting 
 | [E-commerce Data Management](projects/ecommerce-data-management/README.md) | Excel inventory workbook | Product catalogue, stock monitoring, reorder suggestions, dashboard and category chart |
 | [Sales Performance Dashboard](projects/sales-performance-dashboard/README.md) | Excel dashboards V1/V2, PDF report | Revenue, profit, monthly trends, product, category, regional and representative analysis |
 | [Business Finance Manager V2](projects/business-finance-manager/README.md) | Excel finance workbook, PDF management report | Transactions, journal, receivables, payables, budgets, cash flow, inventory and configurable setup |
+| [Professional Small Business CRM](projects/professional-excel-crm/README.md) | Integrated Excel CRM workbook | Leads, customers, contacts, deals, activities, tasks, sales targets, dashboard and management reports |
 
 ## Reusable Client-Delivery Approach
 
@@ -28,6 +29,8 @@ The projects are being upgraded toward a consistent client-delivery standard:
 - Compatibility notes for Excel and WPS where tested.
 
 Client-specific business rules, tax requirements, branding and accounting policies must be confirmed before customization. The finance workbook is a management aid, not statutory accounting or tax advice.
+
+The CRM has its own **Test CRM Foundation** workflow on the `crm-foundation` branch. It builds one integrated 12-sheet workbook and uploads a single `professional-small-business-crm` artifact. See [Professional Small Business CRM](projects/professional-excel-crm/README.md) for scope, limitations and test status.
 
 ## Automated Generation and Quality Checks
 
