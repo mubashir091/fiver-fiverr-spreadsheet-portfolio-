@@ -173,6 +173,22 @@ def main():
         task["E11"]="To Do"
         task["H11"]=date(2026,12,19)
         task["K11"]="LEAD-0001"
+        task["B12"]="Deferred task"
+        task["E12"]="Deferred"
+        task["H12"]=date(2026,12,18)
+        task["K12"]="LEAD-0001"
+        task["E13"]="Completed"
+        leads=test_wb["Leads"]
+        leads["B10"]=date(2026,12,20)
+        leads["G10"]="email-only@example.com"
+        leads["J10"]="Website"
+        leads["K10"]="Alex Morgan"
+        leads["L10"]="New"
+        deals=test_wb["Deals & Pipeline"]
+        deals["B9"]="Unstaged test deal"
+        deals["F9"]=date(2026,12,20)
+        deals["G9"]="Alex Morgan"
+        deals["J9"]=5000
         test_wb.save(edge)
         test_wb.close()
         edge_dir=temp/"edge-recalc"
@@ -182,6 +198,13 @@ def main():
         edge_values=load_workbook(edge_recalc,data_only=True)
         assert edge_values["Leads"]["P9"].value in (None,""), "Undated completed activity must not become 0-Jan-1900"
         assert date_only(edge_values["Leads"]["Q6"].value)==date(2026,12,19), f"Earliest follow-up not selected: {edge_values['Leads']['Q6'].value}"
+        assert edge_values["Dashboard"]["A8"].value==5
+        assert edge_values["Dashboard"]["J8"].value==2
+        assert abs(edge_values["Dashboard"]["A12"].value-44900)<0.01
+        assert abs(edge_values["Dashboard"]["D12"].value-27075)<0.01
+        assert edge_values["Reports"]["B5"].value==5
+        assert edge_values["Reports"]["B20"].value==4
+        assert abs(edge_values["Reports"]["B22"].value-(1/6))<0.0001
         edge_values.close()
     print("PASS: 12 sheets, 7 registers, fixed-ID safeguards, KPI/target checks, zero LibreOffice errors and edge cases.")
 
