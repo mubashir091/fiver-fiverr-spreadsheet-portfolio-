@@ -74,6 +74,8 @@ IDs are preassigned static values within this workbook copy. They survive sortin
 
 ## Testing status
 
+The integrated workbook builder is included in the CRM CI workflow; its generated artifact is published only after the validation step passes.
+
 The build and validator are committed to \`crm-foundation\`. Automated CI and a native Excel check must pass before the workbook is described as fully verified. Structural generation checks do not replace opening the delivered file in Excel and checking the dropdowns, formulas, filters, charts and print layout.
 
 All sample names, emails and business figures are fictional. Do not put confidential client information in a public repository.
