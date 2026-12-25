@@ -449,15 +449,19 @@ def build_dashboard(wb):
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>",'
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",'
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",'
-            '\'Deals & Pipeline\'!$O$6:$O$505,"")'
+            '\'Deals & Pipeline\'!$O$6:$O$505,"",'
+            '\'Deals & Pipeline\'!$G$6:$G$505,' + owner_criterion + ','
+            '\'Deals & Pipeline\'!$H$6:$H$505,' + stage_criterion + ')'
         ),
         "STALE DEALS": (
             '=COUNTIFS(\'Deals & Pipeline\'!$B$6:$B$505,"<>",'
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>",'
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",'
             '\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",'
+            '\'Deals & Pipeline\'!$P$6:$P$505,">0",'
             '\'Deals & Pipeline\'!$P$6:$P$505,"<"&TODAY()-30,'
-            '\'Deals & Pipeline\'!$P$6:$P$505,">0")'
+            '\'Deals & Pipeline\'!$G$6:$G$505,' + owner_criterion + ','
+            '\'Deals & Pipeline\'!$H$6:$H$505,' + stage_criterion + ')'
         ),
     }
     for label, row in action_rows.items():
