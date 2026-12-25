@@ -238,7 +238,7 @@ def build():
   "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
  for sheet,cols in relationships.items():
   ws=wb[sheet]
-  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  end={"Leads":305,"Customers":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
   for col,nm in cols.items():
    dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
  build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
