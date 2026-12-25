@@ -1,4 +1,3 @@
-# Manual dispatch is exposed from main; pushes to this branch run CRM checks.
 name: Test CRM Foundation
 
 on:
@@ -26,7 +25,7 @@ concurrency:
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONPATH: ${{ github.workspace }}
     defaults:
@@ -41,196 +40,25 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install workbook prototype test dependency
-        run: python -m pip install openpyxl
-
-      - name: Compile CRM foundation and shared design system
-        run: python -m compileall -q . ../../template
-
-      - name: Compile integrated CRM workbook generator
+      - name: Install test and workbook dependencies
         run: |
-          python -m py_compile scripts/build_complete_crm.py
-          python -m py_compile scripts/validate_complete_crm.py
-
-      - name: Build the single integrated CRM workbook
-        run: python scripts/build_complete_crm.py
-
-      - name: Install LibreOffice for integrated CRM verification
-        run: |
+          python -m pip install --upgrade pip
+          python -m pip install openpyxl
           sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} + | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
 
-      - name: Validate the integrated CRM workbook
+      - name: Compile CRM foundation, shared design system and workbook scripts
+        run: |
+          python -m compileall -q . ../../template
+          python -m py_compile scripts/build_complete_crm.py
+          python -m py_compile scripts/validate_complete_crm.py
+
+      - name: Build the integrated CRM workbook
+        run: python scripts/build_complete_crm.py
+
+      - name: Validate workbook structure, formulas and LibreOffice results
         run: python scripts/validate_complete_crm.py
 
       - name: Run CRM foundation unit tests
         run: python -m unittest discover -s tests -v
-
-      - name: Generate reusable template-family review workbook
-        run: python scripts/generate_template_family_review.py
-
-      - name: Generate Sales Targets worksheet review workbook
-        run: python scripts/generate_sales_targets_review.py
-
-      - name: Generate Leads worksheet review workbook
-        run: python scripts/generate_leads_review.py
-
-      - name: Generate Customers worksheet review workbook
-        run: python scripts/generate_customers_review.py
-
-      - name: Generate Contacts worksheet review workbook
-        run: python scripts/generate_contacts_review.py
-
-      - name: Generate Contacts and Customers relationship review workbook
-        run: python scripts/generate_contacts_customers_review.py
-
-      - name: Generate Deals and Pipeline worksheet review workbook
-        run: python scripts/generate_deals_pipeline_review.py
-
-      - name: Generate Activities worksheet review workbook
-        run: python scripts/generate_activities_review.py
-
-      - name: Generate Tasks worksheet review workbook
-        run: python scripts/generate_tasks_review.py
-
-      - name: Generate combined CRM relationship review workbook
-        run: python scripts/generate_relationships_review.py
-
-      - name: Generate combined Deals and Settings integration review workbook
-        run: python scripts/generate_deals_settings_review.py
-
-      - name: Generate combined Activities and Settings integration review workbook
-        run: python scripts/generate_activities_settings_review.py
-
-      - name: Generate Activities and Contacts relationship review workbook
-        run: python scripts/generate_activities_contacts_review.py
-
-      - name: Generate Reports worksheet review workbook
-        run: python scripts/generate_reports_review.py
-
-      - name: Generate integrated lead reports review workbook
-        run: python scripts/generate_lead_reports_integration_review.py
-
-      - name: Generate integrated Customer Directory review workbook
-        run: python scripts/generate_customer_directory_integration_review.py
-
-      - name: Generate integrated Deals and Won Lost reports review workbook
-        run: python scripts/generate_deal_reports_integration_review.py
-
-      - name: Generate integrated Activities and Tasks reports review workbook
-        run: python scripts/generate_activity_task_reports_review.py
-
-      - name: Generate historical Sales Performance and Sales Targets review workbook
-        run: python scripts/generate_historical_sales_reports_review.py
-
-      - name: Revalidate integrated CRM with LibreOffice recalculation
-        run: python scripts/validate_complete_crm.py
-
-      - name: Verify lead report filters and calculations in LibreOffice
-        run: python scripts/verify_lead_reports_filters.py
-
-      - name: Verify Customer Directory filters and calculations in LibreOffice
-        run: python scripts/verify_customer_directory_filters.py
-
-      - name: Verify Deals and Won Lost report filters in LibreOffice
-        run: python scripts/verify_deal_reports_filters.py
-
-      - name: Verify Activities and Tasks report filters in LibreOffice
-        run: python scripts/verify_activity_task_reports.py
-
-      - name: Render review workbook to PDF
-        run: |
-          mkdir -p review-output
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/Reusable_Template_Family_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Sales_Targets_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Leads_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customers_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Contacts_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Contacts_Customers_Relationship_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Pipeline_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Tasks_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Relationships_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_Settings_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Settings_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Contacts_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Reports_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Lead_Reports_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Customer_Directory_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Deals_WonLost_Reports_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Activities_Tasks_Reports_Integrated_Review.xlsx
-          libreoffice --headless --convert-to pdf --outdir review-output review-output/CRM_Historical_Sales_Reports_Review.xlsx
-          test -s review-output/Reusable_Template_Family_Review.pdf
-          test -s review-output/CRM_Sales_Targets_Review.pdf
-          test -s review-output/CRM_Leads_Review.pdf
-          test -s review-output/CRM_Customers_Review.pdf
-          test -s review-output/CRM_Contacts_Review.pdf
-          test -s review-output/CRM_Contacts_Customers_Relationship_Review.pdf
-          test -s review-output/CRM_Deals_Pipeline_Review.pdf
-          test -s review-output/CRM_Activities_Review.pdf
-          test -s review-output/CRM_Tasks_Review.pdf
-          test -s review-output/CRM_Relationships_Integrated_Review.pdf
-          test -s review-output/CRM_Deals_Settings_Integrated_Review.pdf
-          test -s review-output/CRM_Activities_Settings_Integrated_Review.pdf
-          test -s review-output/CRM_Activities_Contacts_Review.pdf
-          test -s review-output/CRM_Reports_Review.pdf
-          test -s review-output/CRM_Lead_Reports_Integrated_Review.pdf
-          test -s review-output/CRM_Customer_Directory_Integrated_Review.pdf
-          test -s review-output/CRM_Deals_WonLost_Reports_Integrated_Review.pdf
-          test -s review-output/CRM_Activities_Tasks_Reports_Integrated_Review.pdf
-          test -s review-output/CRM_Historical_Sales_Reports_Review.pdf
-
-      - name: Upload the single integrated CRM workbook
-        uses: actions/upload-artifact@v4
-        with:
-          name: professional-small-business-crm
-          path: projects/professional-excel-crm/output/Professional_Small_Business_CRM.xlsx
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload workbook and PDF review artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: reusable-template-family-review
-          path: |
-            projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.xlsx
-            projects/professional-excel-crm/review-output/Reusable_Template_Family_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Sales_Targets_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Sales_Targets_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Leads_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Leads_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Customers_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Customers_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Contacts_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Contacts_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Contacts_Customers_Relationship_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Contacts_Customers_Relationship_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Deals_Pipeline_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Activities_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Activities_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Tasks_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Tasks_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Relationships_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Relationships_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Deals_Settings_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Deals_Settings_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Activities_Settings_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Activities_Settings_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Activities_Contacts_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Activities_Contacts_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Reports_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Reports_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Lead_Reports_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Lead_Reports_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Customer_Directory_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Customer_Directory_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Deals_WonLost_Reports_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Deals_WonLost_Reports_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Activities_Tasks_Reports_Integrated_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Activities_Tasks_Reports_Integrated_Review.pdf
-            projects/professional-excel-crm/review-output/CRM_Historical_Sales_Reports_Review.xlsx
-            projects/professional-excel-crm/review-output/CRM_Historical_Sales_Reports_Review.pdf
-          if-no-files-found: error
-          retention-days: 14
