@@ -61,7 +61,7 @@ def main():
     assert len(wb["Dashboard"]._charts)==2
     assert len(wb["Dashboard"].data_validations.dataValidation) >= 4
     assert has_list_validation(wb["Sales Targets"], "C6:C105", "lstTargetOwner")
-    assert wb["Settings"]["E6"].value.startswith("=TEXTJOIN")
+    assert wb["Settings"]["E6"].value.startswith("=IF(G6")
     assert len(wb["Leads"].data_validations.dataValidation)>=3
     assert len(wb["Follow-ups & Tasks"].data_validations.dataValidation)>=4
     assert len(wb["Contacts"].data_validations.dataValidation)>=2
