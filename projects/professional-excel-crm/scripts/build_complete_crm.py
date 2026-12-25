@@ -272,14 +272,15 @@ def build_dashboard(wb):
             parts.append(formula[1:])
         return "=" + "+".join(parts)
 
-    overdue_parts = []
-    for status in ("To Do", "In Progress", "Waiting"):
-        overdue_parts.append(
-            f'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
-            f'\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),'
-            f'\'Follow-ups & Tasks\'!$E$6:$E$505,"{status}",'
-            f'\'Follow-ups & Tasks\'!$J$6:$J$505,{owner_criterion})'
-        )
+    overdue_formula = (
+        '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
+        '\'Follow-ups & Tasks\'!$H$6:$H$505,">0",'
+        '\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),'
+        '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",'
+        '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",'
+        '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>",'
+        '\'Follow-ups & Tasks\'!$J$6:$J$505,' + owner_criterion + ')'
+    )
 
     kpis = [
         ("TOTAL LEADS", count_valid_leads(), "0"),
@@ -322,7 +323,7 @@ def build_dashboard(wb):
                 ("'Deals & Pipeline'!$H$6:$H$505", '"Closed Won"'),
                 ("'Deals & Pipeline'!$B$6:$B$505", '"<>"'),
             ], period_ref), '#,##0.00;[Red](#,##0.00);-'),
-        ("OVERDUE TASKS", "=" + "+".join(overdue_parts), "0"),
+        ("OVERDUE TASKS", overdue_formula, "0"),
     ]
 
     positions = [
@@ -433,15 +434,9 @@ def build_dashboard(wb):
         "TASKS DUE TODAY": (
             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
             '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
-            '\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do",'
-            '\'Follow-ups & Tasks\'!$J$6:$J$505,' + owner_criterion + ')+'
-            'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
-            '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
-            '\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress",'
-            '\'Follow-ups & Tasks\'!$J$6:$J$505,' + owner_criterion + ')+'
-            'COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",'
-            '\'Follow-ups & Tasks\'!$H$6:$H$505,TODAY(),'
-            '\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting",'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",'
+            '\'Follow-ups & Tasks\'!$E$6:$E$505,"<>",'
             '\'Follow-ups & Tasks\'!$J$6:$J$505,' + owner_criterion + ')'
         ),
         "DEALS WITHOUT NEXT STEP": (
@@ -501,9 +496,9 @@ def build_reports(wb):
         ("ACTIVITY & TASK SUMMARY", [
             ("Completed Activities", '=COUNTIFS(Activities!$E$6:$E$1005,"<>",Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")', "0"),
             ("Open Tasks",
-             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")', "0"),
+             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>")', "0"),
             ("Overdue Tasks",
-             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")', "0"),
+             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,">0",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>")', "0"),
             ("Task Completion",
              '=IFERROR(COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>"),0)', "0.0%"),
         ]),
@@ -608,12 +603,12 @@ def build():
     ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",I{r}=0,H{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
   if sheet=="Leads":
    for r in range(first,last+1):
-    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$J$6:$J$1005,A{r},Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")=0,"",SUMPRODUCT(MAX((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)*Activities!$B$6:$B$1005))))')
-    ws.cell(r,17,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*((\'Follow-ups & Tasks\'!$E$6:$E$505="To Do")+(\'Follow-ups & Tasks\'!$E$6:$E$505="In Progress")+(\'Follow-ups & Tasks\'!$E$6:$E$505="Waiting")>0)*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
+    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,">0")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
+    ws.cell(r,17,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,">0")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
   if sheet=="Customers":
    for r in range(first,last+1):
     ws.cell(r,15,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$K$6:$K$1005,A{r},Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")=0,"",SUMPRODUCT(MAX((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)*Activities!$B$6:$B$1005))))')
-    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*((\'Follow-ups & Tasks\'!$E$6:$E$505="To Do")+(\'Follow-ups & Tasks\'!$E$6:$E$505="In Progress")+(\'Follow-ups & Tasks\'!$E$6:$E$505="Waiting")>0)*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
+    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,">0")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
   if sheet=="Sales Targets":
    for r in range(first,last+1):
     owner_criteria=f'IF(D{r}="Individual",C{r},"<>")'
@@ -633,7 +628,7 @@ def build():
    deal_count.showErrorMessage=True; deal_count.errorTitle="Invalid deal target"; deal_count.error="Enter zero or a positive whole number."
    ws.add_data_validation(deal_count); deal_count.add(f"I{first}:I{last}")
   if sheet=="Follow-ups & Tasks":
-   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
+   ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
    ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
 
  # Relationship dropdowns use the workbook's fixed ID ranges.
