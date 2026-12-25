@@ -580,8 +580,8 @@ def build_instructions(wb):
   "7. Review Dashboard, Reports and Sales Targets regularly."
  ]),
  ("DASHBOARD & KPI DEFINITIONS",[
-  "Dashboard filters: Reporting Period, Owner, Lead Source and Deal Stage. Period uses Date Added for Leads and Customers, Date Created for pipeline measures, and Actual Close Date for Won Revenue.",
-  "Owner filters applicable lead, customer, deal and task measures. Lead Source filters lead measures. Deal Stage filters pipeline measures. Overdue and due-today counts are current operational measures, not historical-period counts.",
+  "Dashboard filters: Reporting Period, Owner, Lead Source and Deal Stage. Reporting Period filters Leads Added and Lead Status Mix by Date Added, and Won Revenue by Actual Close Date. Active Customers and pipeline measures are current-state snapshots and are not period-filtered.",
+  "Owner filters applicable lead, customer, deal and task measures. Lead Source filters lead measures. Deal Stage filters pipeline measures and deal-attention cards. Overdue and due-today counts are current operational measures, not historical-period counts.",
   "Open Pipeline includes named deals with a nonblank open stage. Weighted Forecast also requires a configured stage probability. Blank or unmapped stages are excluded from the forecast.",
   "Win Rate is Won Deals divided by Won plus Lost Deals. Closed deals without an Actual Close Date are not included in the report win-rate calculation.",
   "Reporting Currency Code appears in the Dashboard subtitle. Values remain numeric; change the code in Settings to identify the currency used in the workbook."
