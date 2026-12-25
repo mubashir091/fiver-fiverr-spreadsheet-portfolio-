@@ -8,7 +8,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from template.design_system import (
-    PALETTE, title_block, style_table_header, style_input_cell,
+    PALETTE, title_block, section_heading, style_table_header, style_input_cell,
     style_formula_cell, style_note, add_table, setup_sheet,
     configure_print_layout, kpi_card, style_chart, dashboard_filter_band,
     dashboard_chart_panel, dashboard_insight_panel, apply_workbook_theme,
