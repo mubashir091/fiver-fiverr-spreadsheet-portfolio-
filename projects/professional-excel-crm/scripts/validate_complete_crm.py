@@ -36,6 +36,15 @@ def check_no_formula_errors(path):
     wb.close()
     assert not found, "Formula errors after LibreOffice recalculation: "+", ".join(found[:25])
 
+
+def has_list_validation(ws, cell_range, defined_name):
+    return any(
+        dv.type == "list"
+        and str(dv.sqref) == cell_range
+        and (dv.formula1 or "").lstrip("=") == defined_name
+        for dv in ws.data_validations.dataValidation
+    )
+
 def main():
     assert FILE.exists() and FILE.stat().st_size>25000, "CRM workbook missing or unexpectedly small"
     wb=load_workbook(FILE,data_only=False)
@@ -53,6 +62,41 @@ def main():
     assert len(wb["Leads"].data_validations.dataValidation)>=3
     assert len(wb["Follow-ups & Tasks"].data_validations.dataValidation)>=4
     assert len(wb["Contacts"].data_validations.dataValidation)>=2
+
+    # Group 1: core record relationships must be connected by the correct ID lists.
+    expected_relationships = {
+        "Leads": {"R6:R305": "lstCustomerIDs"},
+        "Customers": {"C6:C305": "lstLeadIDs"},
+        "Contacts": {"B6:B505": "lstCustomerIDs"},
+        "Deals & Pipeline": {
+            "D6:D505": "lstLeadIDs",
+            "E6:E505": "lstCustomerIDs",
+        },
+    }
+    for sheet_name, expected in expected_relationships.items():
+        for cell_range, defined_name in expected.items():
+            assert has_list_validation(wb[sheet_name], cell_range, defined_name), (
+                f"{sheet_name} {cell_range}: missing relationship dropdown {defined_name}"
+            )
+
+    # Check that sample links resolve in both directions where applicable.
+    assert wb["Leads"]["R8"].value == "CUST-0001"
+    assert wb["Customers"]["C6"].value == "LEAD-0003"
+    assert wb["Contacts"]["B6"].value in {
+        wb["Customers"].cell(r, 1).value for r in range(6, 6 + CAP["Customers"])
+    }
+    lead_ids = {wb["Leads"].cell(r, 1).value for r in range(6, 6 + CAP["Leads"])}
+    customer_ids = {wb["Customers"].cell(r, 1).value for r in range(6, 6 + CAP["Customers"])}
+    for r in range(6, 9):
+        lead_id = wb["Deals & Pipeline"].cell(r, 4).value
+        customer_id = wb["Deals & Pipeline"].cell(r, 5).value
+        assert not lead_id or lead_id in lead_ids, f"Deals & Pipeline!D{r}: invalid Lead ID"
+        assert not customer_id or customer_id in customer_ids, f"Deals & Pipeline!E{r}: invalid Customer ID"
+
+    # Core deal calculations must remain formula-driven and reference Settings.
+    for r in range(6, 9):
+        assert "Settings!$A$40:$B$45" in wb["Deals & Pipeline"].cell(r, 9).value
+        assert f"J{r}*I{r}" in wb["Deals & Pipeline"].cell(r, 11).value
     assert "SUMPRODUCT(MAX(" in wb["Leads"]["P6"].value
     assert "SUMPRODUCT(MIN(IF(" in wb["Leads"]["Q6"].value
     assert "SUMPRODUCT(MAX(" in wb["Customers"]["O6"].value
@@ -80,6 +124,29 @@ def main():
             assert dash[cell].value==expected, f"Dashboard {cell}: {dash[cell].value}"
         for cell,expected in {"A9":44900,"D9":27075,"G9":9200}.items():
             assert abs(dash[cell].value-expected)<0.01, f"Dashboard {cell}: {dash[cell].value}"
+        # Group 1 sample values: latest completed contact, earliest open follow-up,
+        # stage probabilities and weighted pipeline values.
+        expected_dates = {
+            ("Leads", "P6"): date(2026, 12, 15),
+            ("Leads", "Q6"): date(2026, 12, 20),
+            ("Customers", "O6"): date(2026, 12, 14),
+            ("Customers", "P6"): date(2026, 12, 28),
+        }
+        for (sheet_name, cell_ref), expected_date in expected_dates.items():
+            actual = date_only(values[sheet_name][cell_ref].value)
+            assert actual == expected_date, f"{sheet_name}!{cell_ref}: {actual} != {expected_date}"
+
+        deals = values["Deals & Pipeline"]
+        for cell_ref, expected in {"I6": 0.5, "I7": 1.0, "I8": 0.75}.items():
+            assert abs(deals[cell_ref].value - expected) < 0.0001, (
+                f"Deals & Pipeline!{cell_ref}: probability {deals[cell_ref].value}"
+            )
+        for cell_ref, expected in {"K6": 13200, "K8": 13875}.items():
+            assert abs(deals[cell_ref].value - expected) < 0.01, (
+                f"Deals & Pipeline!{cell_ref}: weighted value {deals[cell_ref].value}"
+            )
+        assert deals["K7"].value in (None, ""), "Closed Won deal must not remain in weighted pipeline"
+
         targets=values["Sales Targets"]
         assert abs(targets["J6"].value-9200)<0.01
         assert targets["K6"].value==1
