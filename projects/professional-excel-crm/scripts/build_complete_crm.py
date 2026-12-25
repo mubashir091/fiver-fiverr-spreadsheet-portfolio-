@@ -96,7 +96,7 @@ def build_settings(wb):
  ws.freeze_panes="A5"
 def build_dashboard(wb):
  ws=wb["Dashboard"]; title(ws,"SALES & CUSTOMER OVERVIEW","Live summaries update from the registers. Add or update records to refresh the dashboard.",12)
- cards=[("TOTAL LEADS",'=COUNTIF(Leads!$A$6:$A$305,"<>")'),("QUALIFIED LEADS",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("ACTIVE CUSTOMERS",'=COUNTIF(Customers!$M$6:$M$305,"Active")'),("OPEN DEALS",'=COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",\'Deals & Pipeline\'!$A$6:$A$505,"<>")'),("OPEN PIPELINE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost")'),("WEIGHTED FORECAST",'=SUM(\'Deals & Pipeline\'!$K$6:$K$505)'),("WON REVENUE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("OVERDUE TASKS",'=COUNTIFS(\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")')]
+ cards=[("TOTAL LEADS",'=COUNTIF(Leads!$F$6:$F$305,"<>")'),("QUALIFIED LEADS",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("ACTIVE CUSTOMERS",'=COUNTIF(Customers!$M$6:$M$305,"Active")'),("OPEN DEALS",'=COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost",\'Deals & Pipeline\'!$A$6:$A$505,"<>")'),("OPEN PIPELINE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Won",\'Deals & Pipeline\'!$H$6:$H$505,"<>Closed Lost")'),("WEIGHTED FORECAST",'=SUM(\'Deals & Pipeline\'!$K$6:$K$505)'),("WON REVENUE",'=SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("OVERDUE TASKS",'=COUNTIFS(\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")')]
  positions=[("A4","A5"),("D4","D5"),("G4","G5"),("J4","J5"),("A8","A9"),("D8","D9"),("G8","G9"),("J8","J9")]
  for (label,formula),(a,b) in zip(cards,positions):
   ws[a]=label; ws[a].font=Font(bold=True,color=WHITE,size=9); ws[a].fill=solid(TEAL); ws.merge_cells(start_row=ws[a].row,start_column=ws[a].column,end_row=ws[a].row,end_column=ws[a].column+1)
@@ -113,7 +113,7 @@ def build_dashboard(wb):
  for c in range(1,13): ws.column_dimensions[get_column_letter(c)].width=15
 def build_reports(wb):
  ws=wb["Reports"]; title(ws,"MANAGEMENT REPORTS","Formula-driven lead, sales, activity and task summaries.",6)
- blocks=[("LEAD SUMMARY",[("Total Leads",'=COUNTIF(Leads!$A$6:$A$305,"<>")'),("Qualified Leads",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("Converted Leads",'=COUNTIF(Leads!$L$6:$L$305,"Converted")'),("Lost Leads",'=COUNTIF(Leads!$L$6:$L$305,"Lost")')]),("DEAL SUMMARY",[("Total Deals",'=COUNTIF(\'Deals & Pipeline\'!$A$6:$A$505,"<>")'),("Won Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("Lost Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Lost")'),("Win Rate",'=IFERROR(B14/(B14+B15),0)')]),("ACTIVITY & TASK SUMMARY",[("Completed Activities",'=COUNTIF(Activities!$G$6:$G$1005,"Completed")'),("Open Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$A$6:$A$505,"<>")'),("Overdue Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")'),("Task Completion",'=IFERROR(COUNTIF(\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$A$6:$A$505,"<>"),0)')])]
+ blocks=[("LEAD SUMMARY",[("Total Leads",'=COUNTIF(Leads!$F$6:$F$305,"<>")'),("Qualified Leads",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("Converted Leads",'=COUNTIF(Leads!$L$6:$L$305,"Converted")'),("Lost Leads",'=COUNTIF(Leads!$L$6:$L$305,"Lost")')]),("DEAL SUMMARY",[("Total Deals",'=COUNTIF(\'Deals & Pipeline\'!$A$6:$A$505,"<>")'),("Won Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("Lost Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Lost")'),("Win Rate",'=IFERROR(B14/(B14+B15),0)')]),("ACTIVITY & TASK SUMMARY",[("Completed Activities",'=COUNTIF(Activities!$G$6:$G$1005,"Completed")'),("Open Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$A$6:$A$505,"<>")'),("Overdue Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")'),("Task Completion",'=IFERROR(COUNTIF(\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$A$6:$A$505,"<>"),0)')])]
  row=4
  for section,items in blocks:
   ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=4); ws.cell(row,1,section).font=Font(bold=True,color=WHITE); ws.cell(row,1).fill=solid(TEAL); row+=1
@@ -126,7 +126,7 @@ def build_import(wb):
  first,last=table(ws,"tblImportStaging",headers,[],100)
  for r in range(first,last+1):
   ws.cell(r,9,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(OR(B{r}="",D{r}=""),"MISSING REQUIRED","READY TO REVIEW"))')
-  ws.cell(r,10,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(COUNTIF($C$6:$C$105,C{r})>1,"DUPLICATE IN BATCH","CHECK REGISTER"))')
+  ws.cell(r,10,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(C{r}="","NO EXTERNAL ID",IF(COUNTIF($C$6:$C$105,C{r})>1,"DUPLICATE IN BATCH","CHECK REGISTER")))')
   ws.cell(r,11,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(AND(I{r}="READY TO REVIEW",J{r}="CHECK REGISTER"),"REVIEW - NOT IMPORTED","FIX BEFORE IMPORT"))')
   for c in range(9,12): ws.cell(r,c).fill=solid(CALC)
  dv=DataValidation(type="list",formula1='"Lead,Customer,Contact,Deal,Activity,Task"',allow_blank=True); dv.showErrorMessage=True; ws.add_data_validation(dv); dv.add(f"B{first}:B{last}")
@@ -174,7 +174,7 @@ def build():
  ["TASK-0002","Northwind follow-up","Confirm dashboard data fields","Follow-up","To Do","High",date(2026,12,15),date(2026,12,20),None,"Alex Morgan","LEAD-0001","","DEAL-0003","","","",None,date(2026,12,15)],
  ["TASK-0003","Maple onboarding","Send onboarding checklist","Internal Action","Waiting","Medium",date(2026,12,18),date(2026,12,30),None,"Mina Shah","","CUST-0002","DEAL-0002","","","",None,date(2026,12,18)],
  ["TASK-0004","Send onboarding pack","Share welcome pack","Email","Completed","Low",date(2026,12,18),date(2026,12,18),None,"Mina Shah","","CUST-0002","DEAL-0002","","Completed and sent","",date(2026,12,18),date(2026,12,18)]]
- targets=[["TGT-0001","Q1 2027 Revenue Target","Alex Morgan","Individual","Quarterly",date(2027,1,1),date(2027,3,31),60000,3,None,None,None,None,None,None,date(2026,12,20)]]
+ targets=[["TGT-0001","Q4 2026 Revenue Target","Alex Morgan","Individual","Quarterly",date(2026,10,1),date(2026,12,31),60000,3,None,None,None,None,None,None,date(2026,12,20)]]
  data={"Leads":leads,"Customers":customers,"Contacts":contacts,"Deals & Pipeline":deals,"Activities":activities,"Follow-ups & Tasks":tasks,"Sales Targets":targets}
  for sheet,rows in data.items():
   ws=wb[sheet]; hs=HEADERS[sheet]; title(ws,sheet.upper(),"One record per row. Yellow = editable; grey = fixed ID/manual system field; blue = calculated.",len(hs))
@@ -207,6 +207,28 @@ def build():
   if sheet=="Follow-ups & Tasks":
    ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
    ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
+
+ # Relationship dropdowns use the workbook's fixed ID ranges.
+ from openpyxl.workbook.defined_name import DefinedName
+ id_ranges={
+  "lstLeadIDs":"'Leads'!$A$6:$A$305",
+  "lstCustomerIDs":"'Customers'!$A$6:$A$305",
+  "lstDealIDs":"'Deals & Pipeline'!$A$6:$A$505",
+  "lstActivityIDs":"'Activities'!$A$6:$A$1005",
+  "lstTaskIDs":"'Follow-ups & Tasks'!$A$6:$A$505",
+  "lstContactIDs":"'Contacts'!$A$6:$A$505"}
+ for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
+ relationships={
+  "Leads":{"R":"lstCustomerIDs"},
+  "Contacts":{"B":"lstCustomerIDs"},
+  "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
+  "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
+  "Follow-ups & Tasks":{"K":"lstLeadIDs","L":"lstCustomerIDs","M":"lstDealIDs","N":"lstActivityIDs"}}
+ for sheet,cols in relationships.items():
+  ws=wb[sheet]
+  end={"Leads":305,"Contacts":505,"Deals & Pipeline":505,"Activities":1005,"Follow-ups & Tasks":505}[sheet]
+  for col,nm in cols.items():
+   dv=DataValidation(type="list",formula1="="+nm,allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid relationship"; dv.error="Choose an ID from the related register. Confirm the ID belongs to an entered record."; ws.add_data_validation(dv); dv.add(f"{col}6:{col}{end}")
  build_settings(wb); build_dashboard(wb); build_reports(wb); build_import(wb); build_instructions(wb)
  for ws in wb.worksheets:
   ws.oddFooter.center.text="Professional Small Business CRM | Fictional sample data"; ws.oddFooter.right.text="Page &P of &N"
