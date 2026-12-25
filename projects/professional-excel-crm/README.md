@@ -1,24 +1,21 @@
 # Professional Small Business CRM
 
-An Excel-first, macro-free CRM workbook for small businesses. The integrated workbook is generated from Python/OpenPyXL and is designed for Microsoft Excel desktop and Excel for the web. WPS is a secondary target that must be tested separately.
+An Excel-first, macro-free CRM workbook for small businesses. The integrated workbook is generated from Python and OpenPyXL. Microsoft Excel desktop and Excel for the web are the primary intended clients; WPS is a secondary target that still needs separate app testing.
 
 ## Current deliverable
 
-The integrated workbook builder is:
+- **scripts/build_complete_crm.py** generates one workbook containing all 12 approved worksheets.
+- **scripts/validate_complete_crm.py** checks structure, tables, fixed-ID safeguards, formulas, sample KPIs, LibreOffice recalculation and edge cases.
+- **output/Professional_Small_Business_CRM.xlsx** is the generated workbook. The dedicated GitHub Actions build publishes one artifact named **professional-small-business-crm**.
 
-- \`scripts/build_complete_crm.py\` — generates one workbook containing all 12 approved worksheets.
-- \`scripts/validate_complete_crm.py\` — checks workbook structure, register tables, preassigned IDs, dashboard charts, validations and key formula cells.
-- \`output/Professional_Small_Business_CRM.xlsx\` — generated output; the GitHub Actions artifact is the downloadable copy.
+The dedicated **Build Integrated CRM Workbook** workflow builds, validates and uploads the single workbook. The **Test CRM Foundation** workflow runs compilation, integrated workbook validation and the focused Python unit tests; it no longer generates a large set of separate review workbooks.
 
-Run locally from this directory:
+For a local build, install Python's openpyxl package and LibreOffice Calc, then run:
 
-\`\`\`bash
-python -m pip install openpyxl
-python scripts/build_complete_crm.py
-python scripts/validate_complete_crm.py
-\`\`\`
+    python scripts/build_complete_crm.py
+    python scripts/validate_complete_crm.py
 
-Or open **Actions → Test CRM Foundation** on the \`crm-foundation\` branch. The workflow now builds and validates the integrated workbook and uploads one artifact named \`professional-small-business-crm\`, alongside the existing foundation review artifact.
+Run those commands from the projects/professional-excel-crm directory.
 
 ## Workbook structure
 
@@ -39,26 +36,22 @@ Exactly 12 visible worksheets:
 
 The workbook includes:
 - Seven structured registers with Excel tables, filters and fixed capacities.
-- Static preassigned IDs, avoiding volatile row-number-based ID formulas.
+- Fixed preassigned IDs with duplicate-stop validation and red conditional-formatting warnings for duplicates pasted around validation.
 - Dropdowns for common workflow fields and date validation.
 - Deal-stage probability and weighted forecast calculations.
 - Lead/customer activity and follow-up summary formulas.
-- Sales target actuals, attainment and remaining target calculations.
+- Sales target actuals, attainment and remaining-target calculations.
 - Dashboard KPI cards and two charts.
 - Management summaries, import staging checks, settings and operating instructions.
 - Fictional starter records to demonstrate the connected registers.
 
-## Approved product boundaries
+## ID handling — read before use
 
-- One integrated macro-free workbook; no Office Add-in, central API, hosted database or cloud synchronization.
-- Direct entry in register tables; no Quick-entry Save button.
-- Created Date, Last Updated Date and Last Completed Date are manually maintained.
-- Excel desktop and Excel web are the primary intended clients. WPS is secondary.
-- The workbook does not provide multi-user permissions, background notifications, email/SMS reminders or an Android app.
+Every register row has a fixed preassigned ID. Do not edit, clear or reuse an ID, and do not delete physical register rows. To retire a record, clear only its non-ID fields and leave that ID reserved. Use a status field where one exists. Duplicate-ID validation blocks ordinary typed duplicates; red highlighting is the fallback warning if pasted data bypasses validation.
 
-## ID limitation — read before use
+Relationship dropdowns contain the reserved ID sequence, including IDs for unused rows. Before selecting a linked ID, confirm that the related record has actually been entered.
 
-IDs are preassigned static values within this workbook copy. They survive sorting and filtering, but an ordinary standalone workbook cannot guarantee permanent non-reuse across independently copied files or after a user clears an ID or deletes a row. Do not edit or clear IDs and do not delete register rows; retire records through status fields. If strict permanent identity, multi-user access or audit history is required, use a database-backed CRM rather than separate workbook copies.
+IDs remain fixed within this workbook copy. A standalone workbook cannot guarantee global non-reuse across separate copies, shared users or independently maintained files. For permanent identity, multi-user permissions or an audit history, a database-backed CRM is required.
 
 ## Capacity
 
@@ -72,8 +65,18 @@ IDs are preassigned static values within this workbook copy. They survive sortin
 | Follow-ups & Tasks | 500 |
 | Sales Targets | 100 |
 
+## Product boundaries
+
+- One integrated macro-free workbook; no Office Add-in, central API, hosted database or cloud synchronization.
+- Direct entry in register tables; no Quick-entry Save button.
+- Created Date, Last Updated Date and Last Completed Date are manually maintained.
+- Import & Validation is a staging/review sheet; accepted rows are copied manually into registers.
+- No multi-user permissions, background notifications, email/SMS reminders or Android app.
+
 ## Testing status
 
-The integrated workbook passed GitHub Actions Test CRM Foundation run #502, including Python compilation, workbook generation, structural/formula validation, the existing CRM unit tests and the LibreOffice report-filter checks. The dedicated Build Integrated CRM Workbook run #13 also passed and published the single `professional-small-business-crm` artifact. A separate LibreOffice recalculation of the downloaded workbook returned zero formula errors and confirmed the dashboard, report, follow-up and Sales Target sample calculations. A native Microsoft Excel app check is still outstanding; automated and LibreOffice checks do not replace opening the delivered file in Excel and checking the dropdowns, formulas, filters, charts and print layout.
+Dedicated Build Integrated CRM Workbook run #22 passed. Its validator recalculated the integrated workbook in LibreOffice, found zero formula errors, checked the dashboard and Sales Target sample results, and tested two edge cases: a completed activity without a date and selecting the earliest open follow-up date. The downloaded build artifact was also opened and recalculated independently in LibreOffice with zero formula errors.
+
+The simplified Test CRM Foundation workflow is running as run #514; its unit-test result is not yet confirmed. A native Microsoft Excel app check is still outstanding. LibreOffice checks do not guarantee identical behavior in Excel or WPS, so the delivered file should still be opened in Excel to check dropdowns, formulas, filters, charts and print layout.
 
 All sample names, emails and business figures are fictional. Do not put confidential client information in a public repository.
