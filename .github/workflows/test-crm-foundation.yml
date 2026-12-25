@@ -47,6 +47,17 @@ jobs:
       - name: Compile CRM foundation and shared design system
         run: python -m compileall -q . ../../template
 
+      - name: Compile integrated CRM workbook generator
+        run: |
+          python -m py_compile scripts/build_complete_crm.py
+          python -m py_compile scripts/validate_complete_crm.py
+
+      - name: Build the single integrated CRM workbook
+        run: python scripts/build_complete_crm.py
+
+      - name: Validate the integrated CRM workbook
+        run: python scripts/validate_complete_crm.py
+
       - name: Run CRM foundation unit tests
         run: python -m unittest discover -s tests -v
 
@@ -166,6 +177,14 @@ jobs:
           test -s review-output/CRM_Deals_WonLost_Reports_Integrated_Review.pdf
           test -s review-output/CRM_Activities_Tasks_Reports_Integrated_Review.pdf
           test -s review-output/CRM_Historical_Sales_Reports_Review.pdf
+
+      - name: Upload the single integrated CRM workbook
+        uses: actions/upload-artifact@v4
+        with:
+          name: professional-small-business-crm
+          path: projects/professional-excel-crm/output/Professional_Small_Business_CRM.xlsx
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload workbook and PDF review artifacts
         uses: actions/upload-artifact@v4
