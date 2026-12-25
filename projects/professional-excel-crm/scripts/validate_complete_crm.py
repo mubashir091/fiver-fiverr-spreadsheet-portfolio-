@@ -60,6 +60,17 @@ def main():
         assert len(ws.conditional_formatting)>=1, f"{name}: duplicate-ID warning formatting missing"
     assert len(wb["Dashboard"]._charts)==2
     assert len(wb["Dashboard"].data_validations.dataValidation) >= 4
+    dashboard = wb["Dashboard"]
+    filter_validations = {str(dv.sqref): dv.formula1 for dv in dashboard.data_validations.dataValidation}
+    assert any(v == "=lstLeadOwner" for v in filter_validations.values()), "Owner filter must use live Settings list"
+    assert any(v == "=lstLeadSource" for v in filter_validations.values()), "Lead Source filter must use live Settings list"
+    assert any(v == "=lstDealStage" for v in filter_validations.values()), "Deal Stage filter must use live Settings list"
+    pipeline_chart, status_chart = dashboard._charts
+    assert pipeline_chart.ser[0].cat.strRef.f == "'Dashboard'!$N$2:$N$21"
+    assert status_chart.ser[0].cat.strRef.f == "'Dashboard'!$R$2:$R$21"
+    assert pipeline_chart.width >= 12 and status_chart.width >= 12
+    assert pipeline_chart.x_axis.title.tx.rich.p[0].r[0].t == "Deal stage"
+    assert pipeline_chart.y_axis.title.tx.rich.p[0].r[0].t == "Open deal value"
     assert has_list_validation(wb["Sales Targets"], "C6:C105", "lstTargetOwner")
     assert wb["Settings"]["E6"].value.startswith("=IF(G6")
     assert len(wb["Leads"].data_validations.dataValidation)>=3
@@ -241,6 +252,38 @@ def main():
         assert custom_values["Dashboard"]["O8"].value==1
         assert abs(custom_values["Dashboard"]["P8"].value-5000)<0.01
         custom_values.close()
+
+        # Dashboard data-quality regression: empty Active row, Closed Won without
+        # Actual Close Date, and a pasted/unconfigured stage must not inflate KPIs.
+        quality_file=temp/"CRM_Dashboard_Data_Quality.xlsx"
+        quality_wb=load_workbook(FILE)
+        quality_wb["Customers"]["M8"]="Active"
+        quality_wb["Customers"]["N8"]="Alex Morgan"
+        quality_deals=quality_wb["Deals & Pipeline"]
+        quality_deals["B9"]="Won deal without close date"
+        quality_deals["F9"]=date(2026,12,20)
+        quality_deals["G9"]="Alex Morgan"
+        quality_deals["H9"]="Closed Won"
+        quality_deals["J9"]=3000
+        quality_deals["M9"]=None
+        quality_deals["B10"]="Unknown pasted stage"
+        quality_deals["F10"]=date(2026,12,20)
+        quality_deals["G10"]="Alex Morgan"
+        quality_deals["H10"]="Bogus"
+        quality_deals["J10"]=5000
+        quality_wb.save(quality_file)
+        quality_wb.close()
+        quality_dir=temp/"quality-recalc"
+        quality_dir.mkdir()
+        quality_recalc=recalc_with_libreoffice(quality_file,quality_dir)
+        check_no_formula_errors(quality_recalc)
+        quality_values=load_workbook(quality_recalc,data_only=True)
+        assert quality_values["Dashboard"]["G8"].value==2, "Empty Active customer row must not count"
+        assert quality_values["Dashboard"]["J8"].value==2, "Unconfigured stage must not count as an open deal"
+        assert abs(quality_values["Dashboard"]["A12"].value-44900)<0.01, "Unconfigured stage must not inflate pipeline"
+        assert abs(quality_values["Dashboard"]["D12"].value-27075)<0.01, "Unconfigured stage must not inflate weighted forecast"
+        assert abs(quality_values["Dashboard"]["G12"].value-9200)<0.01, "Closed Won without Actual Close Date must not count"
+        quality_values.close()
 
         period_file=temp/"CRM_Period_Filter.xlsx"
         period_wb=load_workbook(FILE)
