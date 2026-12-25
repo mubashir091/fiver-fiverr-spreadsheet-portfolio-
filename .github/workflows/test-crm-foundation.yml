@@ -124,6 +124,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
 
+      - name: Revalidate integrated CRM with LibreOffice recalculation
+        run: python scripts/validate_complete_crm.py
+
       - name: Verify lead report filters and calculations in LibreOffice
         run: python scripts/verify_lead_reports_filters.py
 
