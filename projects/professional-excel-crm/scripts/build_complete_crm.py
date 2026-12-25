@@ -204,12 +204,12 @@ def build():
     ws.cell(r,11,f'=IF(OR(J{r}="",I{r}="",H{r}="Closed Won",H{r}="Closed Lost"),"",J{r}*I{r})')
   if sheet=="Leads":
    for r in range(first,last+1):
-    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
-    ws.cell(r,17,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$J$6:$J$1005,A{r},Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")=0,"",SUMPRODUCT(MAX((Activities!$J$6:$J$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)*Activities!$B$6:$B$1005))))')
+    ws.cell(r,17,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$K$6:$K$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$K$6:$K$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
   if sheet=="Customers":
    for r in range(first,last+1):
-    ws.cell(r,15,f'=IF(A{r}="","",IFERROR(AGGREGATE(14,6,Activities!$B$6:$B$1005/((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)),1),""))')
-    ws.cell(r,16,f'=IF(A{r}="","",IFERROR(AGGREGATE(15,6,\'Follow-ups & Tasks\'!$H$6:$H$505/((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0)),1),""))')
+    ws.cell(r,15,f'=IF(A{r}="","",IF(COUNTIFS(Activities!$K$6:$K$1005,A{r},Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")=0,"",SUMPRODUCT(MAX((Activities!$K$6:$K$1005=A{r})*(Activities!$G$6:$G$1005="Completed")*(Activities!$B$6:$B$1005>0)*Activities!$B$6:$B$1005))))')
+    ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
   if sheet=="Sales Targets":
    for r in range(first,last+1):
     ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
