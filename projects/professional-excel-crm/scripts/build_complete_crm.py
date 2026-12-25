@@ -142,7 +142,7 @@ def validation(ws,header,opts,first,last):
  j=HEADERS[ws.title].index(header)+1; col=get_column_letter(j)
  dv=DataValidation(type="list",formula1="=lst"+header.replace(" ",""),allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid choice"; dv.error="Choose a value from Settings."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
 def build_settings(wb):
- ws=wb["Settings"]; title(ws,"CRM SETTINGS","Edit the option lists in columns G onward. The Allowed Values column is an automatic preview.",24)
+ ws=wb["Settings"]; title(ws,"CRM SETTINGS","Edit the option lists in columns G onward. The Allowed Values column is an automatic preview.",25)
  ws["A4"]="BUSINESS SETTINGS"; ws["A4"].font=Font(bold=True,color=TEAL,size=12)
  for r,(k,v) in enumerate([("Business Name","Your Business"),("Reporting Currency Code","USD"),("Default Report Period","All Time")],5):
   ws.cell(r,1,k).font=Font(bold=True); ws.cell(r,2,v).fill=solid(INPUT)
@@ -153,7 +153,11 @@ def build_settings(wb):
  for idx,(k,v) in enumerate(OPTIONS.items()):
   ws.cell(row,4,k)
   option_col=get_column_letter(7+idx)
-  preview=ws.cell(row,5, f'=TEXTJOIN(", ",TRUE,{option_col}6:{option_col}25)')
+  parts=[f'IF({option_col}6<>"",{option_col}6,"")']
+  for option_row in range(7,26):
+   previous=option_col+"$6:"+option_col+"$"+str(option_row-1)
+   parts.append(f'&IF({option_col}{option_row}<>"",IF(COUNTA({previous})>0,", ","")&{option_col}{option_row},"")')
+  preview=ws.cell(row,5,"="+"".join(parts))
   style_formula_cell(preview)
   row+=1
  from openpyxl.workbook.defined_name import DefinedName
