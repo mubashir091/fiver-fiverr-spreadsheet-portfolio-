@@ -55,7 +55,7 @@ OPTIONS={
 "Task Type":["Follow-up","Call","Email","Meeting Preparation","Send Proposal","Internal Action","Other"],
 "Task Status":["To Do","In Progress","Waiting","Completed","Cancelled"],
 "Assigned To":["Unassigned","Alex Morgan","Mina Shah","Omar Khan"],
-"Target Scope":["Individual","Team"],"Period Type":["Monthly","Quarterly","Annual","Custom"]}
+"Target Scope":["Individual","Team"],"Target Owner":["Team","Alex Morgan","Mina Shah","Omar Khan"],"Period Type":["Monthly","Quarterly","Annual","Custom"]}
 STAGES={"Discovery":.1,"Qualified":.25,"Proposal":.5,"Negotiation":.75,"Closed Won":1,"Closed Lost":0}
 DATE_FIELDS={"Date Added","Last Contact Date","Next Follow-up Date","Conversion Date","Last Updated Date","Customer Since","Date Created","Expected Close Date","Actual Close Date","Activity Date","Created Date","Due Date","Last Completed Date","Reminder Date","Period Start Date","Period End Date"}
 def solid(c): return PatternFill("solid",fgColor=c)
@@ -142,16 +142,20 @@ def validation(ws,header,opts,first,last):
  j=HEADERS[ws.title].index(header)+1; col=get_column_letter(j)
  dv=DataValidation(type="list",formula1="=lst"+header.replace(" ",""),allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid choice"; dv.error="Choose a value from Settings."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
 def build_settings(wb):
- ws=wb["Settings"]; title(ws,"CRM SETTINGS","Edit option lists before using new values. Keep existing labels consistent with records already entered.",8)
+ ws=wb["Settings"]; title(ws,"CRM SETTINGS","Edit the option lists in columns G onward. The Allowed Values column is an automatic preview.",24)
  ws["A4"]="BUSINESS SETTINGS"; ws["A4"].font=Font(bold=True,color=TEAL,size=12)
- for r,(k,v) in enumerate([("Business Name","Your Business"),("Reporting Currency Code","USD"),("Currency Symbol","$"),("Date Format","dd-mmm-yyyy"),("Default Report Period","Current Quarter")],5):
+ for r,(k,v) in enumerate([("Business Name","Your Business"),("Reporting Currency Code","USD"),("Default Report Period","All Time")],5):
   ws.cell(r,1,k).font=Font(bold=True); ws.cell(r,2,v).fill=solid(INPUT)
  ws["D4"]="WORKFLOW OPTIONS"; ws["D4"].font=Font(bold=True,color=TEAL,size=12)
  ws["D5"]="Option Group"; ws["E5"]="Allowed Values"
  for c in ("D5","E5"): ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
  row=6
- for k,v in OPTIONS.items():
-  ws.cell(row,4,k); ws.cell(row,5,", ".join(v)).fill=solid(INPUT); row+=1
+ for idx,(k,v) in enumerate(OPTIONS.items()):
+  ws.cell(row,4,k)
+  option_col=get_column_letter(7+idx)
+  preview=ws.cell(row,5, f'=TEXTJOIN(", ",TRUE,{option_col}6:{option_col}25)')
+  style_formula_cell(preview)
+  row+=1
  from openpyxl.workbook.defined_name import DefinedName
  for idx,(k,values) in enumerate(OPTIONS.items()):
   col=7+idx; letter=get_column_letter(col); ws.cell(5,col,k).font=Font(bold=True,color=WHITE); ws.cell(5,col).fill=solid(TEAL)
@@ -165,7 +169,10 @@ def build_settings(wb):
    s,p=list(STAGES.items())[idx]; ws.cell(r,1,s); ws.cell(r,2,p).number_format="0%"
   else:
    ws.cell(r,1,None); ws.cell(r,2,None)
- for c,w in {"A":27,"B":28,"D":22,"E":72}.items(): ws.column_dimensions[c].width=w
+ for c,w in {"A":27,"B":18,"D":22,"E":72}.items(): ws.column_dimensions[c].width=w
+ stage_probability=DataValidation(type="decimal",operator="between",formula1="0",formula2="1",allow_blank=True)
+ stage_probability.showErrorMessage=True; stage_probability.errorTitle="Invalid stage probability"; stage_probability.error="Enter a probability between 0% and 100%."
+ ws.add_data_validation(stage_probability); stage_probability.add("B40:B59")
  ws.freeze_panes="A5"
 def _period_countifs(date_range, criteria_pairs, period_cell):
     def expression(start=None, end=None):
