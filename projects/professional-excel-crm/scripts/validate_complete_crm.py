@@ -27,6 +27,8 @@ def main():
  assert wb["Deals & Pipeline"]["K6"].value.startswith("="), "Weighted forecast formula missing"
  assert wb["Leads"]["P6"].value.startswith("="), "Last contact formula missing"
  assert wb["Customers"]["P6"].value.startswith("="), "Next follow-up formula missing"
+ assert "SUMPRODUCT(MIN(IF(" in wb["Leads"]["Q6"].value, "Lead next follow-up formula must avoid unsupported MINIFS"
+ assert "SUMPRODUCT(MIN(IF(" in wb["Customers"]["P6"].value, "Customer next follow-up formula must avoid unsupported MINIFS"
  assert wb["Sales Targets"]["J6"].value.startswith("="), "Sales target calculation missing"
  assert wb["Import & Validation"]["I6"].value.startswith("="), "Import validation formula missing"
  assert "lstCustomerIDs" in wb.defined_names, "Customer ID named range missing"
