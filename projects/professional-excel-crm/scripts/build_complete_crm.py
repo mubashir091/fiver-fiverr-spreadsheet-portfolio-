@@ -231,6 +231,7 @@ def build():
  for nm,ref in id_ranges.items(): wb.defined_names.add(DefinedName(nm,attr_text=ref))
  relationships={
   "Leads":{"R":"lstCustomerIDs"},
+  "Customers":{"C":"lstLeadIDs"},
   "Contacts":{"B":"lstCustomerIDs"},
   "Deals & Pipeline":{"D":"lstLeadIDs","E":"lstCustomerIDs"},
   "Activities":{"J":"lstLeadIDs","K":"lstCustomerIDs","L":"lstDealIDs","M":"lstTaskIDs","N":"lstContactIDs"},
