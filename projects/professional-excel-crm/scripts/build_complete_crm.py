@@ -416,8 +416,10 @@ def build_dashboard(wb):
         Reference(ws, min_col=16, min_row=1, max_row=21), titles_from_data=True
     )
     pipeline.set_categories(Reference(ws, min_col=14, min_row=2, max_row=21))
-    pipeline.y_axis.title = "Deal stage"
-    pipeline.x_axis.title = "Open deal value"
+    # In a horizontal bar chart, the category axis is vertical (x_axis in OOXML)
+    # and the numeric value axis is horizontal (y_axis).
+    pipeline.x_axis.title = "Deal stage"
+    pipeline.y_axis.title = "Open deal value"
     if pipeline.ser:
         pipeline.ser[0].cat = AxDataSource(strRef=StrRef(f="'Dashboard'!$N$2:$N$21"))
     style_chart(pipeline, "Open pipeline by stage", width=12.5, height=7.2)
