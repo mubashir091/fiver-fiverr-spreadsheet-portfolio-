@@ -1,6 +1,18 @@
 """Generate the integrated, macro-free small-business CRM workbook."""
 from pathlib import Path
 from datetime import date
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from template.design_system import (
+    PALETTE, title_block, style_table_header, style_input_cell,
+    style_formula_cell, style_note, add_table, setup_sheet,
+    configure_print_layout, kpi_card, style_chart, dashboard_filter_band,
+    dashboard_chart_panel, dashboard_insight_panel, apply_workbook_theme,
+)
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -48,33 +60,84 @@ STAGES={"Discovery":.1,"Qualified":.25,"Proposal":.5,"Negotiation":.75,"Closed W
 DATE_FIELDS={"Date Added","Last Contact Date","Next Follow-up Date","Conversion Date","Last Updated Date","Customer Since","Date Created","Expected Close Date","Actual Close Date","Activity Date","Created Date","Due Date","Last Completed Date","Reminder Date","Period Start Date","Period End Date"}
 def solid(c): return PatternFill("solid",fgColor=c)
 def title(ws,name,sub,n):
- ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=n); c=ws.cell(1,1,name); c.font=Font(name="Aptos Display",size=18,bold=True,color=WHITE); c.fill=solid(NAVY); ws.row_dimensions[1].height=34
- ws.merge_cells(start_row=2,start_column=1,end_row=2,end_column=n); c=ws.cell(2,1,sub); c.font=Font(size=9,italic=True,color=DARK); c.alignment=Alignment(wrap_text=True,vertical="center"); ws.row_dimensions[2].height=29
- ws.sheet_view.showGridLines=False; ws.sheet_view.zoomScale=80; ws.sheet_properties.pageSetUpPr.fitToPage=True; ws.page_setup.orientation="landscape"; ws.page_setup.fitToWidth=1; ws.page_setup.fitToHeight=0
+    title_block(ws, name, sub, n)
+    setup_sheet(ws, freeze="A6", zoom=85)
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.page_margins.left = 0.25
+    ws.page_margins.right = 0.25
+    ws.page_margins.top = 0.45
+    ws.page_margins.bottom = 0.45
+
 def table(ws,name,headers,rows,capacity):
- for j,h in enumerate(headers,1):
-  c=ws.cell(5,j,h); c.font=Font(bold=True,color=WHITE,size=9); c.fill=solid(BLUE); c.alignment=Alignment(wrap_text=True,vertical="center")
- ws.row_dimensions[5].height=34; first=6
- for i in range(capacity):
-  vals=rows[i] if i<len(rows) else []
-  for j,h in enumerate(headers,1):
-   v=vals[j-1] if j<=len(vals) else None
-   c=ws.cell(first+i,j,v); c.font=Font(name="Aptos",size=9,color=DARK); c.fill=solid(CALC if h in ("Stage Probability","Weighted Forecast Value","Last Contact Date","Next Follow-up Date","Actual Won Sales","Actual Won Deals","Sales Achievement %","Remaining Sales Target","Remaining Deals Target","Target Status") else GREY if h.endswith("ID") or h in ("Created Date","Last Updated Date","Last Completed Date") else INPUT)
-   c.alignment=Alignment(vertical="top",wrap_text=h in ("Qualification Notes","Customer Notes","Deal Description","Activity Details","Task Details","Completion Notes","Next Step"))
-   if h in DATE_FIELDS: c.number_format="dd-mmm-yyyy"
-   if h in ("Estimated Value","Deal Value","Weighted Forecast Value","Sales Target","Actual Won Sales","Remaining Sales Target"): c.number_format='#,##0.00;[Red](#,##0.00);-'
-   if h in ("Stage Probability","Sales Achievement %"): c.number_format="0%"
-   if h in ("Activity Time","Due Time"): c.number_format="hh:mm"
-   if h.endswith("ID"): c.number_format="@"
-  ws.row_dimensions[first+i].height=24
- last=first+capacity-1; end=get_column_letter(len(headers))
- t=Table(displayName=name,ref=f"A5:{end}{last}"); t.tableStyleInfo=TableStyleInfo(name="TableStyleMedium2",showRowStripes=True,showColumnStripes=False); ws.add_table(t); ws.freeze_panes="A6"
- for j,h in enumerate(headers,1):
-  w= min(32,max(13,len(h)+3))
-  if h in ("Qualification Notes","Customer Notes","Deal Description","Activity Details","Task Details","Completion Notes","Next Step"): w=30
-  if h in ("Email","Website"): w=25
-  ws.column_dimensions[get_column_letter(j)].width=w
- return first,last
+    for j, header in enumerate(headers, 1):
+        ws.cell(5, j, header)
+    style_table_header(ws, 5, 1, len(headers))
+    first = 6
+    calculated = {
+        "Stage Probability", "Weighted Forecast Value", "Last Contact Date",
+        "Next Follow-up Date", "Actual Won Sales", "Actual Won Deals",
+        "Sales Achievement %", "Remaining Sales Target",
+        "Remaining Deals Target", "Target Status",
+    }
+    fixed_ids = {h for h in headers if h.endswith("ID") and j == 1}
+    for i in range(capacity):
+        values = rows[i] if i < len(rows) else []
+        for j, header in enumerate(headers, 1):
+            value = values[j - 1] if j <= len(values) else None
+            cell = ws.cell(first + i, j, value)
+            cell.font = Font(name="Aptos", size=10, color=DARK)
+            if header in calculated:
+                style_formula_cell(cell)
+            elif j == 1 and header.endswith("ID"):
+                cell.fill = solid(GREY)
+                cell.font = Font(name="Aptos", size=9, bold=True, color=NAVY)
+                cell.alignment = Alignment(vertical="center")
+            else:
+                style_input_cell(cell)
+            cell.alignment = Alignment(
+                vertical="center",
+                wrap_text=header in (
+                    "Qualification Notes", "Customer Notes", "Deal Description",
+                    "Activity Details", "Task Details", "Completion Notes", "Next Step",
+                ),
+            )
+            if header in DATE_FIELDS:
+                cell.number_format = "dd-mmm-yyyy"
+            if header in (
+                "Estimated Value", "Deal Value", "Weighted Forecast Value",
+                "Sales Target", "Actual Won Sales", "Remaining Sales Target",
+            ):
+                cell.number_format = '#,##0.00;[Red](#,##0.00);-'
+            if header in ("Stage Probability", "Sales Achievement %"):
+                cell.number_format = "0.0%"
+            if header in ("Activity Time", "Due Time"):
+                cell.number_format = "hh:mm"
+            if header.endswith("ID"):
+                cell.number_format = "@"
+        ws.row_dimensions[first + i].height = 25
+    last = first + capacity - 1
+    end = get_column_letter(len(headers))
+    add_table(ws, name, f"A5:{end}{last}")
+    for j, header in enumerate(headers, 1):
+        width = min(32, max(13, len(header) + 4))
+        if header in (
+            "Qualification Notes", "Customer Notes", "Deal Description",
+            "Activity Details", "Task Details", "Completion Notes", "Next Step",
+        ):
+            width = 32
+        if header in ("Email", "Website"):
+            width = 26
+        ws.column_dimensions[get_column_letter(j)].width = width
+    ws.freeze_panes = "A6"
+    configure_print_layout(
+        ws, orientation="landscape", repeat_rows="1:5",
+        print_area=f"A1:{end}{last}", fit_to_width=1, fit_to_height=0,
+    )
+    return first, last
+
 def validation(ws,header,opts,first,last):
  j=HEADERS[ws.title].index(header)+1; col=get_column_letter(j)
  dv=DataValidation(type="list",formula1="=lst"+header.replace(" ",""),allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid choice"; dv.error="Choose a value from Settings."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
