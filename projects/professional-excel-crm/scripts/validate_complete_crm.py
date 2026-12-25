@@ -110,7 +110,7 @@ def main():
     assert wb["Sales Targets"]["B6"].value=="Q4 2026 Revenue Target"
     assert "IF(D6" in wb["Sales Targets"]["J6"].value
     assert "IF(D6" in wb["Sales Targets"]["K6"].value
-    assert "To Do" in wb["Leads"]["Q6"].value and "Waiting" in wb["Leads"]["Q6"].value
+    assert "<>Completed" in wb["Leads"]["Q6"].value and "<>Cancelled" in wb["Leads"]["Q6"].value
     assert wb["Follow-ups & Tasks"]["A9"].value=="TASK-0004"
     for ws in wb.worksheets:
         assert ws.sheet_view.showGridLines is False
@@ -280,7 +280,6 @@ def main():
         assert target_values["Sales Targets"]["K8"].value==2
         target_values.close()
     print("PASS: 12 sheets, shared templates, dynamic Dashboard, KPI definitions, custom stages/statuses, owner-scoped targets, zero formula errors and edge cases.")
-    print("PASS: 12 sheets, 7 registers, fixed-ID safeguards, KPI/target checks, zero LibreOffice errors and edge cases.")
 
 if __name__=="__main__":
     main()
