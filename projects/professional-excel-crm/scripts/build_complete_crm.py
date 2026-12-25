@@ -347,6 +347,7 @@ def build_dashboard(wb):
         stage_criteria = [
             ("'Deals & Pipeline'!$H$6:$H$505", stage_ref),
             ("'Deals & Pipeline'!$G$6:$G$505", owner_criterion),
+            ("'Deals & Pipeline'!$H$6:$H$505", stage_criterion),
             ("'Deals & Pipeline'!$B$6:$B$505", '"<>"'),
             ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
             ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
