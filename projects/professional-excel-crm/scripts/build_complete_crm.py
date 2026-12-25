@@ -191,7 +191,9 @@ def build():
   id_dv = DataValidation(type="custom", formula1=id_formula, allow_blank=False)
   id_dv.showErrorMessage=True; id_dv.errorStyle="stop"; id_dv.errorTitle="ID must stay unique"; id_dv.error="Keep the preassigned ID in this row. Duplicate IDs are not allowed."
   ws.add_data_validation(id_dv); id_dv.add(f"A{first}:A{last}")
-  dup_formula = 'AND(A' + str(first) + '<>"",COUNTIF($A
+  dup_formula = 'AND(A' + str(first) + '<>"",COUNTIF($A$' + str(first) + ':$A$' + str(last) + ',A' + str(first) + ')>1)'
+  ws.conditional_formatting.add(f"A{first}:A{last}", FormulaRule(formula=[dup_formula], fill=solid(RED)))
+  for h,opts in OPTIONS.items():
    if h in hs: validation(ws,h,opts,first,last)
   for h in hs:
    if h in DATE_FIELDS:
