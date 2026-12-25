@@ -239,6 +239,32 @@ def main():
         assert abs(custom_values["Dashboard"]["P8"].value-5000)<0.01
         custom_values.close()
 
+        period_file=temp/"CRM_Period_Filter.xlsx"
+        period_wb=load_workbook(FILE)
+        period_wb["Dashboard"]["A5"]="This Month"
+        period_deal=period_wb["Deals & Pipeline"]
+        period_deal["B9"]="Prior-period won deal"
+        period_deal["F9"]=date(2026,11,10)
+        period_deal["G9"]="Alex Morgan"
+        period_deal["H9"]="Closed Won"
+        period_deal["J9"]=1000
+        period_deal["M9"]=date(2026,11,25)
+        period_wb.save(period_file)
+        period_wb.close()
+        period_dir=temp/"period-recalc"
+        period_dir.mkdir()
+        period_recalc=recalc_with_libreoffice(period_file,period_dir)
+        check_no_formula_errors(period_recalc)
+        period_values=load_workbook(period_recalc,data_only=True)
+        assert period_values["Dashboard"]["A8"].value==3
+        assert period_values["Dashboard"]["D8"].value==1
+        assert period_values["Dashboard"]["G8"].value==2
+        assert period_values["Dashboard"]["J8"].value==2
+        assert abs(period_values["Dashboard"]["A12"].value-44900)<0.01
+        assert abs(period_values["Dashboard"]["D12"].value-27075)<0.01
+        assert abs(period_values["Dashboard"]["G12"].value-9200)<0.01
+        period_values.close()
+
         target_file=temp/"CRM_Target_Scopes.xlsx"
         target_wb=load_workbook(FILE)
         target_deals=target_wb["Deals & Pipeline"]
