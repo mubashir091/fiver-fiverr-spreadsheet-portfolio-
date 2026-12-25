@@ -77,7 +77,7 @@ def table(ws,name,headers,rows,capacity):
  return first,last
 def validation(ws,header,opts,first,last):
  j=HEADERS[ws.title].index(header)+1; col=get_column_letter(j)
- dv=DataValidation(type="list",formula1='"'+",".join(opts)+'"',allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid choice"; dv.error="Choose a listed value."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
+ dv=DataValidation(type="list",formula1="=lst"+header.replace(" ",""),allow_blank=True); dv.showErrorMessage=True; dv.errorTitle="Invalid choice"; dv.error="Choose a value from Settings."; ws.add_data_validation(dv); dv.add(f"{col}{first}:{col}{last}")
 def build_settings(wb):
  ws=wb["Settings"]; title(ws,"CRM SETTINGS","Edit option lists before using new values. Keep existing labels consistent with records already entered.",8)
  ws["A4"]="BUSINESS SETTINGS"; ws["A4"].font=Font(bold=True,color=TEAL,size=12)
@@ -89,6 +89,11 @@ def build_settings(wb):
  row=6
  for k,v in OPTIONS.items():
   ws.cell(row,4,k); ws.cell(row,5,", ".join(v)).fill=solid(INPUT); row+=1
+ from openpyxl.workbook.defined_name import DefinedName
+ for idx,(k,values) in enumerate(OPTIONS.items()):
+  col=7+idx; letter=get_column_letter(col); ws.cell(5,col,k).font=Font(bold=True,color=WHITE); ws.cell(5,col).fill=solid(TEAL)
+  for offset in range(20): ws.cell(6+offset,col,values[offset] if offset<len(values) else None)
+  wb.defined_names.add(DefinedName("lst"+k.replace(" ",""),attr_text="'Settings'!$"+letter+"$6:$"+letter+"$25"))
  ws["A39"]="Deal Stage"; ws["B39"]="Probability"
  for c in ("A39","B39"): ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
  for r,(s,p) in enumerate(STAGES.items(),40): ws.cell(r,1,s); ws.cell(r,2,p).number_format="0%"
