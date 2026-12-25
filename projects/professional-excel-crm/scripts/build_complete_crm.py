@@ -316,12 +316,28 @@ def build_dashboard(wb):
         '\'Follow-ups & Tasks\'!$J$6:$J$505,' + owner_criterion + ')'
     )
 
+    # Count active customer rows only when an identifying field is present.
+    identity_groups = [
+        [("Customers!$D$6:$D$305", '"<>"')],
+        [("Customers!$D$6:$D$305", '""'), ("Customers!$E$6:$E$305", '"<>"')],
+        [("Customers!$D$6:$D$305", '""'), ("Customers!$E$6:$E$305", '""'),
+         ("Customers!$G$6:$G$305", '"<>"')],
+        [("Customers!$D$6:$D$305", '""'), ("Customers!$E$6:$E$305", '""'),
+         ("Customers!$G$6:$G$305", '""'), ("Customers!$I$6:$I$305", '"<>"')],
+        [("Customers!$D$6:$D$305", '""'), ("Customers!$E$6:$E$305", '""'),
+         ("Customers!$G$6:$G$305", '""'), ("Customers!$I$6:$I$305", '""'),
+         ("Customers!$J$6:$J$305", '"<>"')],
+    ]
+    active_customer_parts = [
+        _countifs(customer_criteria + [("Customers!$M$6:$M$305", '"Active"')] + fields)[1:]
+        for fields in identity_groups
+    ]
+    active_customers_formula = "=" + "+".join(active_customer_parts)
+
     kpis = [
         ("LEADS ADDED", count_valid_leads(period=period_ref), "0"),
         ("QUALIFIED LEADS", count_valid_leads(status="Qualified"), "0"),
-        ("ACTIVE CUSTOMERS", (
-            '=SUMPRODUCT((Customers!$M$6:$M$305="Active")*'
-            'IF(
+        ("ACTIVE CUSTOMERS", active_customers_formula, "0"),
         ("OPEN DEALS", "=SUM(O2:O21)", "0"),
         ("OPEN PIPELINE", "=SUM(P2:P21)", '#,##0.00;[Red](#,##0.00);-'),
         ("WEIGHTED FORECAST", "=SUM(Q2:Q21)", '#,##0.00;[Red](#,##0.00);-'),
