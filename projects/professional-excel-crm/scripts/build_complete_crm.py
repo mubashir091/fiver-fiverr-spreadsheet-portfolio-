@@ -388,7 +388,7 @@ def build_dashboard(wb):
     pipeline.set_categories(Reference(ws, min_col=14, min_row=2, max_row=21))
     pipeline.y_axis.title = "Deal stage"
     pipeline.x_axis.title = "Open deal value"
-    style_chart(pipeline, "Open pipeline by stage", width=15, height=8)
+    style_chart(pipeline, "Open pipeline by stage", width=7, height=5.2)
     pipeline.visible_cells_only = False
     ws.add_chart(pipeline, left_panel["chart_anchor"])
 
@@ -400,7 +400,7 @@ def build_dashboard(wb):
     lead_chart.holeSize = 62
     lead_chart.dataLabels = DataLabelList()
     lead_chart.dataLabels.showPercent = True
-    style_chart(lead_chart, "Lead status mix", width=14, height=8)
+    style_chart(lead_chart, "Lead status mix", width=7, height=5.2)
     lead_chart.visible_cells_only = False
     ws.add_chart(lead_chart, right_panel["chart_anchor"])
 
@@ -467,14 +467,54 @@ def build_dashboard(wb):
     )
 
 def build_reports(wb):
- ws=wb["Reports"]; title(ws,"MANAGEMENT REPORTS","Formula-driven lead, sales, activity and task summaries.",6)
- blocks=[("LEAD SUMMARY",[("Total Leads",'=COUNTIFS(Leads!$C$6:$C$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"",Leads!$F$6:$F$305,"<>")'),("Qualified Leads",'=COUNTIF(Leads!$L$6:$L$305,"Qualified")'),("Converted Leads",'=COUNTIF(Leads!$L$6:$L$305,"Converted")'),("Lost Leads",'=COUNTIF(Leads!$L$6:$L$305,"Lost")')]),("DEAL SUMMARY",[("Total Deals",'=COUNTIF(\'Deals & Pipeline\'!$B$6:$B$505,"<>")'),("Won Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won")'),("Lost Deals",'=COUNTIF(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Lost")'),("Win Rate",'=IFERROR(B13/(B13+B14),0)')]),("ACTIVITY & TASK SUMMARY",[("Completed Activities",'=COUNTIF(Activities!$G$6:$G$1005,"Completed")'),("Open Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled",\'Follow-ups & Tasks\'!$B$6:$B$505,"<>")'),("Overdue Tasks",'=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Completed",\'Follow-ups & Tasks\'!$E$6:$E$505,"<>Cancelled")'),("Task Completion",'=IFERROR(COUNTIF(\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>"),0)')])]
- row=4
- for section,items in blocks:
-  ws.merge_cells(start_row=row,start_column=1,end_row=row,end_column=4); ws.cell(row,1,section).font=Font(bold=True,color=WHITE); ws.cell(row,1).fill=solid(TEAL); row+=1
-  for label,formula in items: ws.cell(row,1,label).font=Font(bold=True); ws.cell(row,2,formula).fill=solid(CALC); row+=1
-  row+=2
- ws.column_dimensions["A"].width=28; ws.column_dimensions["B"].width=22
+    ws = wb["Reports"]
+    title(ws, "MANAGEMENT REPORTS",
+          "Consistent, formula-driven summaries from the CRM registers.", 6)
+    blocks = [
+        ("LEAD SUMMARY", [
+            ("Total Leads",
+             '=COUNTIFS(Leads!$C$6:$C$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"",Leads!$F$6:$F$305,"<>")+COUNTIFS(Leads!$C$6:$C$305,"",Leads!$D$6:$D$305,"",Leads!$F$6:$F$305,"",Leads!$G$6:$G$305,"<>")', "0"),
+            ("Qualified Leads", '=COUNTIF(Leads!$L$6:$L$305,"Qualified")', "0"),
+            ("Converted Leads", '=COUNTIF(Leads!$L$6:$L$305,"Converted")', "0"),
+            ("Lost Leads", '=COUNTIF(Leads!$L$6:$L$305,"Lost")', "0"),
+        ]),
+        ("DEAL SUMMARY", [
+            ("Total Deals", '=COUNTIF(\'Deals & Pipeline\'!$B$6:$B$505,"<>")', "0"),
+            ("Won Deals", '=COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$B$6:$B$505,"<>",\'Deals & Pipeline\'!$M$6:$M$505,">0")', "0"),
+            ("Lost Deals", '=COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Lost",\'Deals & Pipeline\'!$B$6:$B$505,"<>",\'Deals & Pipeline\'!$M$6:$M$505,">0")', "0"),
+            ("Win Rate", '=IFERROR(B13/(B13+B14),0)', "0.0%"),
+        ]),
+        ("ACTIVITY & TASK SUMMARY", [
+            ("Completed Activities", '=COUNTIFS(Activities!$E$6:$E$1005,"<>",Activities!$G$6:$G$1005,"Completed",Activities!$B$6:$B$1005,">0")', "0"),
+            ("Open Tasks",
+             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")', "0"),
+            ("Overdue Tasks",
+             '=COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$H$6:$H$505,"<"&TODAY(),\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")', "0"),
+            ("Task Completion",
+             '=IFERROR(COUNTIFS(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>",\'Follow-ups & Tasks\'!$E$6:$E$505,"Completed")/COUNTIF(\'Follow-ups & Tasks\'!$B$6:$B$505,"<>"),0)', "0.0%"),
+        ]),
+    ]
+    row = 4
+    for section, items in blocks:
+        section_heading(ws, row, 1, 4, section, color=PALETTE["teal"])
+        row += 1
+        for label, formula, number_format in items:
+            ws.cell(row, 1, label)
+            ws.cell(row, 1).font = Font(name="Aptos", size=10, bold=True, color=NAVY)
+            value = ws.cell(row, 2, formula)
+            style_formula_cell(value)
+            value.number_format = number_format
+            row += 1
+        row += 2
+    ws.column_dimensions["A"].width = 30
+    ws.column_dimensions["B"].width = 22
+    for col in "CDEF":
+        ws.column_dimensions[col].width = 15
+    configure_print_layout(
+        ws, orientation="portrait", repeat_rows="1:2",
+        print_area=f"A1:F{row - 1}", fit_to_width=1, fit_to_height=1,
+    )
+
 def build_import(wb):
  ws=wb["Import & Validation"]; title(ws,"IMPORT & VALIDATION STAGING","Paste external rows here first. Review checks, then manually copy accepted data into the appropriate register. No automatic import or record saving.",12)
  headers=["Import Batch","Entity Type","External ID","Record Name","Email","Phone","Company","Status","Required Fields Check","Duplicate Check","Review Result","Reviewer Notes"]
@@ -529,7 +569,7 @@ def build():
  ["TASK-0002","Northwind follow-up","Confirm dashboard data fields","Follow-up","To Do","High",date(2026,12,15),date(2026,12,20),None,"Alex Morgan","LEAD-0001","","DEAL-0003","","","",None,date(2026,12,15)],
  ["TASK-0003","Maple onboarding","Send onboarding checklist","Internal Action","Waiting","Medium",date(2026,12,18),date(2026,12,30),None,"Mina Shah","","CUST-0002","DEAL-0002","","","",None,date(2026,12,18)],
  ["TASK-0004","Send onboarding pack","Share welcome pack","Email","Completed","Low",date(2026,12,18),date(2026,12,18),None,"Mina Shah","","CUST-0002","DEAL-0002","",date(2026,12,18),"Completed and sent","",date(2026,12,18)]]
- targets=[["TGT-0001","Q4 2026 Revenue Target","Alex Morgan","Individual","Quarterly",date(2026,10,1),date(2026,12,31),60000,3,None,None,None,None,None,None,date(2026,12,20)]]
+ targets=[["TGT-0001","Q4 2026 Revenue Target","Mina Shah","Individual","Quarterly",date(2026,10,1),date(2026,12,31),60000,3,None,None,None,None,None,None,date(2026,12,20)]]
  data={"Leads":leads,"Customers":customers,"Contacts":contacts,"Deals & Pipeline":deals,"Activities":activities,"Follow-ups & Tasks":tasks,"Sales Targets":targets}
  for sheet,rows in data.items():
   ws=wb[sheet]; hs=HEADERS[sheet]; title(ws,sheet.upper(),"One record per row. Yellow = editable; grey = fixed ID/manual system field; blue = calculated.",len(hs))
@@ -562,9 +602,22 @@ def build():
     ws.cell(r,16,f'=IF(A{r}="","",IF(COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"To Do")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"In Progress")+COUNTIFS(\'Follow-ups & Tasks\'!$L$6:$L$505,A{r},\'Follow-ups & Tasks\'!$E$6:$E$505,"Waiting")=0,"",SUMPRODUCT(MIN(IF((\'Follow-ups & Tasks\'!$L$6:$L$505=A{r})*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Completed")*(\'Follow-ups & Tasks\'!$E$6:$E$505<>"Cancelled")*(\'Follow-ups & Tasks\'!$H$6:$H$505>0),\'Follow-ups & Tasks\'!$H$6:$H$505,DATE(9999,12,31))))))')
   if sheet=="Sales Targets":
    for r in range(first,last+1):
-    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
-    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r}))')
-    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))'); ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))'); ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))'); ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(OR(H{r}="",H{r}<=0),"Set Target",IF(J{r}>=H{r},"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress")))))')
+    owner_criteria=f'IF(D{r}="Individual",C{r},"<>")'
+    ws.cell(r,10,f'=IF(B{r}="","",SUMIFS(\'Deals & Pipeline\'!$J$6:$J$505,\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r},\'Deals & Pipeline\'!$G$6:$G$505,{owner_criteria}))')
+    ws.cell(r,11,f'=IF(B{r}="","",COUNTIFS(\'Deals & Pipeline\'!$H$6:$H$505,"Closed Won",\'Deals & Pipeline\'!$M$6:$M$505,">="&F{r},\'Deals & Pipeline\'!$M$6:$M$505,"<="&G{r},\'Deals & Pipeline\'!$G$6:$G$505,{owner_criteria}))')
+    ws.cell(r,12,f'=IF(OR(B{r}="",H{r}=""),"",IFERROR(J{r}/H{r},0))')
+    ws.cell(r,13,f'=IF(OR(B{r}="",H{r}=""),"",MAX(0,H{r}-J{r}))')
+    ws.cell(r,14,f'=IF(OR(B{r}="",I{r}=""),"",MAX(0,I{r}-K{r}))')
+    ws.cell(r,15,f'=IF(B{r}="","",IF(OR(F{r}="",G{r}=""),"Set Period",IF(F{r}>G{r},"Check Period",IF(AND(H{r}="",I{r}=""),"Set Target",IF(AND(OR(H{r}="",J{r}>=H{r}),OR(I{r}="",K{r}>=I{r})),"Achieved",IF(G{r}<TODAY(),"Period Ended","In Progress"))))))')
+   date_order=DataValidation(type="custom",formula1='=OR(F6="",G6="",G6>=F6)',allow_blank=True)
+   date_order.showErrorMessage=True; date_order.errorStyle="stop"; date_order.errorTitle="Invalid target period"; date_order.error="Period End Date must be on or after Period Start Date."
+   ws.add_data_validation(date_order); date_order.add(f"G{first}:G{last}")
+   sales_amount=DataValidation(type="decimal",operator="greaterThanOrEqual",formula1="0",allow_blank=True)
+   sales_amount.showErrorMessage=True; sales_amount.errorTitle="Invalid sales target"; sales_amount.error="Enter zero or a positive amount."
+   ws.add_data_validation(sales_amount); sales_amount.add(f"H{first}:H{last}")
+   deal_count=DataValidation(type="whole",operator="greaterThanOrEqual",formula1="0",allow_blank=True)
+   deal_count.showErrorMessage=True; deal_count.errorTitle="Invalid deal target"; deal_count.error="Enter zero or a positive whole number."
+   ws.add_data_validation(deal_count); deal_count.add(f"I{first}:I{last}")
   if sheet=="Follow-ups & Tasks":
    ws.conditional_formatting.add(f"H{first}:H{last}",FormulaRule(formula=[f'AND(H{first}<TODAY(),H{first}<>"",E{first}<>"Completed",E{first}<>"Cancelled")'],fill=solid(RED)))
    ws.conditional_formatting.add(f"E{first}:E{last}",FormulaRule(formula=[f'E{first}="Completed"'],fill=solid(GREEN)))
