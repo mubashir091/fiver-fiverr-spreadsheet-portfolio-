@@ -178,7 +178,7 @@ def build():
  ["TASK-0001","Prepare Cedar proposal","Revise scope and timeline","Send Proposal","In Progress","High",date(2026,12,14),date(2026,12,28),None,"Omar Khan","","CUST-0001","DEAL-0001","","","",None,date(2026,12,14)],
  ["TASK-0002","Northwind follow-up","Confirm dashboard data fields","Follow-up","To Do","High",date(2026,12,15),date(2026,12,20),None,"Alex Morgan","LEAD-0001","","DEAL-0003","","","",None,date(2026,12,15)],
  ["TASK-0003","Maple onboarding","Send onboarding checklist","Internal Action","Waiting","Medium",date(2026,12,18),date(2026,12,30),None,"Mina Shah","","CUST-0002","DEAL-0002","","","",None,date(2026,12,18)],
- ["TASK-0004","Send onboarding pack","Share welcome pack","Email","Completed","Low",date(2026,12,18),date(2026,12,18),None,"Mina Shah","","CUST-0002","DEAL-0002","","Completed and sent","",date(2026,12,18),date(2026,12,18)]]
+ ["TASK-0004","Send onboarding pack","Share welcome pack","Email","Completed","Low",date(2026,12,18),date(2026,12,18),None,"Mina Shah","","CUST-0002","DEAL-0002","",date(2026,12,18),"Completed and sent","",date(2026,12,18)]]
  targets=[["TGT-0001","Q4 2026 Revenue Target","Alex Morgan","Individual","Quarterly",date(2026,10,1),date(2026,12,31),60000,3,None,None,None,None,None,None,date(2026,12,20)]]
  data={"Leads":leads,"Customers":customers,"Contacts":contacts,"Deals & Pipeline":deals,"Activities":activities,"Follow-ups & Tasks":tasks,"Sales Targets":targets}
  for sheet,rows in data.items():
