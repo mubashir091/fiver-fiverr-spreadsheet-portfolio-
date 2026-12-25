@@ -55,6 +55,12 @@ jobs:
       - name: Build the single integrated CRM workbook
         run: python scripts/build_complete_crm.py
 
+      - name: Install LibreOffice for integrated CRM verification
+        run: |
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} + | xargs -r sudo rm -f
+          sudo apt-get update
+          sudo apt-get install -y libreoffice-calc
+
       - name: Validate the integrated CRM workbook
         run: python scripts/validate_complete_crm.py
 
@@ -117,12 +123,6 @@ jobs:
 
       - name: Generate historical Sales Performance and Sales Targets review workbook
         run: python scripts/generate_historical_sales_reports_review.py
-
-      - name: Install LibreOffice for PDF visual review
-        run: |
-          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -exec grep -l "packages.microsoft.com" {} + | xargs -r sudo rm -f
-          sudo apt-get update
-          sudo apt-get install -y libreoffice-calc
 
       - name: Revalidate integrated CRM with LibreOffice recalculation
         run: python scripts/validate_complete_crm.py
