@@ -78,7 +78,7 @@ def table(ws,name,headers,rows,capacity):
     first = 6
     calculated = {
         "Stage Probability", "Weighted Forecast Value", "Last Contact Date",
-        "Next Follow-up Date", "Actual Won Sales", "Actual Won Deals",
+        "Next Follow-up Date", "Required Fields Check", "Duplicate Check", "Review Result", "Actual Won Sales", "Actual Won Deals",
         "Sales Achievement %", "Remaining Sales Target",
         "Remaining Deals Target", "Target Status",
     }
@@ -164,6 +164,7 @@ def build_settings(wb):
  for idx,(k,values) in enumerate(OPTIONS.items()):
   col=7+idx; letter=get_column_letter(col); ws.cell(5,col,k).font=Font(bold=True,color=WHITE); ws.cell(5,col).fill=solid(TEAL)
   for offset in range(20): ws.cell(6+offset,col,values[offset] if offset<len(values) else None)
+  ws.conditional_formatting.add(f"{letter}6:{letter}25",FormulaRule(formula=[f'AND({letter}6<>"",COUNTIF(${letter}$6:${letter}$25,{letter}6)>1)'],fill=solid(RED)))
   wb.defined_names.add(DefinedName("lst"+k.replace(" ",""),attr_text="'Settings'!$"+letter+"$6:$"+letter+"$25"))
  ws["A39"]="Deal Stage"; ws["B39"]="Probability"
  for c in ("A39","B39"): ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
@@ -177,6 +178,10 @@ def build_settings(wb):
  stage_probability=DataValidation(type="decimal",operator="between",formula1="0",formula2="1",allow_blank=True)
  stage_probability.showErrorMessage=True; stage_probability.errorTitle="Invalid stage probability"; stage_probability.error="Enter a probability between 0% and 100%."
  ws.add_data_validation(stage_probability); stage_probability.add("B40:B59")
+ ws.conditional_formatting.add("A40:A59",FormulaRule(formula=['AND(A40<>"",COUNTIF($A$40:$A$59,A40)>1)'],fill=solid(RED)))
+ default_period=DataValidation(type="list",formula1='"All Time,This Month,This Quarter,This Year"',allow_blank=False)
+ default_period.showErrorMessage=True; default_period.errorTitle="Invalid reporting period"; default_period.error="Choose a supported reporting period."
+ ws.add_data_validation(default_period); default_period.add("B7")
  ws.freeze_panes="A5"
 def _period_countifs(date_range, criteria_pairs, period_cell):
     def expression(start=None, end=None):
@@ -525,16 +530,23 @@ def build_reports(wb):
     )
 
 def build_import(wb):
- ws=wb["Import & Validation"]; title(ws,"IMPORT & VALIDATION STAGING","Paste external rows here first. Review checks, then manually copy accepted data into the appropriate register. No automatic import or record saving.",12)
+ ws=wb["Import & Validation"]
+ title(ws,"IMPORT & VALIDATION STAGING","Stage external rows, review field checks and possible duplicates, then manually copy accepted data. No automatic import or record saving.",12)
  headers=["Import Batch","Entity Type","External ID","Record Name","Email","Phone","Company","Status","Required Fields Check","Duplicate Check","Review Result","Reviewer Notes"]
  first,last=table(ws,"tblImportStaging",headers,[],100)
  for r in range(first,last+1):
-  ws.cell(r,9,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(OR(B{r}="",D{r}=""),"MISSING REQUIRED","READY TO REVIEW"))')
-  ws.cell(r,10,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(C{r}="","NO EXTERNAL ID",IF(COUNTIF($C$6:$C$105,C{r})>1,"DUPLICATE IN BATCH","CHECK REGISTER")))')
-  ws.cell(r,11,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(AND(I{r}="READY TO REVIEW",J{r}="CHECK REGISTER"),"REVIEW - NOT IMPORTED","FIX BEFORE IMPORT"))')
-  for c in range(9,12): ws.cell(r,c).fill=solid(CALC)
- dv=DataValidation(type="list",formula1='"Lead,Customer,Contact,Deal,Activity,Task"',allow_blank=True); dv.showErrorMessage=True; ws.add_data_validation(dv); dv.add(f"B{first}:B{last}")
+  ws.cell(r,9,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(B{r}="","MISSING ENTITY TYPE",IF(D{r}="","MISSING RECORD NAME",IF(AND(OR(B{r}="Lead",B{r}="Customer",B{r}="Contact"),E{r}="",F{r}="",G{r}=""),"MISSING CONTACT DETAIL","READY TO REVIEW"))))')
+  ws.cell(r,10,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(AND(C{r}<>"",COUNTIF($C$6:$C$105,C{r})>1),"DUPLICATE IN BATCH",IF(OR(AND(B{r}="Lead",E{r}<>"",COUNTIF(Leads!$G$6:$G$305,E{r})>0),AND(B{r}="Customer",E{r}<>"",COUNTIF(Customers!$I$6:$I$305,E{r})>0),AND(B{r}="Contact",E{r}<>"",COUNTIF(Contacts!$F$6:$F$505,E{r})>0),AND(B{r}="Deal",D{r}<>"",COUNTIF(\'Deals & Pipeline\'!$B$6:$B$505,D{r})>0),AND(B{r}="Activity",D{r}<>"",COUNTIF(Activities!$E$6:$E$1005,D{r})>0),AND(B{r}="Task",D{r}<>"",COUNTIF(\'Follow-ups & Tasks\'!$B$6:$B$505,D{r})>0)),"POSSIBLE EXISTING MATCH","CHECK REGISTER")))')
+  ws.cell(r,11,f'=IF(COUNTA(A{r}:H{r})=0,"",IF(I{r}<>"READY TO REVIEW","FIX REQUIRED",IF(OR(J{r}="DUPLICATE IN BATCH",J{r}="POSSIBLE EXISTING MATCH"),"POSSIBLE DUPLICATE - REVIEW","MANUAL REVIEW - NOT IMPORTED")))')
+ dv=DataValidation(type="list",formula1='"Lead,Customer,Contact,Deal,Activity,Task"',allow_blank=True)
+ dv.showErrorMessage=True; dv.errorTitle="Choose an entity type"; dv.error="Select a supported entity type from the list."
+ ws.add_data_validation(dv); dv.add(f"B{first}:B{last}")
+ ws.conditional_formatting.add(f"I{first}:I{last}",FormulaRule(formula=[f'AND(I{first}<>"",I{first}<>"READY TO REVIEW")'],fill=solid(RED)))
+ ws.conditional_formatting.add(f"J{first}:J{last}",FormulaRule(formula=[f'OR(J{first}="DUPLICATE IN BATCH",J{first}="POSSIBLE EXISTING MATCH")'],fill=solid(RED)))
+ ws.conditional_formatting.add(f"K{first}:K{last}",FormulaRule(formula=[f'K{first}="MANUAL REVIEW - NOT IMPORTED"'],fill=solid(PALE)))
  ws.column_dimensions["D"].width=24; ws.column_dimensions["L"].width=32
+ ws.column_dimensions["I"].width=25; ws.column_dimensions["J"].width=27; ws.column_dimensions["K"].width=30
+
 def build_instructions(wb):
  ws=wb["Instructions"]; title(ws,"HOW TO USE YOUR CRM","A practical Excel-first CRM for lead tracking, customer records, sales pipeline, activities and follow-ups.",6)
  sections=[
