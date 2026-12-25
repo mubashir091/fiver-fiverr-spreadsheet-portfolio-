@@ -74,6 +74,6 @@ IDs are preassigned static values within this workbook copy. They survive sortin
 
 ## Testing status
 
-The build and validator are committed to \`crm-foundation\`. Automated CI and a native Excel check must pass before the workbook is described as fully verified. Structural generation checks do not replace opening the delivered file in Excel and checking the dropdowns, formulas, filters, charts and print layout.
+The integrated workbook passed GitHub Actions Test CRM Foundation run #502, including Python compilation, workbook generation, structural/formula validation, the existing CRM unit tests and the LibreOffice report-filter checks. The dedicated Build Integrated CRM Workbook run #13 also passed and published the single `professional-small-business-crm` artifact. A separate LibreOffice recalculation of the downloaded workbook returned zero formula errors and confirmed the dashboard, report, follow-up and Sales Target sample calculations. A native Microsoft Excel app check is still outstanding; automated and LibreOffice checks do not replace opening the delivered file in Excel and checking the dropdowns, formulas, filters, charts and print layout.
 
 All sample names, emails and business figures are fictional. Do not put confidential client information in a public repository.
