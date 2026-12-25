@@ -53,10 +53,10 @@ def main():
     assert len(wb["Leads"].data_validations.dataValidation)>=3
     assert len(wb["Follow-ups & Tasks"].data_validations.dataValidation)>=4
     assert len(wb["Contacts"].data_validations.dataValidation)>=2
-    assert "AGGREGATE(14,6," in wb["Leads"]["P6"].value
-    assert "AGGREGATE(15,6," in wb["Leads"]["Q6"].value
-    assert "AGGREGATE(14,6," in wb["Customers"]["O6"].value
-    assert "AGGREGATE(15,6," in wb["Customers"]["P6"].value
+    assert "SUMPRODUCT(MAX(" in wb["Leads"]["P6"].value
+    assert "SUMPRODUCT(MIN(IF(" in wb["Leads"]["Q6"].value
+    assert "SUMPRODUCT(MAX(" in wb["Customers"]["O6"].value
+    assert "SUMPRODUCT(MIN(IF(" in wb["Customers"]["P6"].value
     assert wb["Sales Targets"]["O6"].value.startswith("=IF(B6=")
     assert wb["Sales Targets"]["O7"].value.startswith("=IF(B7=")
     assert wb["Reports"]["B15"].value=="=IFERROR(B13/(B13+B14),0)"
