@@ -183,6 +183,20 @@ def build_settings(wb):
  default_period.showErrorMessage=True; default_period.errorTitle="Invalid reporting period"; default_period.error="Choose a supported reporting period."
  ws.add_data_validation(default_period); default_period.add("B7")
  ws.freeze_panes="A5"
+def _countifs(criteria_pairs):
+    args = []
+    for cell_range, criterion in criteria_pairs:
+        args.extend([cell_range, criterion])
+    return "=COUNTIFS(" + ",".join(args) + ")"
+
+
+def _sumifs(sum_range, criteria_pairs):
+    args = [sum_range]
+    for cell_range, criterion in criteria_pairs:
+        args.extend([cell_range, criterion])
+    return "=SUMIFS(" + ",".join(args) + ")"
+
+
 def _period_countifs(date_range, criteria_pairs, period_cell):
     def expression(start=None, end=None):
         args = []
@@ -260,7 +274,7 @@ def build_dashboard(wb):
         ("'Deals & Pipeline'!$B$6:$B$505", '"<>"'),
     ]
 
-    def count_valid_leads():
+    def count_valid_leads(status=None, period=None):
         parts = []
         valid_fields = [
             [("Leads!$C$6:$C$305", '"<>"')],
@@ -271,8 +285,12 @@ def build_dashboard(wb):
              ("Leads!$F$6:$F$305", '""'), ("Leads!$G$6:$G$305", '"<>"')],
         ]
         for fields in valid_fields:
-            formula = _period_countifs(
-                "Leads!$B$6:$B$305", lead_criteria + fields, period_ref
+            criteria = lead_criteria + fields
+            if status:
+                criteria.append(("Leads!$L$6:$L$305", '"' + status + '"'))
+            formula = (
+                _period_countifs("Leads!$B$6:$B$305", criteria, period)
+                if period else _countifs(criteria)
             )
             parts.append(formula[1:])
         return "=" + "+".join(parts)
@@ -288,38 +306,34 @@ def build_dashboard(wb):
     )
 
     kpis = [
-        ("TOTAL LEADS", count_valid_leads(), "0"),
-        ("QUALIFIED LEADS", _period_countifs(
-            "Leads!$B$6:$B$305",
-            lead_criteria + [("Leads!$L$6:$L$305", '"Qualified"')],
-            period_ref), "0"),
-        ("ACTIVE CUSTOMERS", _period_countifs(
-            "Customers!$B$6:$B$305",
-            customer_criteria + [("Customers!$M$6:$M$305", '"Active"')],
-            period_ref), "0"),
-        ("OPEN DEALS", _period_countifs(
-            "'Deals & Pipeline'!$F$6:$F$505",
+        ("LEADS ADDED", count_valid_leads(period=period_ref), "0"),
+        ("QUALIFIED LEADS", count_valid_leads(status="Qualified"), "0"),
+        ("ACTIVE CUSTOMERS", _countifs(
+            customer_criteria + [("Customers!$M$6:$M$305", '"Active"')]
+        ), "0"),
+        ("OPEN DEALS", _countifs(
             deal_criteria + [
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
-            ], period_ref), "0"),
-        ("OPEN PIPELINE", _period_sumifs(
+            ]
+        ), "0"),
+        ("OPEN PIPELINE", _sumifs(
             "'Deals & Pipeline'!$J$6:$J$505",
-            "'Deals & Pipeline'!$F$6:$F$505",
             deal_criteria + [
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
-            ], period_ref), '#,##0.00;[Red](#,##0.00);-'),
-        ("WEIGHTED FORECAST", _period_sumifs(
+            ]
+        ), '#,##0.00;[Red](#,##0.00);-'),
+        ("WEIGHTED FORECAST", _sumifs(
             "'Deals & Pipeline'!$K$6:$K$505",
-            "'Deals & Pipeline'!$F$6:$F$505",
             deal_criteria + [
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
                 ("'Deals & Pipeline'!$H$6:$H$505", '"<>"'),
-            ], period_ref), '#,##0.00;[Red](#,##0.00);-'),
+            ]
+        ), '#,##0.00;[Red](#,##0.00);-'),
         ("WON REVENUE", _period_sumifs(
             "'Deals & Pipeline'!$J$6:$J$505",
             "'Deals & Pipeline'!$M$6:$M$505",
@@ -340,7 +354,7 @@ def build_dashboard(wb):
     for (label, formula, number_format), (label_range, value_range) in zip(kpis, positions):
         kpi_card(
             ws, label_range, value_range, label, formula,
-            accent=PALETTE["teal"] if label in ("TOTAL LEADS", "OPEN PIPELINE") else PALETTE["blue"],
+            accent=PALETTE["teal"] if label in ("LEADS ADDED", "OPEN PIPELINE") else PALETTE["blue"],
             number_format=number_format,
         )
 
@@ -362,13 +376,9 @@ def build_dashboard(wb):
             ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Won"'),
             ("'Deals & Pipeline'!$H$6:$H$505", '"<>Closed Lost"'),
         ]
-        stage_count = _period_countifs(
-            "'Deals & Pipeline'!$F$6:$F$505", stage_criteria, period_ref
-        )
-        stage_value = _period_sumifs(
-            "'Deals & Pipeline'!$J$6:$J$505",
-            "'Deals & Pipeline'!$F$6:$F$505",
-            stage_criteria, period_ref
+        stage_count = _countifs(stage_criteria)
+        stage_value = _sumifs(
+            "'Deals & Pipeline'!$J$6:$J$505", stage_criteria
         )
         ws.cell(row, 15, f'=IF({stage_ref}="","",{stage_count[1:]})')
         ws.cell(row, 16, f'=IF({stage_ref}="","",{stage_value[1:]})')
@@ -393,7 +403,7 @@ def build_dashboard(wb):
 
     left_panel = dashboard_chart_panel(
         ws, "SALES PIPELINE BY STAGE", 16, 1, 35, 6,
-        "Open deal value by configured stage and selected filters."
+        "Current open deal value by configured stage and selected filters."
     )
     right_panel = dashboard_chart_panel(
         ws, "LEAD STATUS MIX", 16, 7, 35, 12,
