@@ -178,7 +178,7 @@ def build():
  data={"Leads":leads,"Customers":customers,"Contacts":contacts,"Deals & Pipeline":deals,"Activities":activities,"Follow-ups & Tasks":tasks,"Sales Targets":targets}
  for sheet,rows in data.items():
   ws=wb[sheet]; hs=HEADERS[sheet]; title(ws,sheet.upper(),"One record per row. Yellow = editable; grey = fixed ID/manual system field; blue = calculated.",len(hs))
-  first,last=table(ws,"tbl"+sheet.replace(" ","").replace("&",""),hs,rows,CAP[sheet])
+  first,last=table(ws,"tbl"+sheet.replace(" ","").replace("&","").replace("-",""),hs,rows,CAP[sheet])
   # Fill IDs as immutable static sequence; users are instructed not to edit or delete them.
   for i in range(CAP[sheet]):
    c=ws.cell(first+i,1,f"{PREFIX[sheet]}-{i+1:04d}"); c.fill=solid(GREY); c.comment=Comment("Preassigned ID. Do not edit, clear, or reuse. Do not delete rows; retire using status fields.","CRM")
