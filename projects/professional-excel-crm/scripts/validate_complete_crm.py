@@ -173,14 +173,17 @@ def main():
         task["E11"]="To Do"
         task["H11"]=date(2026,12,19)
         task["K11"]="LEAD-0001"
+        task["J11"]="Alex Morgan"
         task["B12"]="Deferred task"
         task["E12"]="Deferred"
         test_wb["Settings"]["U11"]="Deferred"
         task["H12"]=date(2026,12,18)
         task["K12"]="LEAD-0001"
+        task["J12"]="Mina Shah"
         task["B14"]="Blank status task"
         task["H14"]=date(2026,12,17)
         task["K14"]="LEAD-0001"
+        task["J14"]="Alex Morgan"
         task["E13"]="Completed"
         leads=test_wb["Leads"]
         leads["B10"]=date(2026,12,20)
