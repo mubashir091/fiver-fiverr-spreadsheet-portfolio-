@@ -53,7 +53,11 @@ FILES = [
 
 # Include the complete CRM source, tests, documentation and the workbook generated
 # earlier in this workflow. Dynamic discovery prevents future CRM modules from
-# silently being omitted from the combined package.\nCRM_DIR = ROOT / "projects" / "professional-excel-crm"\nCRM_FILES = sorted(str(path.relative_to(ROOT)) for path in CRM_DIR.rglob("*") if path.is_file())\nFILES.extend(CRM_FILES)\n\ndef main():
+# silently being omitted from the combined package.\nCRM_DIR = ROOT / "projects" / "professional-excel-crm"\nCRM_FILES = sorted(
+    str(path.relative_to(ROOT))
+    for path in CRM_DIR.rglob("*")
+    if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+)\nFILES.extend(CRM_FILES)\n\ndef main():
     missing = [name for name in FILES if not (ROOT / name).is_file()]
     if missing:
         raise FileNotFoundError(
