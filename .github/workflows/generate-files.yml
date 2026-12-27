@@ -16,6 +16,7 @@ on:
           - ecommerce-data-management
           - sales-performance-dashboard
           - business-finance-manager
+          - professional-excel-crm
           - all-projects
 
 permissions:
@@ -92,7 +93,7 @@ jobs:
           if-no-files-found: error
 
       - name: Install LibreOffice for spreadsheet recalculation
-        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
+        if: github.event_name == 'pull_request' || inputs.project == 'sales-performance-dashboard' || inputs.project == 'business-finance-manager' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
         run: |
           sudo apt-get update
           sudo apt-get install -y libreoffice-calc
@@ -160,6 +161,34 @@ jobs:
           path: projects/business-finance-manager/output/
           if-no-files-found: error
 
+
+      - name: Compile CRM source and shared design system
+        if: github.event_name == 'pull_request' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
+        run: python -m compileall -q projects/professional-excel-crm template
+
+      - name: Test CRM unit suite
+        if: github.event_name == 'pull_request' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
+        working-directory: projects/professional-excel-crm
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate integrated CRM workbook
+        if: github.event_name == 'pull_request' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
+        run: python projects/professional-excel-crm/scripts/build_complete_crm.py
+
+      - name: Validate integrated CRM workbook
+        if: github.event_name == 'pull_request' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
+        run: python projects/professional-excel-crm/scripts/validate_complete_crm.py
+
+      - name: Upload Professional Small Business CRM
+        if: github.event_name == 'pull_request' || inputs.project == 'professional-excel-crm' || inputs.project == 'all-projects'
+        uses: actions/upload-artifact@v7
+        with:
+          name: professional-small-business-crm
+          path: projects/professional-excel-crm/output/Professional_Small_Business_CRM.xlsx
+          if-no-files-found: error
+          retention-days: 30
       - name: Package complete portfolio ZIP
         if: github.event_name == 'pull_request' || inputs.project == 'all-projects'
         run: python scripts/package_portfolio.py

@@ -81,6 +81,24 @@ A multi-sheet small-business finance management workbook designed as a configura
 
 ---
 
+## 5. Professional Small Business CRM
+
+A macro-free, 12-sheet Excel CRM for managing leads, customers, contacts, deals, activities, follow-ups and sales targets.
+
+**Features**
+- Connected Leads, Customers and Contacts registers with fixed IDs and duplicate safeguards.
+- Deals and pipeline tracking with stage probabilities and weighted forecasts.
+- Activities, follow-up tasks and overdue-work monitoring.
+- Dashboard with eight KPIs, four live filters and two charts.
+- Sales targets, management reports, import staging and validation checks.
+- Excel 2019+ compatible formulas; no VBA or external workbook links.
+
+**Project files and generated workbook**
+- [Project README](projects/professional-excel-crm/README.md)
+- Run **Generate Selected Portfolio Project** and select **professional-excel-crm** or **all-projects**, then download the **professional-small-business-crm** artifact.
+- The standalone [Build Integrated CRM Workbook](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/build-crm-workbook.yml) workflow also generates and validates this workbook.
+
+---
 ## Services Demonstrated
 
 - Excel spreadsheet creation and formatting.
@@ -118,4 +136,4 @@ A multi-sheet small-business finance management workbook designed as a configura
 
 Run [Generate Selected Portfolio Project](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml) to create separate, freshly generated project artifacts. Download the matching artifact from the completed workflow run rather than relying on older workbook snapshots stored in the repository.
 
-Select **all-projects** to generate all four projects and the **complete-portfolio-zip** artifact. The combined package contains the generated deliverables, source scripts, tests, sample data and documentation.
+Select **all-projects** to generate all five projects and the **complete-portfolio-zip** artifact. The combined package contains the generated deliverables, source scripts, tests, sample data and documentation.

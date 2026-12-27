@@ -1,4 +1,4 @@
-"""Package all four generated projects and their source files into one ZIP."""
+"""Package all five generated projects and their source files into one ZIP."""
 from pathlib import Path
 import shutil
 
@@ -8,11 +8,14 @@ OUTPUT_DIR = ROOT / "output" / "complete_portfolio"
 FILES = [
     "README.md", "PORTFOLIO.md", "requirements.txt",
     ".github/workflows/generate-files.yml",
+    ".github/workflows/build-crm-workbook.yml",
+    ".github/workflows/test-crm-foundation.yml",
     "scripts/validate_portfolio.py", "scripts/recalculate_xlsx.py",
     "scripts/package_portfolio.py",
     "template/excel_template.py", "template/generate_project.py",
     "template/pdf_template.py", "template/portfolio_showcase.py",
     "template/project_config.json",
+    "template/design_system.py",
     "projects/customer-database-cleaning/README.md",
     "projects/customer-database-cleaning/generate.py",
     "projects/customer-database-cleaning/test_cleaning.py",
@@ -46,7 +49,18 @@ FILES = [
     "projects/business-finance-manager/validate_formulas.py",
     "projects/business-finance-manager/output/business_finance_manager.xlsx",
     "projects/business-finance-manager/output/business_finance_report.pdf",
-]
+ ]
+
+# Include the complete CRM source, tests, documentation and the workbook generated
+# earlier in this workflow. Dynamic discovery prevents future CRM modules from
+# silently being omitted from the combined package.
+CRM_DIR = ROOT / "projects" / "professional-excel-crm"
+CRM_FILES = sorted(
+    str(path.relative_to(ROOT))
+    for path in CRM_DIR.rglob("*")
+    if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+)
+FILES.extend(CRM_FILES)
 
 def main():
     missing = [name for name in FILES if not (ROOT / name).is_file()]

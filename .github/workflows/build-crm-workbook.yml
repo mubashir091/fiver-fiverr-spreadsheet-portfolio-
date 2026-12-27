@@ -6,8 +6,9 @@ on:
     branches:
       - main
     paths:
-      - "projects/professional-excel-crm/scripts/build_complete_crm.py"
-      - "projects/professional-excel-crm/scripts/validate_complete_crm.py"
+      - "projects/professional-excel-crm/**"
+      - "template/design_system.py"
+      - "requirements.txt"
       - ".github/workflows/build-crm-workbook.yml"
 
 permissions:
