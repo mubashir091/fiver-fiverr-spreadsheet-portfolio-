@@ -2,6 +2,13 @@
 import csv
 import math
 from pathlib import Path
+import sys
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from template.design_system import apply_workbook_theme
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -483,6 +490,17 @@ def main():
         wb.calculation.calcMode = "auto"
     except AttributeError:
         pass
+
+    apply_workbook_theme(
+        wb,
+        dashboard_sheets=["Dashboard"],
+        data_sheets=["Product Catalogue", "Inventory Tracker"],
+        guide_sheets=["Instructions"],
+        print_settings={
+            "Dashboard": {"orientation": "landscape", "fit_to_width": 1, "fit_to_height": 1},
+            "Instructions": {"orientation": "portrait", "fit_to_width": 1, "fit_to_height": 1},
+        },
+    )
 
     wb.save(OUTPUT_FILE)
     print(f"Workbook created successfully: {OUTPUT_FILE}")
