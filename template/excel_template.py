@@ -10,6 +10,7 @@ from openpyxl.styles import (
 
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
+from design_system import apply_workbook_theme, PALETTE
 
 
 # ==========================================
@@ -285,6 +286,19 @@ def create_excel_file(
         create_summary_sheet(
             writer,
             summary
+        )
+
+        # Apply the shared portfolio finish without changing data or formulas.
+        apply_workbook_theme(
+            writer.book,
+            data_sheets=["Raw Data", "Cleaned Data", "Validation Report"],
+            report_sheets=["Summary"],
+            print_settings={
+                "Raw Data": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Cleaned Data": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Validation Report": {"orientation": "landscape", "repeat_rows": "1:1"},
+                "Summary": {"orientation": "portrait", "repeat_rows": "1:2", "fit_to_height": 1},
+            },
         )
 
         # Set active sheet
