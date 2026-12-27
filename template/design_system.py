@@ -388,6 +388,14 @@ def apply_workbook_theme(wb, dashboard_sheets=(), data_sheets=(),
             table.tableStyleInfo = TableStyleInfo(
                 name=TABLE_STYLE, showFirstColumn=False, showLastColumn=False,
                 showRowStripes=True, showColumnStripes=False)
+        # Keep chart styling consistent across every workbook using this system.
+        for chart in getattr(ws, "_charts", []):
+            style_chart(
+                chart,
+                width=getattr(chart, "width", 18) or 18,
+                height=getattr(chart, "height", 9) or 9,
+                legend_position=getattr(getattr(chart, "legend", None), "position", "b") or "b",
+            )
         ws.sheet_properties.pageSetUpPr.fitToPage = True
         ws.page_setup.fitToWidth = 1
         ws.page_setup.fitToHeight = 0
