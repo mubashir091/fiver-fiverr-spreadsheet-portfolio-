@@ -41,9 +41,10 @@ The workflow:
 3. Generates the selected workbook and reports.
 4. Checks that expected files exist and can be opened.
 5. Checks expected workbook sheets and embedded charts.
-6. Runs the detailed Business Finance Manager validator when that project is selected.\n7. Runs the CRM unit suite, builds the integrated workbook and validates its structure and formulas when CRM is selected.
-7. Uploads each project's deliverables as a separate artifact.
-8. When all projects are generated, creates and uploads one combined complete-portfolio ZIP.
+6. Runs the detailed Business Finance Manager validator when that project is selected.
+7. Runs the CRM unit suite, builds the integrated workbook and validates its structure and formulas when CRM is selected.
+8. Uploads each project's deliverables as a separate artifact.
+9. When all projects are generated, creates and uploads one combined complete-portfolio ZIP.
 
 Pull requests run the full five-project generation and validation workflow automatically, including the CRM unit suite and integrated workbook build.
 
