@@ -8,7 +8,7 @@ An Excel-first, macro-free CRM workbook for small businesses. The integrated wor
 - **scripts/validate_complete_crm.py** checks structure, tables, fixed-ID safeguards, formulas, sample KPIs, LibreOffice recalculation and edge cases.
 - **output/Professional_Small_Business_CRM.xlsx** is the generated workbook. The dedicated GitHub Actions build publishes one artifact named **professional-small-business-crm**.
 
-The dedicated **Build Integrated CRM Workbook** workflow builds, validates and uploads the single workbook. The **Test CRM Foundation** workflow runs compilation, integrated workbook validation and the focused Python unit tests; it no longer generates a large set of separate review workbooks.
+The dedicated **Build Integrated CRM Workbook** workflow builds, validates and uploads the single workbook. The **Test CRM Foundation** workflow runs the CRM unit tests and the workbook review-generation and LibreOffice checks.
 
 For a local build, install Python's openpyxl package and LibreOffice Calc, then run:
 
@@ -80,4 +80,4 @@ Final release verification (27 December 2026): the checked workbook contains 12 
 
 The user also completed manual Excel checks: all four Dashboard filters and combined filters; Reports and Sales Targets calculations; Import & Validation staging formulas; duplicate-email prevention within Leads, Customers and Contacts; and the intended allowance for the same email in Leads and Customers when a lead is converted. Saving, closing and reopening the workbook preserved dropdowns and validations without a workbook-repair warning. WPS has not been separately verified.
 
-All sample names, emails and business figures are fictional. Do not put confidential client information in a public repository. Do not put confidential client information in a public repository.
+All sample names, emails and business figures are fictional. Do not put confidential client information in a public repository.
