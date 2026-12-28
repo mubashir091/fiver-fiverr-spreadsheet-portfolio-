@@ -1,5 +1,6 @@
 from pathlib import Path
 from datetime import date, datetime
+import sys
 from xml.sax.saxutils import escape
 from collections import defaultdict
 from openpyxl import Workbook, load_workbook
@@ -19,6 +20,12 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table as PD
 from finance_logic import summarize_inventory_cogs
 
 BASE = Path(__file__).resolve().parent
+REPO_ROOT = BASE.parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from template.design_system import apply_workbook_theme
+
 OUT = BASE / "output"
 OUT.mkdir(parents=True, exist_ok=True)
 XLSX = OUT / "business_finance_manager.xlsx"
@@ -500,6 +507,21 @@ for sh in wb.worksheets:
             if c.value is not None and c.alignment == Alignment():
                 c.alignment=Alignment(vertical="center")
     sh.sheet_view.zoomScale=85
+apply_workbook_theme(
+    wb,
+    dashboard_sheets=["Dashboard"],
+    data_sheets=[
+        "Chart of Accounts", "Journal", "Receivables", "Payables",
+        "Bank Statement", "Payroll", "Tax", "Inventory", "Transactions",
+        "Monthly Budget",
+    ],
+    report_sheets=["Profit & Loss", "Cash Flow"],
+    guide_sheets=["Settings", "Instructions"],
+    print_settings={
+        "Dashboard": {"orientation": "landscape", "repeat_rows": "1:4", "fit_to_width": 1, "fit_to_height": 1},
+        "Instructions": {"orientation": "portrait", "fit_to_width": 1, "fit_to_height": 1},
+    },
+)
 wb.calculation=CalcProperties(calcMode="auto",fullCalcOnLoad=True,forceFullCalc=True)
 wb.save(XLSX)
 

@@ -2,6 +2,13 @@
 import csv
 from pathlib import Path
 from datetime import datetime, date
+import sys
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from template.design_system import apply_workbook_theme
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Border, Side, Alignment
@@ -1210,6 +1217,20 @@ except AttributeError:
 # =========================================================
 # SAVE WORKBOOK
 # =========================================================
+
+apply_workbook_theme(
+    wb,
+    dashboard_sheets=["Dashboard"],
+    data_sheets=[
+        "Sales Data", "Product Analysis", "Monthly Trends",
+        "Region Analysis", "Representative Analysis", "Lists", "Chart Data",
+    ],
+    guide_sheets=["Instructions"],
+    print_settings={
+        "Dashboard": {"orientation": "landscape", "repeat_rows": "1:6", "fit_to_width": 1, "fit_to_height": 1},
+        "Instructions": {"orientation": "portrait", "fit_to_width": 1, "fit_to_height": 1},
+    },
+)
 
 wb.save(OUTPUT_FILE)
 
