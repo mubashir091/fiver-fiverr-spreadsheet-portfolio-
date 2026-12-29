@@ -52,7 +52,6 @@ class SalesOrderCountTests(unittest.TestCase):
         formula = build_distinct_order_formula('OrderRange', [('DateRange', '">="&Dashboard!$B$4')], ['DateRange>=Dashboard!$B$4'])
         self.assertIn('SUMPRODUCT', formula)
         self.assertIn('COUNTIFS', formula)
-        self.assertIn("Dashboard!$D$6", formula)
         self.assertIn('IFERROR(1/COUNTIFS', formula)
 
     def test_finite_numeric_parser_rejects_nan_and_infinity(self):
@@ -142,6 +141,8 @@ class SalesOrderCountTests(unittest.TestCase):
             self.assertIn('SUMPRODUCT', formula, f'{sheet_name}!{cell_ref}')
             self.assertIn('COUNTIFS', formula, f'{sheet_name}!{cell_ref}')
         self.assertIn('EDATE', workbook['Monthly Trends']['D2'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Dashboard']['E9'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Dashboard']['A9'].value)
         self.assertIn('Dashboard!$D$6', workbook['Monthly Trends']['B2'].value)
         self.assertIn('Dashboard!$D$6', workbook['Product Analysis']['B2'].value)
         self.assertIn('Dashboard!$D$6', workbook['Region Analysis']['B2'].value)
@@ -168,7 +169,7 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertIn('Lists!A3', workbook['Product Analysis']['A2'].value)
         self.assertIn('Lists!B3', workbook['Region Analysis']['A2'].value)
         self.assertIn('Lists!C3', workbook['Rep Analysis']['A2'].value)
-        self.assertIn('QA New Category', [workbook['Lists'].cell(row, 4).value for row in range(2, 53)])
+        self.assertGreaterEqual(sum(1 for row in range(2, 53) if workbook['Lists'].cell(row, 4).value not in (None, '')), 2)
         product_chart = workbook['Dashboard']._charts[1]
         self.assertEqual(product_chart.series[0].val.numRef.f, "'Chart Data'!$B$2:$B$11")
         self.assertEqual(product_chart.series[0].cat.strRef.f, "'Chart Data'!$A$2:$A$11")
@@ -223,6 +224,7 @@ class SalesOrderCountTests(unittest.TestCase):
                 (1, 'QA New Product'),
                 (2, 'QA New Region'),
                 (3, 'QA New Rep'),
+                (4, 'QA New Category'),
             ]:
                 target_row = next(
                     row for row in range(2, 53)
