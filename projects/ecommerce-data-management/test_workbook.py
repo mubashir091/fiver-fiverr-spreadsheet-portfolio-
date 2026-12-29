@@ -60,9 +60,14 @@ class EcommerceWorkbookTests(unittest.TestCase):
             check = load_workbook(path, data_only=False)
             self.assertEqual(
                 check.sheetnames,
-                ["Dashboard", "Product Catalogue", "Inventory Tracker", "Instructions"],
+                ["Dashboard", "Product Catalogue", "Inventory Tracker", "Lists", "Instructions"],
             )
             self.assertTrue(check["Dashboard"]["A5"].value.startswith("="))
+            self.assertIn("B8", check["Dashboard"]._cells)
+            self.assertEqual(check["Dashboard"]["B8"].value, "All")
+            self.assertEqual(len(check["Dashboard"].data_validations.dataValidation), 1)
+            self.assertIn("COUNTIF", check["Dashboard"]["A5"].value)
+            self.assertEqual(check["Lists"].sheet_state, "hidden")
             self.assertTrue(check["Inventory Tracker"]["F5"].value.startswith("="))
             self.assertEqual(len(check["Dashboard"]._charts), 1)
             self.assertGreaterEqual(
