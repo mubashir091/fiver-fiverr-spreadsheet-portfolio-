@@ -1146,7 +1146,7 @@ instructions = [
     ],
     [
         "New Categories",
-        "Add products, regions or sales representatives in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
+        "Add products, regions, sales representatives or categories in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
     ],
     [
         "Important",
