@@ -52,6 +52,7 @@ class SalesOrderCountTests(unittest.TestCase):
         formula = build_distinct_order_formula('OrderRange', [('DateRange', '">="&Dashboard!$B$4')], ['DateRange>=Dashboard!$B$4'])
         self.assertIn('SUMPRODUCT', formula)
         self.assertIn('COUNTIFS', formula)
+        self.assertIn("Dashboard!$D$6", formula)
         self.assertIn('IFERROR(1/COUNTIFS', formula)
 
     def test_finite_numeric_parser_rejects_nan_and_infinity(self):
@@ -141,6 +142,10 @@ class SalesOrderCountTests(unittest.TestCase):
             self.assertIn('SUMPRODUCT', formula, f'{sheet_name}!{cell_ref}')
             self.assertIn('COUNTIFS', formula, f'{sheet_name}!{cell_ref}')
         self.assertIn('EDATE', workbook['Monthly Trends']['D2'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Monthly Trends']['B2'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Product Analysis']['B2'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Region Analysis']['B2'].value)
+        self.assertIn('Dashboard!$D$6', workbook['Rep Analysis']['B2'].value)
         workbook.close()
 
 
@@ -152,12 +157,18 @@ class SalesOrderCountTests(unittest.TestCase):
         self.assertEqual(data['L2001'].value, '=IF(COUNTA(A2001:J2001)=0,"",H2001*J2001)')
         self.assertEqual(data.tables['SalesTable'].ref, 'A1:O2001')
         self.assertEqual(workbook['Lists'].sheet_state, 'visible')
+        self.assertEqual(workbook['Lists'].max_column, 4)
+        self.assertEqual(workbook['Lists']['D2'].value, 'All')
+        self.assertIn('CategoryList', workbook.defined_names)
+        category_validations = [dv for dv in workbook['Dashboard'].data_validations.dataValidation if 'D6' in str(dv.sqref)]
+        self.assertEqual(len(category_validations), 1)
         self.assertEqual(workbook['Product Analysis'].max_row, 51)
         self.assertEqual(workbook['Region Analysis'].max_row, 51)
         self.assertEqual(workbook['Rep Analysis'].max_row, 51)
         self.assertIn('Lists!A3', workbook['Product Analysis']['A2'].value)
         self.assertIn('Lists!B3', workbook['Region Analysis']['A2'].value)
         self.assertIn('Lists!C3', workbook['Rep Analysis']['A2'].value)
+        self.assertIn('QA New Category', [workbook['Lists'].cell(row, 4).value for row in range(2, 53)])
         product_chart = workbook['Dashboard']._charts[1]
         self.assertEqual(product_chart.series[0].val.numRef.f, "'Chart Data'!$B$2:$B$11")
         self.assertEqual(product_chart.series[0].cat.strRef.f, "'Chart Data'!$A$2:$A$11")
@@ -218,6 +229,7 @@ class SalesOrderCountTests(unittest.TestCase):
                     if lists.cell(row, column).value in (None, '')
                 )
                 lists.cell(target_row, column).value = category
+            workbook['Dashboard']['D6'] = 'QA New Category'
             workbook.save(test_file)
             workbook.close()
 
@@ -236,10 +248,11 @@ class SalesOrderCountTests(unittest.TestCase):
 
             result = load_workbook(test_file, data_only=True, read_only=True)
             dashboard = result['Dashboard']
-            self.assertAlmostEqual(dashboard['A9'].value, baseline['A9'] + 200)
-            self.assertAlmostEqual(dashboard['C9'].value, baseline['C9'] + 120)
-            self.assertEqual(dashboard['E9'].value, baseline['E9'] + 1)
-            self.assertAlmostEqual(dashboard['G9'].value, baseline['G9'] + 2)
+            self.assertEqual(dashboard['D6'].value, 'QA New Category')
+            self.assertAlmostEqual(dashboard['A9'].value, 200)
+            self.assertAlmostEqual(dashboard['C9'].value, 120)
+            self.assertEqual(dashboard['E9'].value, 1)
+            self.assertAlmostEqual(dashboard['G9'].value, 2)
 
             for sheet_name, category, expected in [
                 ('Product Analysis', 'QA New Product', [200, 120, 2, 1]),
