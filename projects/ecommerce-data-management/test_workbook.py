@@ -64,7 +64,7 @@ class EcommerceWorkbookTests(unittest.TestCase):
                 ["Dashboard", "Product Catalogue", "Inventory Tracker", "Lists", "Instructions"],
             )
             self.assertTrue(check["Dashboard"]["A5"].value.startswith("="))
-            self.assertIn("B8", check["Dashboard"]._cells)
+            self.assertEqual(check["Dashboard"]["B8"].value, "All")
             self.assertEqual(check["Dashboard"]["B8"].value, "All")
             self.assertEqual(len(check["Dashboard"].data_validations.dataValidation), 1)
             self.assertIn("COUNTIF", check["Dashboard"]["A5"].value)
