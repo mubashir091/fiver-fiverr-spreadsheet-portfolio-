@@ -360,7 +360,7 @@ def build_dashboard(wb, products, last_row):
     )
     add_kpi_card(
         ws, "E4:F4", "E5:F6", "Products to Reorder",
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")',
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"REORDER",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})',
         "B45309"
     )
     add_kpi_card(
@@ -391,7 +391,7 @@ def build_dashboard(wb, products, last_row):
         ws.cell(row, 1, category)
         ws.cell(
             row, 2,
-            f'=COUNTIF(\'Product Catalogue\'!C5:C{last_row},A{row})'
+            f'=COUNTIFS(\'Product Catalogue\'!$C$5:$C${last_row},A{row},\'Product Catalogue\'!$C$5:$C${last_row},{category_criterion})'
         )
         ws.cell(row, 3, f'=IFERROR(B{row}/$A$5,0)')
         ws.cell(row, 3).number_format = '0.0%'
@@ -412,11 +412,11 @@ def build_dashboard(wb, products, last_row):
 
     ws["E11"] = "Needs Reorder"
     ws["F11"] = (
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")'
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"REORDER",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})'
     )
     ws["E12"] = "In Stock"
     ws["F12"] = (
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"IN STOCK")'
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"IN STOCK",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})'
     )
 
     ws["E11"].fill = fill(RED)
