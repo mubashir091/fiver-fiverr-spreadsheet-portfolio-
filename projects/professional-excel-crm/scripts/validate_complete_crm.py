@@ -222,8 +222,10 @@ def main():
         assert abs(edge_values["Dashboard"]["D12"].value-27075)<0.01
         assert edge_values["Reports"]["B5"].value==5
         assert edge_values["Reports"]["B20"].value==5
-        assert edge_values["Reports"]["B21"].value==3
-        assert edge_values["Dashboard"]["J12"].value==3
+        # Two additional dated, nonblank open tasks (To Do and Deferred) are overdue.
+        # The blank-status task is intentionally excluded, so both all-owner totals rise by two.
+        assert edge_values["Reports"]["B21"].value==4, "Reports must count both added overdue open tasks"
+        assert edge_values["Dashboard"]["J12"].value==4, "Dashboard must count both added overdue open tasks"
         assert abs(edge_values["Reports"]["B22"].value-(1/7))<0.0001
         edge_values.close()
 
