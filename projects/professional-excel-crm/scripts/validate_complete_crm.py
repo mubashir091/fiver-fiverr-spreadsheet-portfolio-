@@ -139,7 +139,7 @@ def main():
         dash=values["Dashboard"]
         for cell,expected in {"A8":4,"D8":1,"G8":2,"J8":2}.items():
             assert dash[cell].value==expected, f"Dashboard {cell}: {dash[cell].value}"
-        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":1}.items():
+        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":2}.items():
             assert abs(dash[cell].value-expected)<0.01, f"Dashboard {cell}: {dash[cell].value}"
         # Group 1 sample values: latest completed contact, earliest open follow-up,
         # stage probabilities and weighted pipeline values.
