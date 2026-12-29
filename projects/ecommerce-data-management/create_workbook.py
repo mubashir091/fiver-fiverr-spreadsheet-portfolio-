@@ -365,7 +365,7 @@ def build_dashboard(wb, products, last_row):
     )
     add_kpi_card(
         ws, "G4:H4", "G5:H6", "Inventory Value",
-        f"=SUMPRODUCT(({category_range}={category_criterion})*{price_range}*{stock_range})",
+        f'=IF($B$8="All",SUMPRODUCT({price_range},{stock_range}),SUMPRODUCT(({category_range}=$B$8)*{price_range}*{stock_range}))',
         NAVY, '$#,##0.00'
     )
 
@@ -467,7 +467,7 @@ def build_instructions(wb):
         ("02 | Inventory Tracker",
          "This sheet automatically displays product details, stock status and suggested order quantities using formulas. Avoid overwriting formula cells."),
         ("03 | Dashboard",
-         "The dashboard summarizes the product count, total units, products needing reorder and estimated inventory value. It also shows category and stock health summaries."),
+         "Use the Category Filter to view one category or choose All to reset. Dashboard KPIs, stock health and category summaries update to match the selected category."),
         ("04 | Reorder Status",
          "A product is marked REORDER when its stock quantity is equal to or below its reorder level. Otherwise, it is marked IN STOCK."),
         ("05 | Suggested Order",
