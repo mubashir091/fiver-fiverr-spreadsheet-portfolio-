@@ -49,6 +49,7 @@ class EcommerceWorkbookTests(unittest.TestCase):
         workbook = Workbook()
         last_row = generator.build_catalogue(workbook, products)
         generator.build_inventory(workbook, last_row)
+        generator.build_filter_lists(workbook, products)
         generator.build_dashboard(workbook, products, last_row)
         generator.build_instructions(workbook)
 
