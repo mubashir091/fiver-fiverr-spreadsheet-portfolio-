@@ -139,7 +139,7 @@ def main():
         dash=values["Dashboard"]
         for cell,expected in {"A8":4,"D8":1,"G8":2,"J8":2}.items():
             assert dash[cell].value==expected, f"Dashboard {cell}: {dash[cell].value}"
-        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":1}.items():
+        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":2}.items():
             assert abs(dash[cell].value-expected)<0.01, f"Dashboard {cell}: {dash[cell].value}"
         # Group 1 sample values: latest completed contact, earliest open follow-up,
         # stage probabilities and weighted pipeline values.
@@ -222,8 +222,10 @@ def main():
         assert abs(edge_values["Dashboard"]["D12"].value-27075)<0.01
         assert edge_values["Reports"]["B5"].value==5
         assert edge_values["Reports"]["B20"].value==5
-        assert edge_values["Reports"]["B21"].value==3
-        assert edge_values["Dashboard"]["J12"].value==3
+        # Two additional dated, nonblank open tasks (To Do and Deferred) are overdue.
+        # The blank-status task is intentionally excluded, so both all-owner totals rise by two.
+        assert edge_values["Reports"]["B21"].value==4, "Reports must count both added overdue open tasks"
+        assert edge_values["Dashboard"]["J12"].value==4, "Dashboard must count both added overdue open tasks"
         assert abs(edge_values["Reports"]["B22"].value-(1/7))<0.0001
         edge_values.close()
 

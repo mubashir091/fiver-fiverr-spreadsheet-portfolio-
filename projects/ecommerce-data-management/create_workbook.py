@@ -17,6 +17,7 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.utils import get_column_letter
+from openpyxl.workbook.defined_name import DefinedName
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -302,6 +303,21 @@ def add_kpi_card(ws, label_range, value_range, label, formula,
             cell.fill = fill(PALE_BLUE)
 
 
+def build_filter_lists(wb, products):
+    ws = wb.create_sheet("Lists")
+    ws["A1"] = "Category"
+    ws["A2"] = "All"
+    categories = sorted({p["Category"] for p in products})
+    for row, category in enumerate(categories, start=3):
+        ws.cell(row, 1, category)
+    end_row = max(2, len(categories) + 2)
+    wb.defined_names.add(DefinedName(
+        "CategoryFilterList",
+        attr_text=f"'Lists'!$A$2:$A${end_row}"
+    ))
+    ws.sheet_state = "hidden"
+
+
 def build_dashboard(wb, products, last_row):
     ws = wb.create_sheet("Dashboard", 0)
     inventory_last = last_row
@@ -316,22 +332,40 @@ def build_dashboard(wb, products, last_row):
     for col in range(1, 9):
         ws.column_dimensions[get_column_letter(col)].width = 16
 
+    # Select a category or reset the dashboard to All.
+    ws["A8"] = "Category Filter"
+    ws["B8"] = "All"
+    ws["A8"].font = Font(bold=True, color=NAVY)
+    ws["B8"].fill = fill(PALE_BLUE)
+    ws["B8"].font = Font(bold=True, color=NAVY)
+    validation = DataValidation(type="list", formula1="=CategoryFilterList", allow_blank=False)
+    validation.error = "Choose a category from the dropdown."
+    validation.showErrorMessage = True
+    ws.add_data_validation(validation)
+    validation.add(ws["B8"])
+
+    category_range = f"'Product Catalogue'!$C$5:$C${last_row}"
+    product_range = f"'Product Catalogue'!$A$5:$A${last_row}"
+    stock_range = f"'Product Catalogue'!$E$5:$E${last_row}"
+    price_range = f"'Product Catalogue'!$D$5:$D${last_row}"
+    category_criterion = 'IF($B$8="All","*",$B$8)'
+
     add_kpi_card(
         ws, "A4:B4", "A5:B6", "Total Products",
-        f"=COUNTA('Product Catalogue'!A5:A{last_row})", BLUE
+        f'=COUNTIF({category_range},{category_criterion})', BLUE
     )
     add_kpi_card(
         ws, "C4:D4", "C5:D6", "Units in Stock",
-        f"=SUM('Product Catalogue'!E5:E{last_row})", TEAL
+        f'=SUMIF({category_range},{category_criterion},{stock_range})', TEAL
     )
     add_kpi_card(
         ws, "E4:F4", "E5:F6", "Products to Reorder",
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")',
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"REORDER",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})',
         "B45309"
     )
     add_kpi_card(
         ws, "G4:H4", "G5:H6", "Inventory Value",
-        f"=SUMPRODUCT('Product Catalogue'!D5:D{last_row},'Product Catalogue'!E5:E{last_row})",
+        f'=IF($B$8="All",SUMPRODUCT({price_range},{stock_range}),SUMPRODUCT(({category_range}=$B$8)*{price_range}*{stock_range}))',
         NAVY, '$#,##0.00'
     )
 
@@ -357,7 +391,7 @@ def build_dashboard(wb, products, last_row):
         ws.cell(row, 1, category)
         ws.cell(
             row, 2,
-            f'=COUNTIF(\'Product Catalogue\'!C5:C{last_row},A{row})'
+            f'=COUNTIFS(\'Product Catalogue\'!$C$5:$C${last_row},A{row},\'Product Catalogue\'!$C$5:$C${last_row},{category_criterion})'
         )
         ws.cell(row, 3, f'=IFERROR(B{row}/$A$5,0)')
         ws.cell(row, 3).number_format = '0.0%'
@@ -378,11 +412,11 @@ def build_dashboard(wb, products, last_row):
 
     ws["E11"] = "Needs Reorder"
     ws["F11"] = (
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"REORDER")'
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"REORDER",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})'
     )
     ws["E12"] = "In Stock"
     ws["F12"] = (
-        f'=COUNTIF(\'Inventory Tracker\'!F5:F{inventory_last},"IN STOCK")'
+        f'=COUNTIFS(\'Inventory Tracker\'!$F$5:$F${inventory_last},"IN STOCK",\'Inventory Tracker\'!$C$5:$C${inventory_last},{category_criterion})'
     )
 
     ws["E11"].fill = fill(RED)
@@ -433,7 +467,7 @@ def build_instructions(wb):
         ("02 | Inventory Tracker",
          "This sheet automatically displays product details, stock status and suggested order quantities using formulas. Avoid overwriting formula cells."),
         ("03 | Dashboard",
-         "The dashboard summarizes the product count, total units, products needing reorder and estimated inventory value. It also shows category and stock health summaries."),
+         "Use the Category Filter to view one category or choose All to reset. Dashboard KPIs, stock health and category summaries update to match the selected category."),
         ("04 | Reorder Status",
          "A product is marked REORDER when its stock quantity is equal to or below its reorder level. Otherwise, it is marked IN STOCK."),
         ("05 | Suggested Order",
@@ -480,6 +514,7 @@ def main():
     wb = Workbook()
     last_row = build_catalogue(wb, products)
     build_inventory(wb, last_row)
+    build_filter_lists(wb, products)
     build_dashboard(wb, products, last_row)
     build_instructions(wb)
 

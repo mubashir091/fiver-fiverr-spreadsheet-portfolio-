@@ -49,6 +49,7 @@ class EcommerceWorkbookTests(unittest.TestCase):
         workbook = Workbook()
         last_row = generator.build_catalogue(workbook, products)
         generator.build_inventory(workbook, last_row)
+        generator.build_filter_lists(workbook, products)
         generator.build_dashboard(workbook, products, last_row)
         generator.build_instructions(workbook)
 
@@ -60,9 +61,14 @@ class EcommerceWorkbookTests(unittest.TestCase):
             check = load_workbook(path, data_only=False)
             self.assertEqual(
                 check.sheetnames,
-                ["Dashboard", "Product Catalogue", "Inventory Tracker", "Instructions"],
+                ["Dashboard", "Product Catalogue", "Inventory Tracker", "Lists", "Instructions"],
             )
             self.assertTrue(check["Dashboard"]["A5"].value.startswith("="))
+            self.assertEqual(check["Dashboard"]["B8"].value, "All")
+            self.assertEqual(check["Dashboard"]["B8"].value, "All")
+            self.assertEqual(len(check["Dashboard"].data_validations.dataValidation), 1)
+            self.assertIn("COUNTIF", check["Dashboard"]["A5"].value)
+            self.assertEqual(check["Lists"].sheet_state, "hidden")
             self.assertTrue(check["Inventory Tracker"]["F5"].value.startswith("="))
             self.assertEqual(len(check["Dashboard"]._charts), 1)
             self.assertGreaterEqual(
