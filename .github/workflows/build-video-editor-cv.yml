@@ -1,0 +1,45 @@
+name: Build Video Editor CV
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "cv/generate_video_editor_cv.py"
+      - ".github/workflows/build-video-editor-cv.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install PDF dependency
+        run: python -m pip install reportlab
+
+      - name: Generate Video Editor CV
+        run: python cv/generate_video_editor_cv.py
+
+      - name: Verify generated PDF
+        run: |
+          test -s cv/Mubashir_Azeem_Video_Editor_CV.pdf
+          python -c "from pathlib import Path; p=Path('cv/Mubashir_Azeem_Video_Editor_CV.pdf'); assert p.read_bytes().startswith(b'%PDF-'); print(f'PDF verified: {p.stat().st_size} bytes')"
+
+      - name: Upload PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: mubashir-azeem-video-editor-cv
+          path: cv/Mubashir_Azeem_Video_Editor_CV.pdf
+          if-no-files-found: error
+          retention-days: 30
