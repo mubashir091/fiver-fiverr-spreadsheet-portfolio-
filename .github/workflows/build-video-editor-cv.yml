@@ -31,6 +31,11 @@ jobs:
       - name: Generate Video Editor CV
         run: python cv/generate_video_editor_cv.py
 
+      - name: Verify generated PDF
+        run: |
+          test -s cv/Mubashir_Azeem_Video_Editor_CV.pdf
+          python -c "from pathlib import Path; p=Path('cv/Mubashir_Azeem_Video_Editor_CV.pdf'); assert p.read_bytes().startswith(b'%PDF-'); print(f'PDF verified: {p.stat().st_size} bytes')"
+
       - name: Upload PDF
         uses: actions/upload-artifact@v7
         with:
