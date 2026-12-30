@@ -221,6 +221,10 @@ representatives = sorted({
     item["Sales_Rep"] for item in sales
 })
 
+categories = sorted({
+    item["Category"] for item in sales
+})
+
 min_date = min(
     item["Order_Date"] for item in sales
 )
@@ -344,7 +348,8 @@ setup_sheet(lists_ws)
 lists_ws.append([
     "Products",
     "Regions",
-    "Sales Representatives"
+    "Sales Representatives",
+    "Categories"
 ])
 
 for cell in lists_ws[1]:
@@ -353,6 +358,7 @@ for cell in lists_ws[1]:
 product_values = ["All"] + products + [""] * (MAX_DIMENSION_ITEMS - len(products))
 region_values = ["All"] + regions + [""] * (MAX_DIMENSION_ITEMS - len(regions))
 rep_values = ["All"] + representatives + [""] * (MAX_DIMENSION_ITEMS - len(representatives))
+category_values = ["All"] + categories + [""] * (MAX_DIMENSION_ITEMS - len(categories))
 
 for row, value in enumerate(product_values, start=2):
     lists_ws.cell(row, 1, value)
@@ -362,6 +368,9 @@ for row, value in enumerate(region_values, start=2):
 
 for row, value in enumerate(rep_values, start=2):
     lists_ws.cell(row, 3, value)
+
+for row, value in enumerate(category_values, start=2):
+    lists_ws.cell(row, 4, value)
 
 
 # Named ranges allow dropdowns to use another worksheet safely.
@@ -387,8 +396,15 @@ wb.defined_names.add(
     )
 )
 
+wb.defined_names.add(
+    DefinedName(
+        "CategoryList",
+        attr_text=f"'Lists'!$D$2:$D${MAX_DIMENSION_ITEMS + 2}"
+    )
+)
+
 lists_ws.sheet_state = "visible"
-for column in ["A", "B", "C"]:
+for column in ["A", "B", "C", "D"]:
     lists_ws.column_dimensions[column].width = 28
 
 
@@ -429,7 +445,8 @@ filter_labels = {
     "C4": "End Date",
     "E4": "Product",
     "G4": "Region",
-    "A6": "Sales Representative"
+    "A6": "Sales Representative",
+    "C6": "Category"
 }
 
 for cell_ref, label in filter_labels.items():
@@ -448,9 +465,10 @@ dashboard["D4"] = max_date
 dashboard["F4"] = "All"
 dashboard["H4"] = "All"
 dashboard["B6"] = "All"
+dashboard["D6"] = "All"
 
 
-for cell_ref in ["B4", "D4", "F4", "H4", "B6"]:
+for cell_ref in ["B4", "D4", "F4", "H4", "B6", "D6"]:
 
     cell = dashboard[cell_ref]
 
@@ -515,6 +533,7 @@ def add_dropdown(cell_ref, range_name):
 add_dropdown("F4", "ProductList")
 add_dropdown("H4", "RegionList")
 add_dropdown("B6", "RepList")
+add_dropdown("D6", "CategoryList")
 
 
 # =========================================================
@@ -528,6 +547,7 @@ order_range = f"'Sales Data'!$A$2:$A${end_row}"
 product_range = f"'Sales Data'!$D$2:$D${end_row}"
 region_range = f"'Sales Data'!$F$2:$F${end_row}"
 rep_range = f"'Sales Data'!$G$2:$G${end_row}"
+category_range = f"'Sales Data'!$E$2:$E${end_row}"
 
 
 def distinct_order_formula(extra_pairs=(), extra_conditions=()):
@@ -537,6 +557,7 @@ def distinct_order_formula(extra_pairs=(), extra_conditions=()):
         (product_range, 'IF(Dashboard!$F$4="All","*",Dashboard!$F$4)'),
         (region_range, 'IF(Dashboard!$H$4="All","*",Dashboard!$H$4)'),
         (rep_range, 'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)'),
+        (category_range, 'IF(Dashboard!$D$6="All","*",Dashboard!$D$6)'),
     ]
     match_conditions = [
         f"{date_range}>=Dashboard!$B$4",
@@ -544,6 +565,7 @@ def distinct_order_formula(extra_pairs=(), extra_conditions=()):
         f'((Dashboard!$F$4="All")+({product_range}=Dashboard!$F$4)>0)',
         f'((Dashboard!$H$4="All")+({region_range}=Dashboard!$H$4)>0)',
         f'((Dashboard!$B$6="All")+({rep_range}=Dashboard!$B$6)>0)',
+        f'((Dashboard!$D$6="All")+({category_range}=Dashboard!$D$6)>0)',
         f'{order_range}<>""',
     ]
     criteria_pairs.extend(extra_pairs)
@@ -559,7 +581,8 @@ profit_range = f"'Sales Data'!$M$2:$M${end_row}"
 def filter_criteria(
     product_filter="Dashboard!$F$4",
     region_filter="Dashboard!$H$4",
-    rep_filter="Dashboard!$B$6"
+    rep_filter="Dashboard!$B$6",
+    category_filter="Dashboard!$D$6"
 ):
 
     return [
@@ -573,7 +596,10 @@ def filter_criteria(
         f'IF({region_filter}="All","*",{region_filter})',
 
         f'{rep_range},'
-        f'IF({rep_filter}="All","*",{rep_filter})'
+        f'IF({rep_filter}="All","*",{rep_filter})',
+
+        f'{category_range},'
+        f'IF({category_filter}="All","*",{category_filter})'
     ]
 
 
@@ -743,7 +769,10 @@ for row, month_date in enumerate(months, start=2):
         f'IF(Dashboard!$H$4="All","*",Dashboard!$H$4)',
 
         f'{rep_range},'
-        f'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)'
+        f'IF(Dashboard!$B$6="All","*",Dashboard!$B$6)',
+
+        f'{category_range},'
+        f'IF(Dashboard!$D$6="All","*",Dashboard!$D$6)'
     ]
 
     args = ",".join(monthly_criteria)
@@ -1135,6 +1164,7 @@ instructions = [
     ["Product", "Choose a product or All."],
     ["Region", "Choose a region or All."],
     ["Sales Representative", "Choose a representative or All."],
+    ["Category", "Choose a sales category or All."],
     ["KPIs", "Revenue, profit, orders, units, margin and average order value."],
     ["Charts", "Monthly revenue/profit and the top 10 products by revenue."],
     ["Chart Data", "Visible automatic chart-source sheet. Do not edit its formulas; it is kept visible for better mobile-app compatibility."],
@@ -1146,7 +1176,7 @@ instructions = [
     ],
     [
         "New Categories",
-        "Add products, regions or sales representatives in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
+        "Add products, regions, sales representatives or categories in the next blank row of the matching column on the visible Lists sheet. The dashboard dropdowns and analysis support up to 50 values per dimension.",
     ],
     [
         "Important",

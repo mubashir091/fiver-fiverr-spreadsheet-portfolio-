@@ -4,11 +4,11 @@ A set of Excel sales reporting workbooks (V1 and V2) for analysing revenue, prof
 
 ## Project Overview
 
-This project transforms sales records into organized analysis sheets, management KPIs and charts. V1 provides a static sample report; V2 adds formula-driven dashboard filters, prepared input capacity and a compact top 10 product chart.
+This project transforms sales records into organized analysis sheets, management KPIs and charts. V1 provides a static sample report; V2 adds formula-driven dashboard filters for date, product, region, sales representative and category, prepared input capacity and a compact top 10 product chart.
 
 ## V2 Workbook Sheets
 
-1. **Dashboard** – KPIs, monthly revenue/profit chart, Top 10 products-by-revenue chart, and date/product/region/representative filters.
+1. **Dashboard** – KPIs, monthly revenue/profit chart, Top 10 products-by-revenue chart, and date/product/region/representative/category filters.
 2. **Sales Data** – Original records plus calculated revenue, total cost, profit, profit margin and month.
 3. **Monthly Trends** – Monthly revenue, profit, distinct orders and units.
 4. **Product Analysis** – Revenue, profit, units and distinct orders by product.
@@ -25,7 +25,7 @@ V1 is a separate earlier workbook and has its own sheet layout.
 - Revenue, cost, profit and profit-margin calculations.
 - Average order value and top-product KPI.
 - Monthly trend analysis and product/region/representative summaries.
-- Dashboard filters for date, product, region and sales representative.
+- Dashboard filters for date, product, region, sales representative and category, each with an All reset option.
 - Two dashboard charts: monthly revenue/profit and the top 10 products by revenue.
 - Distinct-order counting that handles multiple line items belonging to one order.
 - Structured Sales Data table and formula columns prepared for up to 2,000 data rows.
@@ -50,7 +50,7 @@ V2 uses formula-driven distinct-order calculations, so dashboard KPIs and analys
 
 ## How to Use V2
 
-1. Open the **Dashboard** sheet and select the date range and optional filters.
+1. Open the **Dashboard** sheet and select the date range and optional product, region, sales-representative or category filters. Choose **All** to reset any dropdown.
 2. Review the KPI cards, monthly trend and top 10 product chart.
 3. Review the analysis sheets for detailed breakdowns.
 4. Add new sales records in the next blank row of **Sales Data**, up to the prepared 2,000-row capacity.
