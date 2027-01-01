@@ -33,6 +33,7 @@ An inventory workbook for maintaining product records, monitoring stock and revi
 - Inventory tracker with formula-driven stock status.
 - Suggested reorder quantities.
 - Dashboard KPI cards, category summary and chart.
+- Interactive category filter with an **All** reset option that updates the dashboard metrics.
 - Instructions and structured tables.
 
 **Project files**
@@ -51,7 +52,7 @@ A sales reporting solution for revenue, profitability, products, categories, reg
 - Product, category, regional and representative analysis.
 - Dashboard KPIs and charts.
 - Interactive filters in V2.
-- PDF report from V1.
+- PDF reports from V1 and V2.
 
 **Project files**
 - [Project README](projects/sales-performance-dashboard/README.md)
@@ -63,7 +64,7 @@ A sales reporting solution for revenue, profitability, products, categories, reg
 
 ## 4. Business Finance Manager V2
 
-A multi-sheet small-business finance management workbook designed as a configurable starting point for business-specific workflows.
+A 16-sheet small-business finance management workbook designed as a configurable starting point for business-specific workflows.
 
 **Features**
 - Editable business name, reporting year, currency code and categories.
