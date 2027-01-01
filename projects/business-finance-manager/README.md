@@ -53,13 +53,17 @@ V2 FEATURES
 
 7. Payroll register
 - Employee and pay-period details.
-- Gross pay, editable deduction rate, deductions, net pay and employer-cost placeholder.
+- Gross pay, editable deduction rate, deductions, net pay and employer cost.
+- Employer cost feeds monthly P&L operating expenses, Dashboard operating expenses and the Salaries budget actual.
+- Net pay feeds Cash Flow as payroll cash paid. Withheld deductions remain a liability until paid.
+- The sample payroll also has balanced manual Journal postings; new payroll must be posted manually to Journal without duplicating its cash payment in Transactions.
 - This is a configurable estimate, not a jurisdiction-specific statutory payroll engine.
 
 8. Tax worksheet
 - Taxable base, configurable rate, output tax, eligible input tax, estimated net tax and payments.
+- Taxable Sales/Income defaults to monthly income from Transactions; users must review/adjust it for exemptions, non-taxable income and applicable local tax rules.
 - Default rate links to Settings.
-- Tax treatment varies by jurisdiction, business type, transaction and exemptions. Tax rates and entered tax/payment amounts are validated; the PDF resolves the default Settings-linked rate when calculating the report. The worksheet is an estimate, not a tax filing or compliance calculation.
+- Tax treatment varies by jurisdiction, business type, transaction and exemptions. This worksheet is an estimate, not a tax filing or compliance calculation.
 
 9. Inventory valuation
 - Purchase and sale movements by SKU.
@@ -74,8 +78,10 @@ V2 FEATURES
 - Cash transaction register with input dropdowns.
 - Monthly planned-versus-actual budget.
 - Monthly Profit & Loss with separate operating expenses and Inventory COGS, net profit and ratios. Inventory purchase cash transactions should use the configured Inventory Purchase Category in the Transactions sheet; they are excluded from operating expenses so the cost is recognized once, when stock is sold.
+- The P&L is a management summary calculated from Transactions, Payroll and Inventory; it is not automatically generated from the Journal. Keep the Journal manually updated and reconcile both views. The sample records are aligned, but future entries require deliberate manual posting in the Journal and their relevant registers.
 - Monthly Cash Flow with opening, inflow, outflow and closing cash. Cash Flow includes the full cash amount of Inventory purchases; Profit & Loss excludes those purchases from operating expenses and recognizes their cost through COGS when sold.
-- The cash transaction register is a management summary input; do not duplicate the same event in cash transactions and journal-based reports without a defined posting workflow. For Inventory, record the purchase cash movement with category Inventory and the stock movement in the Inventory sheet; do not categorize the same stock purchase as Rent, Supplies or another operating expense. COGS is recognized from Inventory sale rows.
+- The cash transaction register is the cash-flow input for non-payroll cash movements. The sample cash records now include both rent payments, the consulting receipt, product sales and the inventory supplier payment. Payroll net pay is pulled directly from Payroll into Cash Flow and must not be duplicated in Transactions. Inventory purchases use the Inventory category and are excluded from P&L operating expenses; COGS is recognized from Inventory sale rows.
+- Reconciliation compares Journal debits/credits, Bank closing balance, income, AR, AP, payroll employer cost and withholding, inventory value, COGS and mapped operating expenses. It flags differences but never posts entries automatically. Extend the expense-account mapping when new expense accounts are added.
 
 11. PDF report
 - The generator creates an initial PDF summary.
@@ -103,6 +109,7 @@ WORKBOOK SHEETS
 | Profit & Loss | Monthly income and expense summary |
 | Cash Flow | Monthly cash movement |
 | Instructions | Usage guide, assumptions and limitations |
+| Reconciliation | Live comparisons between key registers, reports and Journal balances |
 
 GENERATE FILES
 --------------
@@ -131,7 +138,7 @@ Generated files:
 VALIDATION
 ----------
 
-Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown and row-level debit/credit checks, bank statement amount/reference checks, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard and P&L inventory warning behavior, input validations and balanced sample journal entries. test_finance_logic.py covers year/date/category filters, weighted-average costing, configurable inventory purchase-category exclusion, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation, tax estimates and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases, monthly COGS and P&L calculations, Dashboard category behavior, cash-flow treatment of stock purchases, AR/AP balances and edge cases, journal debit/credit rules and bank statement amount/reference rules. The PDF lists detected data-quality issues for review.
+Validation checks workbook integrity, editable dashboard controls, filtered chart/KPI formulas, journal dropdown and row-level debit/credit checks, bank statement amount/reference checks, per-SKU inventory formulas, visible inventory status, invalid-row safeguards, dashboard and P&L inventory warning behavior, input validations, balanced sample journal entries and register-to-Journal reconciliation controls. test_finance_logic.py covers year/date/category filters, weighted-average costing, configurable inventory purchase-category exclusion, overselling and recovery purchases, invalid dates and inventory inputs, out-of-order dates, transaction validation, AR/AP date validation, tax estimates and overpayments. validate_formulas.py recalculates temporary copies with LibreOffice and checks inventory costing/edge cases, monthly COGS and P&L calculations, Dashboard category and date-filtered payroll/tax KPI behavior, cash-flow treatment of stock purchases, AR/AP balances and edge cases, journal debit/credit rules and bank statement amount/reference rules. The PDF lists detected data-quality issues for review.
 
 These are structural and sample-data checks. They do not replace testing in Microsoft Excel or WPS Office, and they do not certify accounting correctness.
 
@@ -140,9 +147,9 @@ IMPORTANT ASSUMPTIONS AND LIMITATIONS
 
 - This is a spreadsheet-based management template, not a full ERP, bank-connected accounting system, certified payroll system, tax filing tool or audit application.
 - Journal balancing is checked by journal reference. Users remain responsible for correct account selection, dates, amounts and posting logic.
-- Receivables and payables are entered and updated manually. The workbook does not automatically post invoices and payments to the general journal.
+- Receivables and payables are separate manual registers. They do not auto-post to Journal. The sample customer invoice/receipt reconciles to Journal J003/J004; the sample supplier invoice/payment reconciles to J007/J008. For new records, manually post the matching entries and use periodic reconciliation checks.
 - Bank reconciliation is reference-based and manual. It does not connect to a bank or automatically reconcile amount/date differences.
-- Payroll deductions and tax rates are user-configured estimates. Country-, province/state-, employee- and transaction-specific statutory rules are not built in.
+- Payroll deductions and tax rates are user-configured estimates. Employer cost is included in P&L; net pay is included in Cash Flow; the Journal remains manually maintained. Country-, province/state-, employee- and transaction-specific statutory rules are not built in.
 - Inventory uses a simple chronological weighted-average calculation. Review the method, stock controls, returns, write-offs and multiple-SKU workflow before operational use.
 - The Dashboard has dropdown controls and Excel table filters, not native Excel slicers.
 - The PDF is regenerated by running export_report.py. It does not update itself while the workbook is open or immediately after a cell edit.
@@ -181,6 +188,6 @@ Client requirements and the agreed project brief take priority over the default 
 REPORT FILTER SCOPE
 -------------------
 
-The Dashboard date range applies to transaction income, operating expenses and Inventory COGS. The category filter applies to transaction rows; COGS is included when the category is All or matches the configured COGS Sales Category. Other category-only Dashboard results are before COGS because inventory movements have no category field. Inventory purchase expenses are excluded from P&L operating expenses when their category matches the configured Inventory Purchase Category. Monthly Profit & Loss includes Inventory COGS for all months. Receivables, payables, payroll, tax and inventory-value KPIs are workbook-wide totals or balances from all entered rows.
+The Dashboard date range applies to transaction income, operating expenses, payroll net pay, estimated tax balance and Inventory COGS. The category filter applies to transaction rows; COGS is included when the category is All or matches the configured COGS Sales Category. Other category-only Dashboard results are before COGS because inventory movements have no category field. Inventory purchase expenses are excluded from P&L operating expenses when their category matches the configured Inventory Purchase Category. Monthly Profit & Loss includes Inventory COGS for all months. Receivables, payables and inventory-value KPIs remain current balances from all entered rows.
 
 The Settings sheet validates the reporting year, three-letter currency code, default tax rate and non-negative opening cash balance. Its editable transaction categories feed the Transactions dropdown, Dashboard category filter, COGS Sales Category and Inventory Purchase Category settings. Inventory movement quantity and unit cost cells include input controls. The workbook also validates transaction dates and positive amounts, invoice/bill amounts and payments, and Dashboard date-range order. Formula-based input warnings are helpful safeguards, but users should review the PDF validation report before relying on figures.
