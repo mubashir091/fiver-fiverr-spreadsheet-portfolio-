@@ -30,18 +30,19 @@ def set_inventory_scenario(path, movements):
 
 def set_payment_scenario(path):
     wb = load_workbook(path)
+    future_due_date = date.today() + timedelta(days=30)
     for sheet_name, prefix in (("Receivables", "INV"), ("Payables", "BILL")):
         ws = wb[sheet_name]
         for row in range(3, 205):
             for col in list(range(1, 8)) + [10]:
                 ws.cell(row, col).value = None
         scenarios = [
-            (f"{prefix}-VALID", "Client", date(2026, 1, 1), date(2026, 12, 31), "Valid open", 100, 0, None),
+            (f"{prefix}-VALID", "Client", date(2026, 1, 1), future_due_date, "Valid open", 100, 0, None),
             (f"{prefix}-NODUE", "Client", date(2026, 1, 1), None, "Missing due date", 200, 0, None),
-            (None, "Client", date(2026, 1, 1), date(2026, 12, 31), "Missing reference", 300, 0, None),
-            (f"{prefix}-OVER", "Client", date(2026, 1, 1), date(2026, 12, 31), "Overpayment", 100, 120, date(2026, 1, 5)),
-            (f"{prefix}-NOPAYDATE", "Client", date(2026, 1, 1), date(2026, 12, 31), "Missing payment date", 100, 20, None),
-            (f"{prefix}-PART", "Client", date(2026, 1, 1), date(2026, 12, 31), "Valid partial", 50, 10, date(2026, 1, 3)),
+            (None, "Client", date(2026, 1, 1), future_due_date, "Missing reference", 300, 0, None),
+            (f"{prefix}-OVER", "Client", date(2026, 1, 1), future_due_date, "Overpayment", 100, 120, date(2026, 1, 5)),
+            (f"{prefix}-NOPAYDATE", "Client", date(2026, 1, 1), future_due_date, "Missing payment date", 100, 20, None),
+            (f"{prefix}-PART", "Client", date(2026, 1, 1), future_due_date, "Valid partial", 50, 10, date(2026, 1, 3)),
         ]
         for row_number, values in enumerate(scenarios, start=3):
             for col, value in enumerate(values[:7], start=1):
