@@ -41,7 +41,7 @@ The workbook includes:
 - Deal-stage probability and weighted forecast calculations.
 - Lead/customer activity and follow-up summary formulas.
 - Sales target actuals, attainment and remaining-target calculations.
-- Eight Dashboard KPIs, four live Settings-linked filters, a pipeline-by-stage chart and a lead-status-mix chart.
+- Eight Dashboard KPIs, four live Settings-linked filters (including **All** reset options for owner, lead source and deal stage), a pipeline-by-stage chart and a lead-status-mix chart.
 - KPI safeguards: Active Customers requires a populated identifying field; pipeline totals include only configured stages; Won Deal Value requires an Actual Close Date.
 - Management summaries, import staging checks, settings and operating instructions.
 - Fictional starter records to demonstrate the connected registers.

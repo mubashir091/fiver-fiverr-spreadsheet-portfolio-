@@ -33,11 +33,12 @@ An inventory workbook for maintaining product records, monitoring stock and revi
 - Inventory tracker with formula-driven stock status.
 - Suggested reorder quantities.
 - Dashboard KPI cards, category summary and chart.
+- Interactive category filter with an **All** reset option that updates the dashboard metrics.
 - Instructions and structured tables.
 
 **Project files**
 - [Project README](projects/ecommerce-data-management/README.md)
-- Latest generated Excel inventory dashboard: download the **ecommerce-data-management-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
+- Latest generated Excel inventory dashboard and PDF print export: download the **ecommerce-data-management-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
 
 ---
 
@@ -50,23 +51,24 @@ A sales reporting solution for revenue, profitability, products, categories, reg
 - Monthly sales trends.
 - Product, category, regional and representative analysis.
 - Dashboard KPIs and charts.
-- Interactive filters in V2.
-- PDF report from V1.
+- Interactive filters in V2, each with an **All** reset option.
+- PDF reports from V1 and V2.
 
 **Project files**
 - [Project README](projects/sales-performance-dashboard/README.md)
 - [Sales Dashboard V1 workbook](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
-- Latest V2 workbook: download the **sales-performance-dashboard-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
+- Latest V2 workbook and PDF print export: download the **sales-performance-dashboard-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
 - [PDF sales report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
 
 ---
 
 ## 4. Business Finance Manager V2
 
-A multi-sheet small-business finance management workbook designed as a configurable starting point for business-specific workflows.
+A 16-sheet small-business finance management workbook designed as a configurable starting point for business-specific workflows.
 
 **Features**
 - Editable business name, reporting year, currency code and categories.
+- Live Reconciliation sheet comparing key registers, reports and Journal balances.
 - Dashboard KPI cards, date/category filters and monthly charts.
 - Transactions, double-entry journal and chart of accounts.
 - Receivables, payables, bank statement matching and payroll estimates.
@@ -89,7 +91,7 @@ A macro-free, 12-sheet Excel CRM for managing leads, customers, contacts, deals,
 - Connected Leads, Customers and Contacts registers with fixed IDs and duplicate safeguards.
 - Deals and pipeline tracking with stage probabilities and weighted forecasts.
 - Activities, follow-up tasks and overdue-work monitoring.
-- Dashboard with eight KPIs, four live filters and two charts.
+- Dashboard with eight KPIs, four live Settings-linked filters, including **All** reset options for owner, lead source and deal stage, plus two charts.
 - Sales targets, management reports, import staging and validation checks.
 - Excel 2019+ compatible formulas; no VBA or external workbook links.
 

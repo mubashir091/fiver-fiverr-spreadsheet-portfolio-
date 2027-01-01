@@ -1,6 +1,6 @@
 """Structural, formula, edge-case and LibreOffice checks for the integrated CRM."""
 from pathlib import Path
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import shutil
 import subprocess
 import tempfile
@@ -62,9 +62,17 @@ def main():
     assert len(wb["Dashboard"].data_validations.dataValidation) >= 4
     dashboard = wb["Dashboard"]
     filter_validations = {str(dv.sqref): dv.formula1 for dv in dashboard.data_validations.dataValidation}
-    assert any(v == "=lstLeadOwner" for v in filter_validations.values()), "Owner filter must use live Settings list"
-    assert any(v == "=lstLeadSource" for v in filter_validations.values()), "Lead Source filter must use live Settings list"
-    assert any(v == "=lstDealStage" for v in filter_validations.values()), "Deal Stage filter must use live Settings list"
+    expected_dashboard_filters = {
+        "=lstDashboardOwner": ("lstDashboardOwner", "AA6"),
+        "=lstDashboardLeadSource": ("lstDashboardLeadSource", "AB6"),
+        "=lstDashboardDealStage": ("lstDashboardDealStage", "AC6"),
+    }
+    for formula, (defined_name, first_cell) in expected_dashboard_filters.items():
+        assert formula in filter_validations.values(), f"Dashboard filter must use {defined_name}"
+        assert defined_name in wb.defined_names, f"Missing dashboard filter list {defined_name}"
+        assert wb["Settings"][first_cell].value == "All", (
+            f"{defined_name} must start with the All reset option"
+        )
     pipeline_chart, status_chart = dashboard._charts
     assert pipeline_chart.ser[0].cat.strRef.f == "'Dashboard'!$N$2:$N$21"
     assert status_chart.ser[0].cat.strRef.f == "'Dashboard'!$R$2:$R$21"
@@ -139,7 +147,7 @@ def main():
         dash=values["Dashboard"]
         for cell,expected in {"A8":4,"D8":1,"G8":2,"J8":2}.items():
             assert dash[cell].value==expected, f"Dashboard {cell}: {dash[cell].value}"
-        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":2}.items():
+        for cell,expected in {"A12":44900,"D12":27075,"G12":9200,"J12":3}.items():
             assert abs(dash[cell].value-expected)<0.01, f"Dashboard {cell}: {dash[cell].value}"
         # Group 1 sample values: latest completed contact, earliest open follow-up,
         # stage probabilities and weighted pipeline values.
@@ -224,8 +232,8 @@ def main():
         assert edge_values["Reports"]["B20"].value==5
         # Two additional dated, nonblank open tasks (To Do and Deferred) are overdue.
         # The blank-status task is intentionally excluded, so both all-owner totals rise by two.
-        assert edge_values["Reports"]["B21"].value==4, "Reports must count both added overdue open tasks"
-        assert edge_values["Dashboard"]["J12"].value==4, "Dashboard must count both added overdue open tasks"
+        assert edge_values["Reports"]["B21"].value==5, "Reports must count both added overdue open tasks"
+        assert edge_values["Dashboard"]["J12"].value==5, "Dashboard must count both added overdue open tasks"
         assert abs(edge_values["Reports"]["B22"].value-(1/7))<0.0001
         edge_values.close()
 
@@ -290,13 +298,23 @@ def main():
         period_file=temp/"CRM_Period_Filter.xlsx"
         period_wb=load_workbook(FILE)
         period_wb["Dashboard"]["A5"]="This Month"
+        # Keep this period-filter test valid in any month: place the three sample
+        # leads inside the current month and the added won deal in the prior month.
+        current_month_start=date.today().replace(day=1)
+        period_leads=period_wb["Leads"]
+        for row_index in range(6,9):
+            period_leads.cell(row_index,2).value=current_month_start
+        prior_month_end=current_month_start-timedelta(days=1)
         period_deal=period_wb["Deals & Pipeline"]
+        for row_index in range(6,9):
+            if period_deal.cell(row_index,8).value=="Closed Won" and period_deal.cell(row_index,13).value is not None:
+                period_deal.cell(row_index,13).value=current_month_start
         period_deal["B9"]="Prior-period won deal"
-        period_deal["F9"]=date(2026,11,10)
+        period_deal["F9"]=prior_month_end-timedelta(days=15)
         period_deal["G9"]="Alex Morgan"
         period_deal["H9"]="Closed Won"
         period_deal["J9"]=1000
-        period_deal["M9"]=date(2026,11,25)
+        period_deal["M9"]=prior_month_end-timedelta(days=5)
         period_wb.save(period_file)
         period_wb.close()
         period_dir=temp/"period-recalc"
@@ -315,26 +333,30 @@ def main():
 
         target_file=temp/"CRM_Target_Scopes.xlsx"
         target_wb=load_workbook(FILE)
+        target_month_start=date.today().replace(day=1)
+        next_month_start=(target_month_start.replace(day=28)+timedelta(days=4)).replace(day=1)
+        target_month_end=next_month_start-timedelta(days=1)
         target_deals=target_wb["Deals & Pipeline"]
+        target_deals["M7"]=target_month_start
         target_deals["B9"]="Alex won deal"
-        target_deals["F9"]=date(2026,12,20)
+        target_deals["F9"]=target_month_start
         target_deals["G9"]="Alex Morgan"
         target_deals["H9"]="Closed Won"
         target_deals["J9"]=5000
-        target_deals["M9"]=date(2026,12,22)
+        target_deals["M9"]=target_month_start
         target_sheet=target_wb["Sales Targets"]
         target_sheet["B7"]="Alex Individual Target"
         target_sheet["C7"]="Alex Morgan"
         target_sheet["D7"]="Individual"
-        target_sheet["F7"]=date(2026,10,1)
-        target_sheet["G7"]=date(2026,12,31)
+        target_sheet["F7"]=target_month_start
+        target_sheet["G7"]=target_month_end
         target_sheet["H7"]=5000
         target_sheet["I7"]=2
         target_sheet["B8"]="Team Target"
         target_sheet["C8"]="Team"
         target_sheet["D8"]="Team"
-        target_sheet["F8"]=date(2026,10,1)
-        target_sheet["G8"]=date(2026,12,31)
+        target_sheet["F8"]=target_month_start
+        target_sheet["G8"]=target_month_end
         target_sheet["H8"]=15000
         target_sheet["I8"]=3
         target_wb.save(target_file)

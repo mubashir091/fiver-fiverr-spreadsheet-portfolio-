@@ -27,6 +27,7 @@ V1 is a separate earlier workbook and has its own sheet layout.
 - Monthly trend analysis and product/region/representative summaries.
 - Dashboard filters for date, product, region, sales representative and category, each with an All reset option.
 - Two dashboard charts: monthly revenue/profit and the top 10 products by revenue.
+- PDF print export of the interactive V2 dashboard.
 - Distinct-order counting that handles multiple line items belonging to one order.
 - Structured Sales Data table and formula columns prepared for up to 2,000 data rows.
 - Up to 50 products, regions and sales representatives in the editable Lists sheet.
@@ -40,7 +41,7 @@ V1 is a separate earlier workbook and has its own sheet layout.
 - `test_sales.py` – Calculation, formula, chart and integration regression tests.
 - `sample_data/sales.csv` – Fictional sample sales dataset.
 - `sales_performance_dashboard.xlsx` and `sales_performance_dashboard.pdf` – V1 sample outputs.
-- The latest V2 workbook is published in the **sales-performance-dashboard-files** GitHub Actions artifact.
+- The latest V2 workbook and its PDF print export are published in the **sales-performance-dashboard-files** GitHub Actions artifact.
 
 ## Input Rules and Order Counting
 

@@ -111,9 +111,9 @@ Records are not merged based on similar names or email addresses alone.
 
 ---
 
-## Expected Deliverables
+## Generated Deliverables
 
-The completed project will include:
+The workflow generates and publishes the following deliverables:
 
 ### Excel Workbook
 

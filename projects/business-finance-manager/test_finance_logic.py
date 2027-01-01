@@ -7,6 +7,12 @@ from finance_logic import (
 )
 
 class FinanceLogicTests(unittest.TestCase):
+    def test_normalize_report_date_handles_excel_datetime_values(self):
+        from finance_logic import normalize_report_date
+        self.assertEqual(normalize_report_date(datetime(2026, 12, 31, 23, 59)), date(2026, 12, 31))
+        self.assertEqual(normalize_report_date(date(2026, 12, 31)), date(2026, 12, 31))
+        self.assertIsNone(normalize_report_date(None))
+
     def test_year_filter(self):
         rows=[(date(2026,1,1),"Income","Sales","a",100),(date(2025,1,1),"Income","Sales","b",900)]
         self.assertEqual(summarize_transactions(rows,2026)[0],{"income":100.0,"expenses":0.0})

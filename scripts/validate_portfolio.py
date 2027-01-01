@@ -45,16 +45,18 @@ def validate(project):
         check_xlsx(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.xlsx",
                    ("Dashboard", "Product Catalogue", "Inventory Tracker", "Instructions"),
                    require_chart=True)
+        check_pdf(ROOT / "projects/ecommerce-data-management/output/ecommerce_inventory_dashboard.pdf")
     elif project == "sales-performance-dashboard":
         check_xlsx(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
         check_pdf(ROOT / "projects/sales-performance-dashboard/sales_performance_dashboard.pdf")
         check_xlsx(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.xlsx",
                    ("Dashboard", "Sales Data"), require_chart=True)
+        check_pdf(ROOT / "projects/sales-performance-dashboard/output/sales_performance_dashboard_v2.pdf")
     elif project == "business-finance-manager":
         # Detailed finance-specific checks are run by validate_workbook.py.
         check_xlsx(ROOT / "projects/business-finance-manager/output/business_finance_manager.xlsx",
-                   ("Dashboard", "Settings"))
+                   ("Dashboard", "Settings", "Reconciliation"))
         check_pdf(ROOT / "projects/business-finance-manager/output/business_finance_report.pdf")
     else:
         raise ValueError(f"Unknown project: {project}")

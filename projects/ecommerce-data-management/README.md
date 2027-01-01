@@ -35,6 +35,7 @@ This workbook provides a structured system for organizing product information, m
 - Estimated inventory value
 - Product category breakdown
 - Stock health summary
+- Interactive category filter with an **All** reset option; dashboard KPIs, category summaries and stock-health metrics respond to the selected category.
 - Category performance chart
 
 ### 4. Instructions
@@ -65,7 +66,7 @@ The GitHub Actions workflow can:
 4. Generate the Excel workbook.
 5. Save the generated workbook as a downloadable artifact.
 
-The generated workbook is saved at `output/ecommerce_inventory_dashboard.xlsx` and is available as a downloadable GitHub Actions artifact. The project root does not contain the current generated workbook.
+The workflow generates `output/ecommerce_inventory_dashboard.xlsx` and exports `output/ecommerce_inventory_dashboard.pdf`. Both are published in the `ecommerce-data-management-files` GitHub Actions artifact. A root-level workbook may be present as a checked-in sample snapshot; use the latest workflow artifact for current deliverables.
 
 ## Project Structure
 
@@ -75,7 +76,8 @@ ecommerce-data-management/
 │   └── products.csv
 │
 ├── output/
-│   └── ecommerce_inventory_dashboard.xlsx
+│   ├── ecommerce_inventory_dashboard.xlsx
+│   └── ecommerce_inventory_dashboard.pdf
 │
 ├── create_workbook.py
 ├── requirements.txt
@@ -112,7 +114,7 @@ Potential extensions include:
 - Low-stock notifications.
 - Advanced reporting and forecasting.
 - Google Sheets integration.
-- PDF reporting and export options.
+- Additional inventory movement history and stock forecasting.
 
 ## Project Information
 

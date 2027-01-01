@@ -15,6 +15,7 @@ wb = load_workbook(BOOK)
 ws = wb["Inventory"]
 ws["K4"] = "Validation Status"
 ws["L4"] = "Value Added to Stock"
+ws["M4"] = "Current Remaining Stock Value"
 
 for r in range(5, 208):
     if r == 5:
@@ -86,6 +87,14 @@ for r in range(5, 208):
     ).format(r=r, prior_qty=prior_qty)
     ws.cell(r, 12, stock_value_added)
     ws.cell(r, 12).number_format = ws.cell(r, 7).number_format
+    remaining_value = (
+        '=IF(OR(TRIM(B{r})="",K{r}<>"OK",NOT(ISNUMBER(I{r})),NOT(ISNUMBER(J{r}))),"",'
+        'IF(COUNTIF(B{next}:$B$207,B{r})=0,MAX(0,I{r}*J{r}),""))'
+    ).format(r=r, next=r+1) if r < 207 else (
+        '=IF(OR(TRIM(B207)="",K207<>"OK",NOT(ISNUMBER(I207)),NOT(ISNUMBER(J207))),"",MAX(0,I207*J207))'
+    )
+    ws.cell(r, 13, remaining_value)
+    ws.cell(r, 13).number_format = ws.cell(r, 7).number_format
     ws.cell(r, 11).alignment = Alignment(horizontal="center")
 
 ws["K4"].font = Font(bold=True, color="FFFFFF")
@@ -93,8 +102,27 @@ ws["K4"].fill = PatternFill("solid", fgColor="4472C4")
 ws["L4"].font = Font(bold=True, color="FFFFFF")
 ws["L4"].fill = PatternFill("solid", fgColor="4472C4")
 ws["L4"].alignment = Alignment(horizontal="center", wrap_text=True)
+ws["M4"].font = Font(bold=True, color="FFFFFF")
+ws["M4"].fill = PatternFill("solid", fgColor="4472C4")
+ws["M4"].alignment = Alignment(horizontal="center", wrap_text=True)
 ws.column_dimensions["K"].width = 22
 ws.column_dimensions["L"].width = 22
+ws.column_dimensions["M"].width = 25
+
+# Compact live totals strip above the inventory table.
+for summary_range in ("A3:C3", "D3:F3", "G3:I3", "J3:M3"):
+    if summary_range not in {str(item) for item in ws.merged_cells.ranges}:
+        ws.merge_cells(summary_range)
+issue_count = 'SUMPRODUCT(($K$5:$K$207<>"")*($K$5:$K$207<>"OK"))'
+ws["A3"] = f'=IF({issue_count}>0,"TOTAL REMAINING QTY: REVIEW INPUTS","TOTAL REMAINING QTY: "&TEXT(SUMIFS($E$5:$E$207,$D$5:$D$207,"Purchase")-SUMIFS($E$5:$E$207,$D$5:$D$207,"Sale"),"#,##0.##")&" units")'
+ws["D3"] = f'=IF({issue_count}>0,"TOTAL STOCK VALUE: REVIEW INPUTS","TOTAL STOCK VALUE: "&Settings!$B$4&" "&TEXT(SUM($M$5:$M$207),"#,##0.00"))'
+ws["G3"] = f'=IF({issue_count}>0,"TOTAL COGS: REVIEW INPUTS","TOTAL COGS: "&Settings!$B$4&" "&TEXT(SUM($H$5:$H$207),"#,##0.00"))'
+ws["J3"] = f'=IF({issue_count}>0,"VALIDATION: REVIEW INPUTS","VALIDATION: ALL CLEAR")'
+for cell in ("A3", "D3", "G3", "J3"):
+    ws[cell].font = Font(bold=True, color="FFFFFF", size=10)
+    ws[cell].fill = PatternFill("solid", fgColor="17365D")
+    ws[cell].alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+ws.row_dimensions[3].height = 30
 ws.conditional_formatting.add(
     "K5:K207",
     FormulaRule(
@@ -107,10 +135,10 @@ ws.conditional_formatting.add(
     CellIsRule(operator="lessThan", formula=["0"], fill=PatternFill("solid", fgColor="F4CCCC")),
 )
 inventory_table = ws.tables["InventoryTable"]
-inventory_table.ref = "A4:L207"
+inventory_table.ref = "A4:M207"
 inventory_table.tableColumns = [
     TableColumn(id=column, name=str(ws.cell(4, column).value))
-    for column in range(1, 13)
+    for column in range(1, 14)
 ]
 if inventory_table.autoFilter is None:
     inventory_table.autoFilter = AutoFilter(ref=inventory_table.ref)
@@ -289,7 +317,7 @@ for row in instructions.iter_rows():
                 "Enter purchases and sales in date order. Review the Inventory Validation Status column. "
                 "Invalid movements are excluded from stock calculations; overselling is flagged and can "
                 "create negative stock. A later purchase first clears the deficit, and only remaining "
-                "units add value to stock. The Dashboard and PDF show REVIEW INPUTS while any inventory warning remains. Correct out-of-order rows before relying on costing."
+                "units add value to stock. Column M shows current remaining stock value on the latest movement row for each SKU, and the summary strip shows total quantity, stock value and COGS. The Dashboard and PDF show REVIEW INPUTS while any inventory warning remains. Correct out-of-order rows before relying on costing."
             )
 
 dash = wb["Dashboard"]
@@ -318,3 +346,73 @@ print(
     "Applied inventory input/status safeguards, AR/AP payment controls, "
     "transaction validation and dashboard date-range validation."
 )
+
+
+# Protect calculated cells while keeping all intended data-entry areas editable.
+# No password is set: users can unprotect a sheet for deliberate advanced work.
+from copy import copy
+from openpyxl.utils.cell import range_boundaries
+
+editable_ranges = {
+    "Dashboard": ["B4", "D4", "F4"],
+    "Settings": ["B3:B7", "E3:E12", "G3:H3"],
+    "Chart of Accounts": ["A3:D14"],
+    "Journal": ["A5:F504"],
+    "Receivables": ["A3:G204", "J3:J204"],
+    "Payables": ["A3:G204", "J3:J204"],
+    "Bank Statement": ["A3:F202"],
+    "Payroll": ["A3:F204", "J3:J204"],
+    "Tax": ["E5:E16", "G5:G16"],
+    "Inventory": ["A5:F207"],
+    "Transactions": ["A3:G1004"],
+    "Monthly Budget": ["B3:C86"],
+    "Profit & Loss": [],
+    "Cash Flow": [],
+    "Instructions": [],
+    "Reconciliation": [],
+}
+
+for sheet_name, ranges in editable_ranges.items():
+    sh = wb[sheet_name]
+    # Explicitly lock every used cell first, including formula and report cells.
+    for row in sh.iter_rows():
+        for cell in row:
+            protection = copy(cell.protection)
+            protection.locked = True
+            protection.hidden = False
+            cell.protection = protection
+
+    # Unlock only approved input cells, including the prepared blank entry rows.
+    for cell_range in ranges:
+        min_col, min_row, max_col, max_row = range_boundaries(cell_range)
+        for row in sh.iter_rows(
+            min_row=min_row, max_row=max_row,
+            min_col=min_col, max_col=max_col,
+        ):
+            for cell in row:
+                protection = copy(cell.protection)
+                protection.locked = False
+                protection.hidden = False
+                cell.protection = protection
+
+    sh.protection.sheet = True
+    # OOXML sheetProtection flags protect the selection action when True.
+    # False permits selecting unlocked inputs; True prevents selecting locked
+    # formula/report cells while the sheet remains protected.
+    sh.protection.selectUnlockedCells = False
+    sh.protection.selectLockedCells = True
+    # Keep the saved active selection inside the scrollable pane. Openpyxl's
+    # freeze_panes setter leaves the default A1 selection behind, above frozen
+    # header rows, which can prevent Excel for the web from selecting inputs.
+    if sh.sheet_view.selection:
+        active_cell = sh.freeze_panes or "A1"
+        for selection in sh.sheet_view.selection:
+            selection.activeCell = active_cell
+            selection.sqref = active_cell
+    # Existing table filters remain usable; sorting is blocked to avoid breaking
+    # chronological inventory costing and other row-dependent workflows.
+    sh.protection.autoFilter = False
+    sh.protection.sort = True
+
+wb.save(BOOK)
+print("Protected calculated cells on all 16 sheets; approved input ranges remain editable.")

@@ -9,9 +9,9 @@ The portfolio demonstrates data cleaning, inventory operations, sales reporting,
 | Project | Main deliverables | Highlights |
 |---|---|---|
 | [Customer Database Cleaning](projects/customer-database-cleaning/README.md) | Excel workbook, validation CSV, PDF reports | Standardization, duplicate detection, missing/invalid field checks, review flags |
-| [E-commerce Data Management](projects/ecommerce-data-management/README.md) | Excel inventory workbook | Product catalogue, stock monitoring, reorder suggestions, dashboard and category chart |
-| [Sales Performance Dashboard](projects/sales-performance-dashboard/README.md) | Excel dashboards V1/V2, PDF report | Revenue, profit, monthly trends, product, category, regional and representative analysis |
-| [Business Finance Manager V2](projects/business-finance-manager/README.md) | Excel finance workbook, PDF management report | Transactions, journal, receivables, payables, budgets, cash flow, inventory and configurable setup |
+| [E-commerce Data Management](projects/ecommerce-data-management/README.md) | Excel inventory workbook and PDF dashboard export | Product catalogue, stock monitoring, reorder suggestions, dashboard and category chart |
+| [Sales Performance Dashboard](projects/sales-performance-dashboard/README.md) | Excel dashboards V1/V2, V1 and V2 PDF reports | Revenue, profit, monthly trends, product, category, regional and representative analysis |
+| [Business Finance Manager V2](projects/business-finance-manager/README.md) | 16-sheet Excel finance workbook, PDF management report | Transactions, journal, receivables, payables, budgets, cash flow, inventory and configurable setup |
 | [Professional Small Business CRM](projects/professional-excel-crm/README.md) | Integrated 12-sheet Excel CRM | Leads, customers, contacts, deals, activities, follow-ups, sales targets, dashboard, reports and import validation |
 
 ## Reusable Client-Delivery Approach
@@ -43,7 +43,7 @@ The workflow:
 5. Checks expected workbook sheets and embedded charts.
 6. Runs the detailed Business Finance Manager validator when that project is selected.
 7. Runs the CRM unit suite, builds the integrated workbook and validates its structure and formulas when CRM is selected.
-8. Uploads each project's deliverables as a separate artifact.
+8. Uploads each project's deliverables, including PDF exports where provided, as a separate artifact.
 9. When all projects are generated, creates and uploads one combined complete-portfolio ZIP.
 
 Pull requests run the full five-project generation and validation workflow automatically, including the CRM unit suite and integrated workbook build.
@@ -70,6 +70,6 @@ All repository sample data is fictional. Never place confidential client data in
 
 ## Project Status
 
-The repository contains five sample projects. The combined workflow now generates and validates all five, uploads each project's artifact, and packages the CRM source and generated workbook with the other four projects in the complete-portfolio ZIP. The four original projects have prior recorded automated validation; the CRM has its own final release verification record in its project README. The pull-request run for this integration will provide the first combined five-project verification. The generated workbooks have been structurally checked; Sales V2 was also opened, recalculated and rendered with LibreOffice. Microsoft Excel remains the primary target, but a native Excel-app check is still separate from these automated checks. WPS Android chart rendering for Sales V2 is not confirmed.
+The repository contains five sample projects. The combined workflow generates and validates all five, uploads each project's artifact, and packages the five projects into one complete-portfolio ZIP. The five-project workflow previously passed in run #274; this finalization pass adds the 16-sheet Finance Manager reconciliation checks, PDF exports for E-commerce and Sales V2, and a regression check for the CRM dashboard's All reset options. The final PR run is the release gate. The generated workbooks are structurally checked and recalculated with LibreOffice where required. Microsoft Excel remains the primary target; native Excel-app and WPS Android rendering still require separate manual checks.
 
 For project details and current deliverable links, see the [Professional Portfolio](PORTFOLIO.md).
