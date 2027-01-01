@@ -167,6 +167,25 @@ def build_settings(wb):
   for offset in range(20): ws.cell(6+offset,col,values[offset] if offset<len(values) else None)
   ws.conditional_formatting.add(f"{letter}6:{letter}25",FormulaRule(formula=[f'AND({letter}6<>"",COUNTIF(${letter}$6:${letter}$25,{letter}6)>1)'],fill=solid(RED)))
   wb.defined_names.add(DefinedName("lst"+k.replace(" ",""),attr_text="'Settings'!$"+letter+"$6:$"+letter+"$25"))
+ # Separate dashboard lists include "All" without allowing it as a record owner,
+ # lead source or deal stage in the underlying data-entry registers.
+ dashboard_lists = (
+  ("lstDashboardOwner", "lstLeadOwner"),
+  ("lstDashboardLeadSource", "lstLeadSource"),
+  ("lstDashboardDealStage", "lstDealStage"),
+ )
+ for idx, (dashboard_name, source_name) in enumerate(dashboard_lists):
+  col_index = 27 + idx
+  letter = get_column_letter(col_index)
+  ws.cell(5, col_index, dashboard_name)
+  ws.cell(6, col_index, "All")
+  for row_index in range(7, 27):
+   ws.cell(row_index, col_index, f'=IFERROR(INDEX({source_name},ROW()-6),"")')
+  ws.column_dimensions[letter].hidden = True
+  wb.defined_names.add(DefinedName(
+   dashboard_name,
+   attr_text=f"'Settings'!${letter}$6:${letter}$26"
+  ))
  ws["A39"]="Deal Stage"; ws["B39"]="Probability"
  for c in ("A39","B39"): ws[c].font=Font(bold=True,color=WHITE); ws[c].fill=solid(BLUE)
  for idx in range(20):
@@ -252,9 +271,9 @@ def build_dashboard(wb):
     filter_band = dashboard_filter_band(ws, filters, start_row=3, start_col=1, end_col=12)
     # Keep Dashboard dropdowns linked to editable Settings lists.
     for filter_label, defined_name in {
-        "Owner": "lstLeadOwner",
-        "Lead Source": "lstLeadSource",
-        "Deal Stage": "lstDealStage",
+        "Owner": "lstDashboardOwner",
+        "Lead Source": "lstDashboardLeadSource",
+        "Deal Stage": "lstDashboardDealStage",
     }.items():
         target_cell = filter_band["filters"][filter_label]["cell"]
         for validation in ws.data_validations.dataValidation:
