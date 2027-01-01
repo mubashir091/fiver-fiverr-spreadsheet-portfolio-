@@ -333,26 +333,30 @@ def main():
 
         target_file=temp/"CRM_Target_Scopes.xlsx"
         target_wb=load_workbook(FILE)
+        target_month_start=date.today().replace(day=1)
+        next_month_start=(target_month_start.replace(day=28)+timedelta(days=4)).replace(day=1)
+        target_month_end=next_month_start-timedelta(days=1)
         target_deals=target_wb["Deals & Pipeline"]
+        target_deals["M7"]=target_month_start
         target_deals["B9"]="Alex won deal"
-        target_deals["F9"]=date(2026,12,20)
+        target_deals["F9"]=target_month_start
         target_deals["G9"]="Alex Morgan"
         target_deals["H9"]="Closed Won"
         target_deals["J9"]=5000
-        target_deals["M9"]=date(2026,12,22)
+        target_deals["M9"]=target_month_start
         target_sheet=target_wb["Sales Targets"]
         target_sheet["B7"]="Alex Individual Target"
         target_sheet["C7"]="Alex Morgan"
         target_sheet["D7"]="Individual"
-        target_sheet["F7"]=date(2026,10,1)
-        target_sheet["G7"]=date(2026,12,31)
+        target_sheet["F7"]=target_month_start
+        target_sheet["G7"]=target_month_end
         target_sheet["H7"]=5000
         target_sheet["I7"]=2
         target_sheet["B8"]="Team Target"
         target_sheet["C8"]="Team"
         target_sheet["D8"]="Team"
-        target_sheet["F8"]=date(2026,10,1)
-        target_sheet["G8"]=date(2026,12,31)
+        target_sheet["F8"]=target_month_start
+        target_sheet["G8"]=target_month_end
         target_sheet["H8"]=15000
         target_sheet["I8"]=3
         target_wb.save(target_file)
