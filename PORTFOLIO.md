@@ -51,7 +51,7 @@ A sales reporting solution for revenue, profitability, products, categories, reg
 - Monthly sales trends.
 - Product, category, regional and representative analysis.
 - Dashboard KPIs and charts.
-- Interactive filters in V2.
+- Interactive filters in V2, each with an **All** reset option.
 - PDF reports from V1 and V2.
 
 **Project files**
@@ -91,7 +91,7 @@ A macro-free, 12-sheet Excel CRM for managing leads, customers, contacts, deals,
 - Connected Leads, Customers and Contacts registers with fixed IDs and duplicate safeguards.
 - Deals and pipeline tracking with stage probabilities and weighted forecasts.
 - Activities, follow-up tasks and overdue-work monitoring.
-- Dashboard with eight KPIs, four live filters and two charts.
+- Dashboard with eight KPIs, four live Settings-linked filters, including **All** reset options for owner, lead source and deal stage, plus two charts.
 - Sales targets, management reports, import staging and validation checks.
 - Excel 2019+ compatible formulas; no VBA or external workbook links.
 
