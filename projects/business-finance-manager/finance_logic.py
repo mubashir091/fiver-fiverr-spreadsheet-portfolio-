@@ -2,6 +2,15 @@ from collections import defaultdict
 from datetime import date, datetime
 import re
 
+def normalize_report_date(value):
+    """Normalize Excel date/datetime values to date-only values for comparisons."""
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return None
+
+
 def summarize_transactions(rows, year, start_date=None, end_date=None, category="All", inventory_category="Inventory"):
     if isinstance(start_date, datetime): start_date = start_date.date()
     if isinstance(end_date, datetime): end_date = end_date.date()
