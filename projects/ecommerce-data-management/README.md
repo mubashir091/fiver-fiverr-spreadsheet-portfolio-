@@ -76,7 +76,8 @@ ecommerce-data-management/
 │   └── products.csv
 │
 ├── output/
-│   └── ecommerce_inventory_dashboard.xlsx
+│   ├── ecommerce_inventory_dashboard.xlsx
+│   └── ecommerce_inventory_dashboard.pdf
 │
 ├── create_workbook.py
 ├── requirements.txt
