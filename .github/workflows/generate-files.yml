@@ -158,7 +158,7 @@ jobs:
       - name: Test Business Finance Manager calculations
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
         working-directory: projects/business-finance-manager
-        run: python -m unittest discover -s projects/business-finance-manager -p 'test_*.py' -v
+        run: python -m unittest discover -s . -p 'test_*.py' -v
 
       - name: Validate Business Finance Manager outputs
         if: github.event_name == 'pull_request' || inputs.project == 'business-finance-manager' || inputs.project == 'all-projects'
