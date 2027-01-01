@@ -180,7 +180,7 @@ def build_settings(wb):
   ws.cell(5, col_index, dashboard_name)
   ws.cell(6, col_index, "All")
   for row_index in range(7, 27):
-   ws.cell(row_index, col_index, f'=IFERROR(INDEX({source_name},ROW()-6),"")')
+   ws.cell(row_index, col_index, f'=IFERROR(IF(INDEX({source_name},ROW()-6)="","",INDEX({source_name},ROW()-6)),"")')
   ws.column_dimensions[letter].hidden = True
   wb.defined_names.add(DefinedName(
    dashboard_name,
