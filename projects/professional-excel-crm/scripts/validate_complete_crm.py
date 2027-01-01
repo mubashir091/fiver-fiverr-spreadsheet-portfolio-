@@ -1,6 +1,6 @@
 """Structural, formula, edge-case and LibreOffice checks for the integrated CRM."""
 from pathlib import Path
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import shutil
 import subprocess
 import tempfile
@@ -298,13 +298,20 @@ def main():
         period_file=temp/"CRM_Period_Filter.xlsx"
         period_wb=load_workbook(FILE)
         period_wb["Dashboard"]["A5"]="This Month"
+        # Keep this period-filter test valid in any month: place the three sample
+        # leads inside the current month and the added won deal in the prior month.
+        current_month_start=date.today().replace(day=1)
+        period_leads=period_wb["Leads"]
+        for row_index in range(6,9):
+            period_leads.cell(row_index,2).value=current_month_start+timedelta(days=row_index-6)
+        prior_month_end=current_month_start-timedelta(days=1)
         period_deal=period_wb["Deals & Pipeline"]
         period_deal["B9"]="Prior-period won deal"
-        period_deal["F9"]=date(2026,11,10)
+        period_deal["F9"]=prior_month_end-timedelta(days=15)
         period_deal["G9"]="Alex Morgan"
         period_deal["H9"]="Closed Won"
         period_deal["J9"]=1000
-        period_deal["M9"]=date(2026,11,25)
+        period_deal["M9"]=prior_month_end-timedelta(days=5)
         period_wb.save(period_file)
         period_wb.close()
         period_dir=temp/"period-recalc"
