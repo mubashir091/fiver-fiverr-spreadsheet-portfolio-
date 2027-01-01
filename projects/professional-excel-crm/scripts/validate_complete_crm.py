@@ -62,9 +62,17 @@ def main():
     assert len(wb["Dashboard"].data_validations.dataValidation) >= 4
     dashboard = wb["Dashboard"]
     filter_validations = {str(dv.sqref): dv.formula1 for dv in dashboard.data_validations.dataValidation}
-    assert any(v == "=lstLeadOwner" for v in filter_validations.values()), "Owner filter must use live Settings list"
-    assert any(v == "=lstLeadSource" for v in filter_validations.values()), "Lead Source filter must use live Settings list"
-    assert any(v == "=lstDealStage" for v in filter_validations.values()), "Deal Stage filter must use live Settings list"
+    expected_dashboard_filters = {
+        "=lstDashboardOwner": ("lstDashboardOwner", "AA6"),
+        "=lstDashboardLeadSource": ("lstDashboardLeadSource", "AB6"),
+        "=lstDashboardDealStage": ("lstDashboardDealStage", "AC6"),
+    }
+    for formula, (defined_name, first_cell) in expected_dashboard_filters.items():
+        assert formula in filter_validations.values(), f"Dashboard filter must use {defined_name}"
+        assert defined_name in wb.defined_names, f"Missing dashboard filter list {defined_name}"
+        assert wb["Settings"][first_cell].value == "All", (
+            f"{defined_name} must start with the All reset option"
+        )
     pipeline_chart, status_chart = dashboard._charts
     assert pipeline_chart.ser[0].cat.strRef.f == "'Dashboard'!$N$2:$N$21"
     assert status_chart.ser[0].cat.strRef.f == "'Dashboard'!$R$2:$R$21"
