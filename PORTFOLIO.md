@@ -37,7 +37,7 @@ An inventory workbook for maintaining product records, monitoring stock and revi
 
 **Project files**
 - [Project README](projects/ecommerce-data-management/README.md)
-- Latest generated Excel inventory dashboard: download the **ecommerce-data-management-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
+- Latest generated Excel inventory dashboard and PDF print export: download the **ecommerce-data-management-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
 
 ---
 
@@ -56,7 +56,7 @@ A sales reporting solution for revenue, profitability, products, categories, reg
 **Project files**
 - [Project README](projects/sales-performance-dashboard/README.md)
 - [Sales Dashboard V1 workbook](projects/sales-performance-dashboard/sales_performance_dashboard.xlsx)
-- Latest V2 workbook: download the **sales-performance-dashboard-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
+- Latest V2 workbook and PDF print export: download the **sales-performance-dashboard-files** artifact from [GitHub Actions](https://github.com/mubashir091/fiver-fiverr-spreadsheet-portfolio-/actions/workflows/generate-files.yml).
 - [PDF sales report](projects/sales-performance-dashboard/sales_performance_dashboard.pdf)
 
 ---
@@ -67,6 +67,7 @@ A multi-sheet small-business finance management workbook designed as a configura
 
 **Features**
 - Editable business name, reporting year, currency code and categories.
+- Live Reconciliation sheet comparing key registers, reports and Journal balances.
 - Dashboard KPI cards, date/category filters and monthly charts.
 - Transactions, double-entry journal and chart of accounts.
 - Receivables, payables, bank statement matching and payroll estimates.
