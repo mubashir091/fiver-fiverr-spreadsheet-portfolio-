@@ -303,12 +303,12 @@ def main():
         current_month_start=date.today().replace(day=1)
         period_leads=period_wb["Leads"]
         for row_index in range(6,9):
-            period_leads.cell(row_index,2).value=current_month_start+timedelta(days=row_index-6)
+            period_leads.cell(row_index,2).value=current_month_start
         prior_month_end=current_month_start-timedelta(days=1)
         period_deal=period_wb["Deals & Pipeline"]
         for row_index in range(6,9):
             if period_deal.cell(row_index,8).value=="Closed Won" and period_deal.cell(row_index,13).value is not None:
-                period_deal.cell(row_index,13).value=current_month_start+timedelta(days=4)
+                period_deal.cell(row_index,13).value=current_month_start
         period_deal["B9"]="Prior-period won deal"
         period_deal["F9"]=prior_month_end-timedelta(days=15)
         period_deal["G9"]="Alex Morgan"
